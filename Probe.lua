@@ -346,6 +346,8 @@ local function AuraInfo(info)
 	return table.concat(parts, " ")
 end
 
+-- Never COMBAT_LOG_EVENT_UNFILTERED or COMBAT_LOG_MESSAGE: on Forever, registering them from an
+-- addon raises ADDON_ACTION_FORBIDDEN (test2, 2026-12-07), and pcall does not stop that popup.
 local TALLY_EVENTS = {
 	"UNIT_SPELLCAST_SUCCEEDED",
 	"UNIT_AURA",
@@ -353,8 +355,6 @@ local TALLY_EVENTS = {
 	"SPELL_UPDATE_COOLDOWN",
 	"ACTIONBAR_UPDATE_COOLDOWN",
 	"PLAYER_TARGET_CHANGED",
-	"COMBAT_LOG_EVENT_UNFILTERED",
-	"COMBAT_LOG_MESSAGE",
 	"UNIT_HEALTH",
 	"LOSS_OF_CONTROL_ADDED",
 	"SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
@@ -384,7 +384,7 @@ local fightStart, fightShots, ticker
 ns.OnReady(function()
 	local f = CreateFrame("Frame")
 	for _, event in ipairs(TALLY_EVENTS) do
-		pcall(f.RegisterEvent, f, event) -- some may be refused; the tally then shows 0
+		pcall(f.RegisterEvent, f, event)
 	end
 	f:SetScript("OnEvent", function(_, event, ...)
 		if not tally then
