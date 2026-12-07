@@ -109,11 +109,23 @@ local function FindShieldFrame()
 	for _, item in ipairs(CDM.Items()) do
 		for _, name in ipairs(item.names) do
 			if SHIELD_NAMES[name] then
+				cache.viewer = _G[item.viewer]
 				return item.frame, SHIELD_NAMES[name]
 			end
 		end
 	end
 	return nil
+end
+
+-- Hides Blizzard's own buff icons (alpha 0) when db.shield.hideCDM is on, so you only ever see
+-- Panic Protocol's popup. The icons keep working underneath; only out of combat.
+function CDM.ApplyHide()
+	local viewer = cache.viewer
+	if not viewer or ns.InCombat() or type(viewer.SetAlpha) ~= "function" then
+		return
+	end
+	local want = (ns.db and ns.db.shield.hideCDM) and 0 or 1
+	pcall(viewer.SetAlpha, viewer, want)
 end
 
 -- Looks again every 2 seconds out of combat; in combat keeps the frame found before the fight.
@@ -127,6 +139,7 @@ local function Update()
 	end
 	cache.at = now
 	cache.frame, cache.key = FindShieldFrame()
+	CDM.ApplyHide()
 end
 
 -- Shield shown in the Cooldown Manager: true/false, a secret boolean, or nil when not tracked.

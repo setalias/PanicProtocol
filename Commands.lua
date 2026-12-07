@@ -18,6 +18,7 @@ local HELP = {
 	"/panic reset  puts the cues back in their default spots",
 	"/panic shield auto|water|lightning  which shield icon pops up (auto = last one you cast)",
 	"/panic shield ooc  also show the shield popup out of combat (toggle)",
+	"/panic cdm  shows or hides Blizzard's Cooldown Manager buff icons (hidden by default)",
 	"/panic storm  turns the Stormstrike cue on or off",
 	"/panic estimate  turns the cast-based Stormstrike guess on or off",
 	"/panic label <text>  the words under the Stormstrike cue",
@@ -76,6 +77,13 @@ COMMANDS.shield = function(arg)
 	else
 		Toggle(ns.db.shield, "enabled", "shield popup")
 	end
+end
+
+COMMANDS.cdm = function()
+	ns.db.shield.hideCDM = not ns.db.shield.hideCDM
+	ns.CDM.ApplyHide()
+	Say("Blizzard's buff icons " .. (ns.db.shield.hideCDM and "hidden." or "shown.")
+		.. (ns.InCombat() and " (changes after combat)" or ""))
 end
 
 COMMANDS.storm = function()
