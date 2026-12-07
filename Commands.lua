@@ -12,6 +12,7 @@ local function Say(text)
 end
 
 local HELP = {
+	"/panic options  opens the settings window",
 	"/panic test  shows the HUD and every cue for a few seconds",
 	"/panic hud  turns the matchup HUD on or off",
 	"/panic vs <class>|auto  pins a matchup (rogue, mage, ...) or goes back to your target's class",
@@ -40,6 +41,9 @@ local function Toggle(tbl, key, label)
 	tbl[key] = not tbl[key]
 	Say(label .. (tbl[key] and " on." or " off."))
 	Display.Refresh()
+	if ns.Options then
+		ns.Options.Refresh()
+	end
 end
 
 local COMMANDS = {}
@@ -177,6 +181,11 @@ COMMANDS.log = function()
 	window:Show(ns.TITLE .. " log", #log > 0 and table.concat(log, "\n") or "(empty)")
 end
 
+COMMANDS.options = function()
+	ns.Options.Toggle()
+end
+COMMANDS.config = COMMANDS.options
+
 COMMANDS.on = function()
 	ns.db.enabled = true
 	Say("on.")
@@ -188,6 +197,8 @@ COMMANDS.off = function()
 	Say("off.")
 	Display.Refresh()
 end
+
+ns.Commands = { Log = COMMANDS.log }
 
 SLASH_PANICPROTOCOL1 = "/panic"
 SLASH_PANICPROTOCOL2 = "/panicprotocol"

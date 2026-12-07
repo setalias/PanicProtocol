@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Panic Protocol
-## Notes: Combat focus helper. Shaman first: a big icon when your shield drops in combat, and a clear Stormstrike-on-target cue. /panic
+## Notes: Combat focus HUD that changes with who you fight. Enhancement Shaman first. /panic
 ## Author: setalias
 ## Version: @project-version@
 ## Category: Combat
@@ -9,7 +9,9 @@
 
 Libs\LibStub\LibStub.lua
 Libs\ForeverKit\Kit.lua
+Libs\ForeverKit\Settings.lua
 Libs\ForeverKit\TextWindow.lua
+Libs\ForeverKit\Minimap.lua
 Core.lua
 Spells.lua
 Icon.lua
@@ -22,4 +24,5 @@ Keybinds.lua
 HUD.lua
 Display.lua
 StormAura.lua
+Options.lua
 Commands.lua

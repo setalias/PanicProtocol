@@ -17,4 +17,4 @@ jobs:
         run: lua5.1 tests/run.lua
       - name: Forever API check
         run: |
-          node tools/forever-api/api-lint.js
+          node tools/forever-api/api-lint.js . Libs/ForeverKit
