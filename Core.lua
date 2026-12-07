@@ -16,6 +16,7 @@ ns.DEFAULTS = {
 		enabled = true,
 		which = "auto", -- auto (last one you cast), water, lightning
 		outOfCombat = false, -- also remind when out of combat
+		hideCDM = true, -- hide Blizzard's buff icons once your shield is tracked there
 		size = 72,
 		point = nil, -- saved spot { point, relativePoint, x, y }
 	},
