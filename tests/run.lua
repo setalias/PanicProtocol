@@ -157,9 +157,23 @@ state.combat = true
 Check("cdm shown -> present", D.Shield().source == "cdm" and D.Shield().state == "present")
 item.shown = false
 Check("cdm hidden -> missing", D.Shield().state == "missing")
+-- Two tracked shields: either one up counts.
+local item2 = Obj()
+item2.shown = true
+item2.cooldownID = 6
+local oldInfo = C_CooldownViewer.GetCooldownViewerCooldownInfo
+C_CooldownViewer.GetCooldownViewerCooldownInfo = function(id)
+	if id == 6 then return { spellID = 10432 } end
+	return oldInfo(id)
+end
+BuffIconCooldownViewer.GetChildren = function() return item, item2 end
+state.combat = false; ns.CDM.cache.at = -100; ns.CDM.ShieldFlag(); state.combat = true
+Check("water hidden, lightning up -> present", D.Shield().state == "present" and D.Shield().key == "lightning")
+item2.shown = false
+Check("both hidden -> missing", D.Shield().state == "missing")
 item.shown = true
 BuffIconCooldownViewer = nil
-ns.CDM.cache.frame = nil
+ns.CDM.cache.frames = nil
 
 -- No shield before the fight stays missing in combat.
 state.combat = false; state.playerAuras = {}

@@ -12,7 +12,7 @@ ns.CDM = CDM
 local BUFF_VIEWERS = { "BuffIconCooldownViewer", "BuffBarCooldownViewer" }
 local SHIELD_NAMES = { ["Water Shield"] = "water", ["Lightning Shield"] = "lightning" }
 
-local cache = { frame = nil, key = nil, at = -100 }
+local cache = { frames = nil, viewer = nil, at = -100 }
 CDM.cache = cache
 
 -- A readable value from frame:method() or frame[field], else nil.
@@ -104,17 +104,21 @@ function CDM.Items()
 	return out
 end
 
--- Finds the item frame tracking your shield (out of combat, when IDs are readable).
-local function FindShieldFrame()
+-- Finds the item frames tracking your shields (out of combat, when IDs are readable):
+-- { water = frame, lightning = frame }, or nil when neither is tracked.
+local function FindShieldFrames()
+	local found
 	for _, item in ipairs(CDM.Items()) do
 		for _, name in ipairs(item.names) do
-			if SHIELD_NAMES[name] then
+			local key = SHIELD_NAMES[name]
+			if key then
+				found = found or {}
+				found[key] = item.frame
 				cache.viewer = _G[item.viewer]
-				return item.frame, SHIELD_NAMES[name]
 			end
 		end
 	end
-	return nil
+	return found
 end
 
 -- Hides Blizzard's own buff icons (alpha 0) when db.shield.hideCDM is on, so you only ever see
@@ -138,28 +142,37 @@ local function Update()
 		return
 	end
 	cache.at = now
-	cache.frame, cache.key = FindShieldFrame()
+	cache.frames = FindShieldFrames()
 	CDM.ApplyHide()
 end
 
--- Shield shown in the Cooldown Manager: true/false, a secret boolean, or nil when not tracked.
--- Second value: which shield ("water"/"lightning").
+-- Any shield shown in the Cooldown Manager: true/false (readable), a secret boolean, or nil
+-- when no shield is tracked. Second value: the shield that is up ("water"/"lightning"), if any.
 function CDM.ShieldFlag()
 	Update()
-	local f = cache.frame
-	if not f then
+	if not cache.frames then
 		return nil
 	end
-	local ok, shown = pcall(f.IsShown, f)
-	if not ok then
-		return nil
+	local answer, secret = false, nil
+	for key, f in pairs(cache.frames) do
+		local ok, shown = pcall(f.IsShown, f)
+		if ok then
+			if ns.IsSecret(shown) then
+				secret = secret or shown
+			elseif shown then
+				return true, key
+			end
+		end
 	end
-	return shown, cache.key
+	if secret ~= nil then
+		return secret
+	end
+	return answer
 end
 
 ns.On("PLAYER_REGEN_DISABLED", function()
-	local f, key = FindShieldFrame()
-	if f then
-		cache.frame, cache.key = f, key
+	local frames = FindShieldFrames()
+	if frames then
+		cache.frames = frames
 	end
 end)
