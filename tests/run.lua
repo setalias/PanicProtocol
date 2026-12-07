@@ -159,6 +159,16 @@ item.shown = false
 Check("cdm hidden -> missing", D.Shield().state == "missing")
 item.shown = true
 BuffIconCooldownViewer = nil
+ns.CDM.cache.frame = nil
+
+-- No shield before the fight stays missing in combat.
+state.combat = false; state.playerAuras = {}
+ns.Detect.memory.shieldExpires = nil
+Check("out of combat no shield -> missing", D.Shield().state == "missing")
+state.combat = true
+Check("then in combat still missing", D.Shield().state == "missing" and D.Shield().source == "before fight")
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1c", 33736)
+Check("cast in combat -> present", D.Shield().state == "present")
 
 -- Stormstrike from casts.
 Check("no stormstrike yet", D.Storm().state ~= "on")
