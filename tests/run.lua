@@ -1,0 +1,174 @@
+-- Loads Shock Therapy against a tiny stand-in client and checks the decisions.
+-- Run from the repo root: lua5.1 tests/run.lua
+
+local SECRET = setmetatable({}, { __tostring = function() return "<secret>" end })
+local state = {
+	now = 100, combat = false, target = true, targetGUID = "Player-1", known = {},
+	playerAuras = {}, targetAuras = {}, auraSecret = false,
+}
+
+-- A frame-ish object: remembers shown state and scripts, everything else is a no-op.
+local function Obj()
+	local o = { shown = false, scripts = {}, events = {}, playing = false }
+	return setmetatable(o, { __index = function(t, k)
+		local m = rawget(t, "_m")
+		return function(self, ...)
+			if k == "Show" then self.shown = true
+			elseif k == "Hide" then self.shown = false
+			elseif k == "IsShown" then return self.shown
+			elseif k == "SetScript" then local s, fn = ...; self.scripts[s] = fn
+			elseif k == "GetScript" then return self.scripts[(...)]
+			elseif k == "RegisterEvent" then self.events[(...)] = true
+			elseif k == "Play" then self.playing = true
+			elseif k == "Stop" then self.playing = false
+			elseif k == "IsPlaying" then return false
+			elseif k == "GetFrameLevel" then return 1
+			elseif k == "GetPoint" then return "CENTER", nil, "CENTER", 0, 0
+			elseif k == "GetChildren" then return
+			elseif k:match("^Create") then return Obj()
+			elseif k == "SetText" then self.text = ...
+			end
+		end
+	end })
+end
+
+local frames = {}
+function CreateFrame(kind, name)
+	local f = Obj()
+	frames[#frames + 1] = f
+	if name then _G[name] = f end
+	return f
+end
+UIParent = Obj()
+UISpecialFrames = {}
+SlashCmdList = {}
+function print() end
+function GetTime() return state.now end
+function date() return "2026-12-07 00:00:00" end
+function InCombatLockdown() return state.combat end
+function UnitAffectingCombat() return state.combat end
+function UnitExists(u) return u == "player" or (u == "target" and state.target) end
+function UnitGUID(u) if u == "target" then return state.targetGUID end end
+function UnitIsDead() return false end
+function UnitName() return "Rat" end
+function issecretvalue(v) return v == SECRET end
+function issecrettable() return false end
+C_Timer = { After = function() end, NewTicker = function() return { Cancel = function() end } end }
+C_Texture = { GetAtlasInfo = function() return nil end }
+C_AddOns = { GetAddOnMetadata = function() return "test" end }
+
+local IDS = { ["Water Shield"] = 33736, ["Lightning Shield"] = 10432, ["Stormstrike"] = 17364, ["Earth Shock"] = 10414 }
+C_Spell = {
+	GetSpellInfo = function(name)
+		if state.known[name] then return { spellID = IDS[name], iconID = 1000 + IDS[name], name = name } end
+	end,
+	GetSpellName = function(id) for n, i in pairs(IDS) do if i == id then return n end end end,
+	GetSpellCooldown = function() return { startTime = SECRET, duration = SECRET, isEnabled = true } end,
+}
+C_Secrets = { ShouldSpellAuraBeSecret = function() return state.auraSecret end }
+local function aura(list, name)
+	if state.auraSecret and state.combat then return nil end -- hidden in combat
+	return list[name]
+end
+C_UnitAuras = {
+	GetPlayerAuraBySpellID = function(id) for n, i in pairs(IDS) do if i == id then return aura(state.playerAuras, n) end end end,
+	GetAuraDataBySpellName = function(unit, name)
+		return aura(unit == "player" and state.playerAuras or state.targetAuras, name)
+	end,
+	GetAuraDataByAuraInstanceID = function(unit, iid)
+		for _, a in pairs(unit == "player" and state.playerAuras or state.targetAuras) do
+			if a.auraInstanceID == iid then return { auraInstanceID = SECRET } end
+		end
+	end,
+}
+
+-- Load the files the TOC lists, sharing one private table as WoW does.
+local ns = {}
+for line in io.lines("ShockTherapy.toc") do
+	line = line:gsub("\r", "")
+	if line ~= "" and not line:match("^#") then
+		local chunk = assert(loadfile((line:gsub("\\", "/"))))
+		chunk("ShockTherapy", ns)
+	end
+end
+
+local function Fire(event, ...)
+	for _, f in ipairs(frames) do
+		if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end
+	end
+end
+
+local failures = 0
+local function Check(label, cond)
+	if not cond then failures = failures + 1; print_real("FAIL " .. label) else print_real("ok   " .. label) end
+end
+print_real = io.write and function(s) io.write(s, "\n") end
+
+Fire("ADDON_LOADED", "ShockTherapy")
+Fire("PLAYER_LOGIN")
+local D = ns.Detect
+local shield = _G.ShockTherapyShield
+local storm = _G.ShockTherapyStorm
+
+state.known = { ["Water Shield"] = true, ["Stormstrike"] = true, ["Earth Shock"] = true }
+state.playerAuras["Water Shield"] = { name = "Water Shield", spellId = 33736, auraInstanceID = 55, applications = 3 }
+Check("out of combat, shield present", D.Shield().state == "present")
+ns.Refresh()
+Check("no popup while shielded", not shield.shown)
+
+-- Combat with hidden auras: the known handle carries the answer.
+state.combat = true; state.auraSecret = true
+Fire("PLAYER_REGEN_DISABLED")
+Check("combat, hidden auras, handle alive -> present", D.Shield().state == "present" and D.Shield().source == "instance")
+state.playerAuras["Water Shield"] = nil
+Fire("UNIT_AURA", "player", { removedAuraInstanceIDs = { 55 } })
+Check("handle removed -> missing", D.Shield().state == "missing")
+Check("popup shows in combat", shield.shown)
+
+-- Recast in combat.
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 33736)
+state.playerAuras["Water Shield"] = { auraInstanceID = 77 }
+Fire("UNIT_AURA", "player", { addedAuras = { { auraInstanceID = 77, spellId = SECRET } } })
+Check("recast learns new handle", D.memory.shieldIID == 77)
+Check("recast -> present", D.Shield().state == "present")
+
+-- Secret removed IDs: no false alarm, the cast estimate holds.
+Fire("UNIT_AURA", "player", { removedAuraInstanceIDs = { SECRET } })
+Check("secret removal list does not alarm", D.Shield().state == "present")
+
+-- Stormstrike from casts.
+Check("no stormstrike yet", D.Storm().state ~= "on")
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-2", 17364)
+local t = D.Storm()
+Check("stormstrike estimated on, 2 charges", t.state == "on" and t.source == "cast" and t.count == 2)
+ns.Refresh()
+Check("storm cue shows", storm.shown)
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-3", 10414)
+Check("earth shock uses a charge", D.Storm().count == 1)
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-4", 10414)
+Check("second shock ends it", D.Storm().state ~= "on")
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-5", 17364)
+state.now = state.now + 13
+Check("expires after 12 s", D.Storm().state ~= "on")
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-6", 17364)
+state.targetGUID = "Player-2"
+Fire("PLAYER_TARGET_CHANGED")
+Check("new target clears estimate", D.Storm().state ~= "on")
+
+-- Readable target aura in combat.
+state.auraSecret = false
+state.targetAuras["Stormstrike"] = { auraInstanceID = 9, applications = 2, expirationTime = 120, duration = 12 }
+Check("readable debuff -> on from aura", D.Storm().source == "aura")
+
+-- Probe runs with secrets everywhere.
+local lines = ns.Probe.Snapshot("test")
+Check("probe snapshot has lines", #lines > 20)
+Fire("PLAYER_REGEN_ENABLED")
+Check("probe text builds", #ns.Probe.Text() > 100)
+SlashCmdList.SHOCKTHERAPY("test")
+SlashCmdList.SHOCKTHERAPY("unlock")
+SlashCmdList.SHOCKTHERAPY("lock")
+SlashCmdList.SHOCKTHERAPY("probe")
+Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
+print_real(failures == 0 and "all passed" or (failures .. " failed"))
+os.exit(failures == 0 and 0 or 1)

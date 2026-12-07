@@ -1,0 +1,189 @@
+-- The two on-screen cues:
+--   Shield popup     your Water/Lightning Shield icon, glowing, when the shield is gone in combat
+--   Stormstrike cue  the Stormstrike icon with charges and time left while it is on your target,
+--                    with "Shock now" under it, so the next button is Earth Shock, not Stormstrike
+-- Both sit in fixed spots (drag them with /shock unlock) and never rearrange.
+
+local _, ns = ...
+local Spells = ns.Spells
+local Detect = ns.Detect
+local Kit = ns.Kit
+
+local Display = {}
+ns.Display = Display
+
+local DEFAULT_SPOTS = {
+	shield = { "CENTER", "CENTER", 0, 190 },
+	storm = { "CENTER", "CENTER", 0, -170 },
+}
+
+local shieldIcon, stormIcon
+local mode = "live" -- live, test (preview for a few seconds), unlocked (drag)
+local testUntil = 0
+
+-- Puts an icon at its saved spot, or the default.
+local function Place(icon, key)
+	local f = icon.frame
+	local db = ns.db[key]
+	if not Kit.RestorePoint(db, f, "point") then
+		local p = DEFAULT_SPOTS[key]
+		f:ClearAllPoints()
+		f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+	end
+	f:SetScale(ns.db.scale or 1)
+end
+
+-- Builds both icons once.
+local function Build()
+	if shieldIcon then
+		return
+	end
+	shieldIcon = ns.NewIcon("ShockTherapyShield", ns.db.shield.size)
+	stormIcon = ns.NewIcon("ShockTherapyStorm", ns.db.storm.size)
+	Place(shieldIcon, "shield")
+	Place(stormIcon, "storm")
+end
+
+-- Shows the shield popup for a state from Detect.Shield().
+local function ShowShield(s, preview)
+	shieldIcon:SetIcon(Spells.Icon(s.key or "water"))
+	shieldIcon:SetCount(nil)
+	shieldIcon:ClearTimer()
+	shieldIcon:SetLabel(preview and "Shield popup" or nil)
+	shieldIcon:SetEstimated(false)
+	shieldIcon:Glow(true)
+	shieldIcon:Appear()
+end
+
+-- Shows the Stormstrike cue for a state from Detect.Storm().
+local function ShowStorm(t, preview)
+	stormIcon:SetIcon(Spells.Icon("stormstrike"))
+	stormIcon:SetCount(t.count)
+	if not (t.duration and stormIcon:SetDuration(t.duration)) then
+		stormIcon:SetTimer(t.start, t.length)
+	end
+	stormIcon:SetLabel(preview and "Stormstrike cue" or ns.db.storm.label)
+	stormIcon:SetEstimated(t.source == "cast")
+	stormIcon:Glow(true)
+	stormIcon:Appear()
+end
+
+-- Re-checks both cues and shows or hides them. Called on events and a short ticker.
+function Display.Refresh()
+	if not ns.db or not shieldIcon then
+		return
+	end
+	if mode == "unlocked" then
+		return
+	end
+	if mode == "test" then
+		if ns.Now() < testUntil then
+			return
+		end
+		mode = "live"
+		shieldIcon:HideNow()
+		stormIcon:HideNow()
+	end
+	if not ns.db.enabled then
+		shieldIcon:Vanish()
+		stormIcon:Vanish()
+		return
+	end
+
+	local combat = ns.InCombat()
+	local s = Detect.Shield()
+	local wantShield = ns.db.shield.enabled and s.state == "missing" and (combat or ns.db.shield.outOfCombat)
+	if wantShield then
+		ShowShield(s)
+	elseif shieldIcon:IsShown() then
+		shieldIcon:Vanish()
+	end
+
+	local t = Detect.Storm()
+	if ns.db.storm.enabled and t.state == "on" then
+		ShowStorm(t)
+	elseif stormIcon:IsShown() then
+		stormIcon:Vanish()
+	end
+end
+ns.Refresh = Display.Refresh
+
+-- Shows both cues as they look in a fight, for a few seconds.
+function Display.Test(seconds)
+	Build()
+	mode = "test"
+	testUntil = ns.Now() + (seconds or 8)
+	ShowShield({ key = Detect.ShieldKey() or "water" }, true)
+	ShowStorm({ count = 2, start = ns.Now(), length = Spells.LIST.stormstrike.duration, source = "aura" }, true)
+end
+
+-- Unlocks (true) both cues so they can be dragged, or locks them back (false).
+function Display.SetUnlocked(unlocked)
+	Build()
+	ns.db.locked = not unlocked
+	if unlocked then
+		mode = "unlocked"
+		ShowShield({ key = Detect.ShieldKey() or "water" }, true)
+		ShowStorm({ count = 2, source = "aura" }, true)
+		shieldIcon:SetLabel("Drag me (shield)")
+		stormIcon:SetLabel("Drag me (Stormstrike)")
+	else
+		mode = "live"
+		shieldIcon:HideNow()
+		stormIcon:HideNow()
+	end
+	shieldIcon:SetMovable(unlocked, function(f)
+		Kit.SavePoint(ns.db.shield, f, "point")
+	end)
+	stormIcon:SetMovable(unlocked, function(f)
+		Kit.SavePoint(ns.db.storm, f, "point")
+	end)
+	Display.Refresh()
+end
+
+-- Puts both cues back in their default spots at normal scale.
+function Display.ResetSpots()
+	ns.db.shield.point = nil
+	ns.db.storm.point = nil
+	ns.db.scale = 1
+	if shieldIcon then
+		Place(shieldIcon, "shield")
+		Place(stormIcon, "storm")
+	end
+end
+
+-- Applies a new scale to both cues.
+function Display.SetScale(scale)
+	ns.db.scale = scale
+	if shieldIcon then
+		shieldIcon.frame:SetScale(scale)
+		stormIcon.frame:SetScale(scale)
+	end
+end
+
+ns.On("PLAYER_LOGIN", function()
+	if not ns.db then
+		return
+	end
+	Build()
+	-- A light ticker: the shield and Stormstrike estimates age even when no event fires.
+	local elapsed = 0
+	local ticker = CreateFrame("Frame")
+	ticker:SetScript("OnUpdate", function(_, dt)
+		elapsed = elapsed + dt
+		if elapsed >= 0.15 then
+			elapsed = 0
+			local ok, err = pcall(Display.Refresh)
+			if not ok then
+				ns.Log("Error in refresh: " .. tostring(err))
+			end
+		end
+	end)
+end)
+
+local REFRESH_EVENTS = { "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" }
+for _, event in ipairs(REFRESH_EVENTS) do
+	ns.On(event, function()
+		Display.Refresh()
+	end)
+end

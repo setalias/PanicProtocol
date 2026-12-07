@@ -1,0 +1,463 @@
+-- The probe: records what WoW: Forever lets an addon read, out of combat and in combat, so we
+-- can decide what the helper can rely on. Nothing goes to chat. Reports are kept in saved
+-- variables and shown in a copyable window with /shock probe.
+--
+-- When it runs (while db.probe.enabled):
+--   * a snapshot out of combat, 3 seconds after login and on /shock probe now
+--   * in each fight: 1.5 s after combat starts and every 6 s after (at most 4 per fight)
+--   * an event tally for each fight (which events fired and whether their data was readable)
+
+local _, ns = ...
+local Spells = ns.Spells
+local D = ns.Describe
+
+local Probe = {}
+ns.Probe = Probe
+
+local MAX_REPORTS = 12
+local PER_FIGHT = 4
+
+-- -------------------------------------------------------------------- snapshot pieces
+
+-- Appends "label = value" lines.
+local function Add(lines, label, ...)
+	local parts = {}
+	for i = 1, select("#", ...) do
+		parts[#parts + 1] = D((select(i, ...)))
+	end
+	lines[#lines + 1] = "  " .. label .. " = " .. table.concat(parts, ", ")
+end
+
+-- Count and table of all values (keeps nils in place).
+local function Pack(...)
+	return select("#", ...), { ... }
+end
+
+-- Calls a function by path ("C_Secrets.HasSecretRestrictions") and records what it returned.
+local function Call(lines, label, fn, ...)
+	if type(fn) ~= "function" then
+		lines[#lines + 1] = "  " .. label .. " = (no such function)"
+		return
+	end
+	local n, results = Pack(pcall(fn, ...))
+	if not results[1] then
+		lines[#lines + 1] = "  " .. label .. " = ERROR " .. ns.Kit.PlainText(tostring(results[2])):sub(1, 120)
+		return
+	end
+	if n == 1 then
+		lines[#lines + 1] = "  " .. label .. " = (nothing)"
+		return
+	end
+	Add(lines, label, unpack(results, 2, n))
+end
+
+-- The result of a guarded call, or an error note for the report.
+local function Res(ok, value)
+	if ok then
+		return value
+	end
+	return "ERR " .. tostring(value)
+end
+
+-- Records the readable fields of an aura table.
+local function AuraFields(lines, label, aura)
+	if type(aura) ~= "table" then
+		Add(lines, label, aura)
+		return
+	end
+	local fields = { "name", "spellId", "auraInstanceID", "applications", "duration", "expirationTime", "sourceUnit",
+		"isFromPlayerOrPlayerPet", "icon" }
+	local parts = {}
+	for _, f in ipairs(fields) do
+		local ok, v = pcall(function()
+			return aura[f]
+		end)
+		parts[#parts + 1] = f .. "=" .. (ok and D(v) or "ERR")
+	end
+	lines[#lines + 1] = "  " .. label .. " = table{" .. table.concat(parts, " ") .. "}"
+end
+
+-- Client facts and the game's own secrecy switches.
+local function Client(lines)
+	lines[#lines + 1] = "[client]"
+	Call(lines, "GetBuildInfo", GetBuildInfo)
+	Call(lines, "InCombatLockdown", InCombatLockdown)
+	Call(lines, "UnitAffectingCombat(player)", UnitAffectingCombat, "player")
+	local S = C_Secrets or {}
+	Call(lines, "C_Secrets.HasSecretRestrictions", S.HasSecretRestrictions)
+	Call(lines, "C_Secrets.ShouldAurasBeSecret", S.ShouldAurasBeSecret)
+	Call(lines, "C_Secrets.ShouldCooldownsBeSecret", S.ShouldCooldownsBeSecret)
+	Call(lines, "C_CombatLog.IsCombatLogRestricted", C_CombatLog and C_CombatLog.IsCombatLogRestricted)
+	Add(lines, "CombatLogGetCurrentEventInfo exists", type(CombatLogGetCurrentEventInfo) == "function")
+	Call(lines, "GetSpecialization", GetSpecialization)
+	Call(lines, "GetActiveTalentGroup", GetActiveTalentGroup)
+end
+
+-- Each spell: known ID, icon, and what C_Secrets says about its aura, cast and cooldown.
+local function SpellFacts(lines)
+	lines[#lines + 1] = "[spells]"
+	local S = C_Secrets or {}
+	for _, key in ipairs({ "water", "lightning", "earthShield", "stormstrike", "earthShock", "flameShock",
+		"frostShock" }) do
+		local id = Spells.ID(key)
+		lines[#lines + 1] = "  " .. Spells.Name(key) .. ": id=" .. D(id) .. " icon=" .. D(Spells.Icon(key))
+		if id then
+			Call(lines, "    auraSecret", S.ShouldSpellAuraBeSecret, id)
+			Call(lines, "    auraSecrecy", S.GetSpellAuraSecrecy, id)
+			Call(lines, "    castSecrecy", S.GetSpellCastSecrecy, id)
+			Call(lines, "    cooldownSecret", S.ShouldSpellCooldownBeSecret, id)
+			local ok, cd = ns.Try(C_Spell and C_Spell.GetSpellCooldown, id)
+			if ok and type(cd) == "table" then
+				AuraFields(lines, "    GetSpellCooldown", cd)
+				Add(lines, "    cd.startTime, cd.duration, cd.isEnabled", cd.startTime, cd.duration, cd.isEnabled)
+			else
+				Add(lines, "    GetSpellCooldown", cd)
+			end
+			Call(lines, "    GetSpellCooldownDuration", C_Spell and C_Spell.GetSpellCooldownDuration, id)
+			Call(lines, "    FindSpellActionButtons", C_ActionBar and C_ActionBar.FindSpellActionButtons, id)
+		end
+	end
+end
+
+-- Your buffs: shield lookups three ways, and a walk of the first buffs.
+local function PlayerAuras(lines)
+	lines[#lines + 1] = "[player auras]"
+	local U = C_UnitAuras or {}
+	for _, key in ipairs({ "water", "lightning", "earthShield" }) do
+		local id = Spells.ID(key)
+		local name = Spells.Name(key)
+		if id then
+			local ok, a = ns.Try(U.GetPlayerAuraBySpellID, id)
+			AuraFields(lines, name .. " GetPlayerAuraBySpellID", Res(ok, a))
+			if ok and type(a) == "table" then
+				local okI, iid = pcall(function()
+					return a.auraInstanceID
+				end)
+				if okI and ns.Num(iid) then
+					Call(lines, name .. " GetAuraDuration", U.GetAuraDuration, "player", iid)
+					Call(lines, name .. " GetAuraDataByAuraInstanceID", function()
+						return type(U.GetAuraDataByAuraInstanceID("player", iid))
+					end)
+				end
+			end
+		end
+		local ok, a = ns.Try(U.GetAuraDataBySpellName, "player", name, "HELPFUL")
+		AuraFields(lines, name .. " GetAuraDataBySpellName", Res(ok, a))
+	end
+	Call(lines, "GetUnitAuraInstanceIDs(player,HELPFUL) count", function()
+		local ids = U.GetUnitAuraInstanceIDs("player", "HELPFUL")
+		if type(ids) ~= "table" then
+			return ids
+		end
+		return #ids, ids[1]
+	end)
+	for i = 1, 6 do
+		local ok, a = ns.Try(U.GetBuffDataByIndex, "player", i)
+		if not ok or a == nil then
+			break
+		end
+		AuraFields(lines, "buff " .. i, a)
+	end
+	Call(lines, "GetWeaponEnchantInfo", GetWeaponEnchantInfo)
+end
+
+-- Your target: who it is, and Stormstrike lookups.
+local function TargetAuras(lines)
+	lines[#lines + 1] = "[target]"
+	if type(UnitExists) ~= "function" or not UnitExists("target") then
+		lines[#lines + 1] = "  (no target)"
+		return
+	end
+	Call(lines, "UnitName", UnitName, "target")
+	Call(lines, "UnitIsPlayer", UnitIsPlayer, "target")
+	Call(lines, "UnitClass", UnitClass, "target")
+	Call(lines, "UnitCanAttack(player,target)", UnitCanAttack, "player", "target")
+	Call(lines, "UnitGUID", UnitGUID, "target")
+	Call(lines, "UnitHealth, UnitHealthMax", function()
+		return UnitHealth("target"), UnitHealthMax("target")
+	end)
+	Call(lines, "UnitIsDead", UnitIsDead, "target")
+	local U = C_UnitAuras or {}
+	local id = Spells.ID("stormstrike")
+	if id then
+		local ok, a = ns.Try(U.GetUnitAuraBySpellID, "target", id, "HARMFUL|PLAYER")
+		AuraFields(lines, "Stormstrike GetUnitAuraBySpellID", Res(ok, a))
+	end
+	local ok, a = ns.Try(U.GetAuraDataBySpellName, "target", "Stormstrike", "HARMFUL|PLAYER")
+	AuraFields(lines, "Stormstrike GetAuraDataBySpellName", Res(ok, a))
+	ok, a = ns.Try(U.GetAuraDataBySpellName, "target", "Flame Shock", "HARMFUL|PLAYER")
+	AuraFields(lines, "Flame Shock GetAuraDataBySpellName", Res(ok, a))
+	Call(lines, "GetUnitAuraInstanceIDs(target,HARMFUL|PLAYER) count", function()
+		local ids = U.GetUnitAuraInstanceIDs("target", "HARMFUL|PLAYER")
+		if type(ids) ~= "table" then
+			return ids
+		end
+		return #ids, ids[1]
+	end)
+	for i = 1, 4 do
+		local okI, d = ns.Try(U.GetDebuffDataByIndex, "target", i, "PLAYER")
+		if not okI or d == nil then
+			break
+		end
+		AuraFields(lines, "my debuff " .. i, d)
+	end
+end
+
+-- Totems in each slot.
+local function Totems(lines)
+	lines[#lines + 1] = "[totems]"
+	for slot = 1, 4 do
+		Call(lines, "GetTotemInfo(" .. slot .. ")", GetTotemInfo, slot)
+		Call(lines, "  ShouldTotemSlotBeSecret", C_Secrets and C_Secrets.ShouldTotemSlotBeSecret, slot)
+		Call(lines, "  GetTotemTimeLeft", GetTotemTimeLeft, slot)
+	end
+end
+
+-- Blizzard's Cooldown Manager frames (a possible way to show buffs the game hides from us).
+local function CooldownManager(lines)
+	lines[#lines + 1] = "[cooldown manager]"
+	local CV = C_CooldownViewer or {}
+	Call(lines, "C_CooldownViewer.IsCooldownViewerAvailable", CV.IsCooldownViewerAvailable)
+	for _, name in ipairs({ "BuffIconCooldownViewer", "BuffBarCooldownViewer", "EssentialCooldownViewer",
+		"UtilityCooldownViewer" }) do
+		local f = _G[name]
+		if type(f) == "table" and type(f.GetChildren) == "function" then
+			local kids = { f:GetChildren() }
+			lines[#lines + 1] = "  " .. name .. ": shown=" .. D(f:IsShown()) .. " children=" .. #kids
+			for i = 1, math.min(#kids, 6) do
+				local k = kids[i]
+				local parts = {}
+				for _, field in ipairs({ "cooldownID", "auraInstanceID", "auraDataUnit" }) do
+					local ok, v = pcall(function()
+						return k[field]
+					end)
+					parts[#parts + 1] = field .. "=" .. (ok and D(v) or "ERR")
+				end
+				local okS, spell = pcall(function()
+					return k.GetSpellID and k:GetSpellID()
+				end)
+				parts[#parts + 1] = "spell=" .. (okS and D(spell) or "ERR")
+				parts[#parts + 1] = "shown=" .. D(k:IsShown())
+				lines[#lines + 1] = "    #" .. i .. " " .. table.concat(parts, " ")
+			end
+		else
+			lines[#lines + 1] = "  " .. name .. ": (not there)"
+		end
+	end
+end
+
+-- What Shock Therapy itself decided at this moment.
+local function Decisions(lines)
+	lines[#lines + 1] = "[shock therapy says]"
+	local s = ns.Detect.Shield()
+	lines[#lines + 1] = "  shield: " .. tostring(s.state) .. " key=" .. tostring(s.key) .. " source=" .. tostring(s.source)
+	local t = ns.Detect.Storm()
+	lines[#lines + 1] = "  stormstrike: " .. tostring(t.state) .. " source=" .. tostring(t.source)
+		.. " charges=" .. D(t.count)
+	local m = ns.Detect.memory
+	lines[#lines + 1] = "  memory: shieldIID=" .. D(m.shieldIID) .. " removed=" .. D(m.shieldRemoved) .. " stormIID="
+		.. D(m.stormIID) .. " gone=" .. D(m.stormGone)
+end
+
+-- One full snapshot as text lines.
+function Probe.Snapshot(why)
+	local lines = {}
+	lines[#lines + 1] = "=== " .. (type(date) == "function" and date("%Y-%m-%d %H:%M:%S") or "?") .. "  " .. why
+		.. (ns.InCombat() and "  (IN COMBAT)" or "  (out of combat)") .. "  v" .. ns.Kit.Version(ns.ADDON)
+	for _, part in ipairs({ Client, SpellFacts, PlayerAuras, TargetAuras, Totems, CooldownManager, Decisions }) do
+		local ok, err = pcall(part, lines)
+		if not ok then
+			lines[#lines + 1] = "  (part failed: " .. ns.Kit.PlainText(tostring(err)):sub(1, 160) .. ")"
+		end
+	end
+	return lines
+end
+
+-- Saves a report (newest last, at most MAX_REPORTS).
+local function Store(lines)
+	local reports = ns.db.probe.reports
+	reports[#reports + 1] = table.concat(lines, "\n")
+	while #reports > MAX_REPORTS do
+		table.remove(reports, 1)
+	end
+end
+
+-- Takes and stores a snapshot.
+function Probe.Take(why)
+	if not ns.db then
+		return
+	end
+	Store(Probe.Snapshot(why))
+end
+
+-- -------------------------------------------------------------------- event tally
+
+local tally -- current fight's event notes: event -> { count, sample }
+
+-- Describes event arguments (first few) for the tally.
+local function Args(...)
+	local parts = {}
+	for i = 1, math.min(select("#", ...), 6) do
+		local v = select(i, ...)
+		parts[#parts + 1] = D(v)
+	end
+	return table.concat(parts, ", ")
+end
+
+-- Notes an event in the tally: count plus up to 3 sample argument lists.
+local function Note(event, detail)
+	if not tally then
+		return
+	end
+	local t = tally[event] or { count = 0, samples = {} }
+	tally[event] = t
+	t.count = t.count + 1
+	if #t.samples < 3 and detail then
+		t.samples[#t.samples + 1] = detail
+	end
+end
+
+-- Describes UNIT_AURA update info: what was added and removed and whether it was readable.
+local function AuraInfo(info)
+	if type(info) ~= "table" then
+		return D(info)
+	end
+	local parts = {}
+	pcall(function()
+		parts[#parts + 1] = "full=" .. D(info.isFullUpdate)
+		local added = info.addedAuras
+		if type(added) == "table" then
+			local first = added[1]
+			parts[#parts + 1] = "added=" .. #added
+			if type(first) == "table" then
+				parts[#parts + 1] = "add1{spellId=" .. D(first.spellId) .. " name=" .. D(first.name) .. " iid="
+					.. D(first.auraInstanceID) .. " fromPlayer=" .. D(first.isFromPlayerOrPlayerPet) .. "}"
+			end
+		end
+		local removed = info.removedAuraInstanceIDs
+		if type(removed) == "table" then
+			parts[#parts + 1] = "removed=" .. #removed .. " rem1=" .. D(removed[1])
+		end
+		local updated = info.updatedAuraInstanceIDs
+		if type(updated) == "table" then
+			parts[#parts + 1] = "updated=" .. #updated .. " upd1=" .. D(updated[1])
+		end
+	end)
+	return table.concat(parts, " ")
+end
+
+local TALLY_EVENTS = {
+	"UNIT_SPELLCAST_SUCCEEDED",
+	"UNIT_AURA",
+	"PLAYER_TOTEM_UPDATE",
+	"SPELL_UPDATE_COOLDOWN",
+	"ACTIONBAR_UPDATE_COOLDOWN",
+	"PLAYER_TARGET_CHANGED",
+	"COMBAT_LOG_EVENT_UNFILTERED",
+	"COMBAT_LOG_MESSAGE",
+	"UNIT_HEALTH",
+	"LOSS_OF_CONTROL_ADDED",
+	"SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
+}
+
+-- Turns the event tally into lines.
+local function TallyLines(fightStart)
+	local lines = { "=== fight events  (" .. string.format("%.0f", ns.Now() - (fightStart or ns.Now())) .. " s)" }
+	for _, event in ipairs(TALLY_EVENTS) do
+		local t = tally and tally[event]
+		if t then
+			lines[#lines + 1] = "  " .. event .. ": " .. t.count
+			for _, s in ipairs(t.samples) do
+				lines[#lines + 1] = "    " .. s
+			end
+		else
+			lines[#lines + 1] = "  " .. event .. ": 0"
+		end
+	end
+	return lines
+end
+
+-- -------------------------------------------------------------------- wiring
+
+local fightStart, fightShots, ticker
+
+ns.OnReady(function()
+	local f = CreateFrame("Frame")
+	for _, event in ipairs(TALLY_EVENTS) do
+		pcall(f.RegisterEvent, f, event) -- some may be refused; the tally then shows 0
+	end
+	f:SetScript("OnEvent", function(_, event, ...)
+		if not tally then
+			return
+		end
+		if event == "UNIT_AURA" then
+			local unit, info = ...
+			if unit == "player" or unit == "target" then
+				Note(event, unit .. ": " .. AuraInfo(info))
+			end
+		elseif event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_HEALTH" then
+			local unit = ...
+			if unit == "player" or unit == "target" then
+				Note(event, Args(...))
+			end
+		else
+			Note(event, Args(...))
+		end
+	end)
+end)
+
+ns.On("PLAYER_LOGIN", function()
+	if C_Timer and ns.db and ns.db.probe.enabled then
+		C_Timer.After(3, function()
+			Probe.Take("login")
+		end)
+	end
+end)
+
+ns.On("PLAYER_REGEN_DISABLED", function()
+	if not (ns.db and ns.db.probe.enabled) or not C_Timer then
+		return
+	end
+	tally = {}
+	fightStart = ns.Now()
+	fightShots = 0
+	if ticker then
+		ticker:Cancel()
+	end
+	C_Timer.After(1.5, function()
+		if ns.InCombat() then
+			fightShots = fightShots + 1
+			Probe.Take("combat +1.5s")
+		end
+	end)
+	ticker = C_Timer.NewTicker(6, function()
+		if ns.InCombat() and fightShots < PER_FIGHT then
+			fightShots = fightShots + 1
+			Probe.Take("combat +" .. string.format("%.0f", ns.Now() - fightStart) .. "s")
+		end
+	end)
+end)
+
+ns.On("PLAYER_REGEN_ENABLED", function()
+	if ticker then
+		ticker:Cancel()
+		ticker = nil
+	end
+	if tally and ns.db then
+		Store(TallyLines(fightStart))
+		tally = nil
+		Probe.Take("combat ended")
+	end
+end)
+
+-- All stored reports as one text, newest first.
+function Probe.Text()
+	local reports = ns.db and ns.db.probe.reports or {}
+	local out = { ns.TITLE .. " probe  (" .. #reports .. " reports, newest first)",
+		"Paste this whole text back to Claude.", "" }
+	for i = #reports, 1, -1 do
+		out[#out + 1] = reports[i]
+		out[#out + 1] = ""
+	end
+	return table.concat(out, "\n")
+end
