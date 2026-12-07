@@ -59,14 +59,14 @@ local function Breathe(texture)
 	local a = group:CreateAnimation("Alpha")
 	a:SetTarget(texture)
 	a:SetFromAlpha(0.3)
-	a:SetToAlpha(0.75)
+	a:SetToAlpha(0.6)
 	a:SetDuration(1.3)
 	a:SetSmoothing("IN_OUT")
 	group:Play()
 	breathing[#breathing + 1] = group
 end
 
--- Dresses the slot button: shadow, icon, frame ring, glow, sweep, charges and the label.
+-- Dresses the slot button: shadow, icon, glow, sweep, charges and the label.
 local function Dress(button)
 	local size = ns.db.storm.size
 	button:ClearAllPoints()
@@ -83,30 +83,17 @@ local function Dress(button)
 	bloom:SetTexture(MEDIA .. "glow.tga") -- the same soft halo as the other cues
 	bloom:SetVertexColor(1, 0.82, 0.38)
 	bloom:SetPoint("CENTER")
-	bloom:SetSize(size * 1.9, size * 1.9)
-	bloom:SetBlendMode("ADD")
+	bloom:SetSize(size * 1.7, size * 1.7)
+	bloom:SetBlendMode("BLEND")
 	bloom:SetAlpha(0.4)
 	Breathe(bloom)
 
 	local icon = button:CreateTexture(nil, "ARTWORK")
 	icon:SetAllPoints(button)
-	icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	icon:SetTexCoord(ns.ICON_CROP, 1 - ns.ICON_CROP, ns.ICON_CROP, 1 - ns.ICON_CROP)
 	icon:SetTexture(Spells.Icon("stormstrike"))
 	pcall(button.SetIcon, button, icon)
 	icon:SetTexture(Spells.Icon("stormstrike")) -- our art wins if SetIcon set the aura's own
-
-	local ring = button:CreateTexture(nil, "OVERLAY", nil, 1)
-	local T = C_Texture
-	local okAtlas = type(T) == "table" and T.GetAtlasInfo and T.GetAtlasInfo("UI-HUD-ActionBar-IconFrame")
-	if okAtlas then
-		ring:SetAtlas("UI-HUD-ActionBar-IconFrame")
-		ring:SetPoint("TOPLEFT", -size * 0.02, size * 0.02)
-		ring:SetPoint("BOTTOMRIGHT", size * 0.06, -size * 0.06)
-	else
-		ring:SetTexture("Interface\\Buttons\\UI-Quickslot2")
-		ring:SetPoint("CENTER")
-		ring:SetSize(size * 1.83, size * 1.83)
-	end
 
 	local cd = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
 	cd:SetAllPoints(icon)
