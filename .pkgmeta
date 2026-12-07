@@ -1,4 +1,4 @@
-package-as: ShockTherapy
+package-as: PanicProtocol
 
 ignore:
   - tests

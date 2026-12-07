@@ -1,9 +1,9 @@
 -- The probe: records what WoW: Forever lets an addon read, out of combat and in combat, so we
 -- can decide what the helper can rely on. Nothing goes to chat. Reports are kept in saved
--- variables and shown in a copyable window with /shock probe.
+-- variables and shown in a copyable window with /panic probe.
 --
 -- When it runs (while db.probe.enabled):
---   * a snapshot out of combat, 3 seconds after login and on /shock probe now
+--   * a snapshot out of combat, 3 seconds after login and on /panic probe now
 --   * in each fight: 1.5 s after combat starts and every 6 s after (at most 4 per fight)
 --   * an event tally for each fight (which events fired and whether their data was readable)
 
@@ -246,9 +246,9 @@ local function CooldownManager(lines)
 	end
 end
 
--- What Shock Therapy itself decided at this moment.
+-- What Panic Protocol itself decided at this moment.
 local function Decisions(lines)
-	lines[#lines + 1] = "[shock therapy says]"
+	lines[#lines + 1] = "[panic protocol says]"
 	local s = ns.Detect.Shield()
 	lines[#lines + 1] = "  shield: " .. tostring(s.state) .. " key=" .. tostring(s.key) .. " source=" .. tostring(s.source)
 	local t = ns.Detect.Storm()

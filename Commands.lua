@@ -1,31 +1,31 @@
--- /shock commands. Chat lines only ever answer a command you typed.
+-- /panic commands. Chat lines only ever answer a command you typed.
 
 local _, ns = ...
 local Display = ns.Display
 local Kit = ns.Kit
 
-local window = Kit.NewTextWindow("ShockTherapyTextWindow")
+local window = Kit.NewTextWindow("PanicProtocolTextWindow")
 
 -- Prints one answer line in chat, with the addon's name in front.
 local function Say(text)
-	print("|cff7fd4ffShock Therapy|r: " .. text)
+	print("|cff7fd4ffPanic Protocol|r: " .. text)
 end
 
 local HELP = {
-	"/shock test  shows both cues for a few seconds",
-	"/shock unlock  drag the cues where you want them, /shock lock when done",
-	"/shock scale 1.2  makes both cues bigger (0.5 to 2.5)",
-	"/shock reset  puts the cues back in their default spots",
-	"/shock shield auto|water|lightning  which shield icon pops up (auto = last one you cast)",
-	"/shock shield ooc  also show the shield popup out of combat (toggle)",
-	"/shock storm  turns the Stormstrike cue on or off",
-	"/shock estimate  turns the cast-based Stormstrike guess on or off",
-	"/shock label <text>  the words under the Stormstrike cue",
-	"/shock probe  opens the probe report to copy and paste back",
-	"/shock probe now  takes a snapshot right now",
-	"/shock probe clear | on | off",
-	"/shock log  opens the addon log",
-	"/shock on | off  turns the whole addon on or off",
+	"/panic test  shows both cues for a few seconds",
+	"/panic unlock  drag the cues where you want them, /panic lock when done",
+	"/panic scale 1.2  makes both cues bigger (0.5 to 2.5)",
+	"/panic reset  puts the cues back in their default spots",
+	"/panic shield auto|water|lightning  which shield icon pops up (auto = last one you cast)",
+	"/panic shield ooc  also show the shield popup out of combat (toggle)",
+	"/panic storm  turns the Stormstrike cue on or off",
+	"/panic estimate  turns the cast-based Stormstrike guess on or off",
+	"/panic label <text>  the words under the Stormstrike cue",
+	"/panic probe  opens the probe report to copy and paste back",
+	"/panic probe now  takes a snapshot right now",
+	"/panic probe clear | on | off",
+	"/panic log  opens the addon log",
+	"/panic on | off  turns the whole addon on or off",
 }
 
 -- Turns a setting on or off and says which.
@@ -43,7 +43,7 @@ end
 
 COMMANDS.unlock = function()
 	Display.SetUnlocked(true)
-	Say("cues unlocked. Drag them, then type /shock lock.")
+	Say("cues unlocked. Drag them, then type /panic lock.")
 end
 
 COMMANDS.lock = function()
@@ -124,9 +124,9 @@ COMMANDS.off = function()
 	Display.Refresh()
 end
 
-SLASH_SHOCKTHERAPY1 = "/shock"
-SLASH_SHOCKTHERAPY2 = "/shocktherapy"
-SlashCmdList.SHOCKTHERAPY = function(msg)
+SLASH_PANICPROTOCOL1 = "/panic"
+SLASH_PANICPROTOCOL2 = "/panicprotocol"
+SlashCmdList.PANICPROTOCOL = function(msg)
 	if not ns.db then
 		return
 	end

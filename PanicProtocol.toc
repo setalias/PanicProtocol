@@ -1,11 +1,11 @@
 ## Interface: 16001
-## Title: Shock Therapy
-## Notes: Focus helper for Shamans: a big icon when your shield drops in combat, and a clear Stormstrike-on-target cue. /shock
+## Title: Panic Protocol
+## Notes: Combat focus helper. Shaman first: a big icon when your shield drops in combat, and a clear Stormstrike-on-target cue. /panic
 ## Author: setalias
 ## Version: @project-version@
 ## Category: Combat
 ## IconTexture: Interface\Icons\Spell_Nature_EarthShock
-## SavedVariables: ShockTherapyDB
+## SavedVariables: PanicProtocolDB
 
 Libs\LibStub\LibStub.lua
 Libs\ForeverKit\Kit.lua
