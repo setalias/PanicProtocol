@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Shock Therapy
+## Notes: Focus helper for Shamans: a big icon when your shield drops in combat, and a clear Stormstrike-on-target cue. /shock
+## Author: setalias
+## Version: @project-version@
+## Category: Combat
+## IconTexture: Interface\Icons\Spell_Nature_EarthShock
+## SavedVariables: ShockTherapyDB
+
+Libs\LibStub\LibStub.lua
+Libs\ForeverKit\Kit.lua
+Libs\ForeverKit\TextWindow.lua
+Core.lua
+Spells.lua
+Icon.lua
+Detect.lua
+Probe.lua
+Display.lua
+Commands.lua

@@ -1,0 +1,147 @@
+-- /shock commands. Chat lines only ever answer a command you typed.
+
+local _, ns = ...
+local Display = ns.Display
+local Kit = ns.Kit
+
+local window = Kit.NewTextWindow("ShockTherapyTextWindow")
+
+-- Prints one answer line in chat, with the addon's name in front.
+local function Say(text)
+	print("|cff7fd4ffShock Therapy|r: " .. text)
+end
+
+local HELP = {
+	"/shock test  shows both cues for a few seconds",
+	"/shock unlock  drag the cues where you want them, /shock lock when done",
+	"/shock scale 1.2  makes both cues bigger (0.5 to 2.5)",
+	"/shock reset  puts the cues back in their default spots",
+	"/shock shield auto|water|lightning  which shield icon pops up (auto = last one you cast)",
+	"/shock shield ooc  also show the shield popup out of combat (toggle)",
+	"/shock storm  turns the Stormstrike cue on or off",
+	"/shock estimate  turns the cast-based Stormstrike guess on or off",
+	"/shock label <text>  the words under the Stormstrike cue",
+	"/shock probe  opens the probe report to copy and paste back",
+	"/shock probe now  takes a snapshot right now",
+	"/shock probe clear | on | off",
+	"/shock log  opens the addon log",
+	"/shock on | off  turns the whole addon on or off",
+}
+
+-- Turns a setting on or off and says which.
+local function Toggle(tbl, key, label)
+	tbl[key] = not tbl[key]
+	Say(label .. (tbl[key] and " on." or " off."))
+	Display.Refresh()
+end
+
+local COMMANDS = {}
+
+COMMANDS.test = function()
+	Display.Test(8)
+end
+
+COMMANDS.unlock = function()
+	Display.SetUnlocked(true)
+	Say("cues unlocked. Drag them, then type /shock lock.")
+end
+
+COMMANDS.lock = function()
+	Display.SetUnlocked(false)
+	Say("cues locked.")
+end
+
+COMMANDS.scale = function(arg)
+	local n = tonumber(arg)
+	if not n or n < 0.5 or n > 2.5 then
+		Say("scale is " .. ns.db.scale .. ". Use a number from 0.5 to 2.5.")
+		return
+	end
+	Display.SetScale(n)
+	Say("scale " .. n .. ".")
+end
+
+COMMANDS.reset = function()
+	Display.ResetSpots()
+	Say("cues back in their default spots.")
+end
+
+COMMANDS.shield = function(arg)
+	if arg == "auto" or arg == "water" or arg == "lightning" then
+		ns.db.shield.which = arg
+		Say("shield popup uses " .. arg .. ".")
+		Display.Refresh()
+	elseif arg == "ooc" then
+		Toggle(ns.db.shield, "outOfCombat", "shield popup out of combat")
+	else
+		Toggle(ns.db.shield, "enabled", "shield popup")
+	end
+end
+
+COMMANDS.storm = function()
+	Toggle(ns.db.storm, "enabled", "Stormstrike cue")
+end
+
+COMMANDS.estimate = function()
+	Toggle(ns.db.storm, "estimate", "Stormstrike guess from your casts")
+end
+
+COMMANDS.label = function(arg)
+	ns.db.storm.label = arg or ""
+	Say('Stormstrike label is now "' .. ns.db.storm.label .. '".')
+end
+
+COMMANDS.probe = function(arg)
+	if arg == "now" then
+		ns.Probe.Take("by hand")
+		Say("snapshot taken.")
+		window:Show(ns.TITLE .. " probe", ns.Probe.Text())
+	elseif arg == "clear" then
+		ns.db.probe.reports = {}
+		Say("probe reports cleared.")
+	elseif arg == "on" or arg == "off" then
+		ns.db.probe.enabled = arg == "on"
+		Say("probe " .. arg .. ".")
+	else
+		window:Show(ns.TITLE .. " probe", ns.Probe.Text())
+	end
+end
+
+COMMANDS.log = function()
+	local log = ns.db.log or {}
+	window:Show(ns.TITLE .. " log", #log > 0 and table.concat(log, "\n") or "(empty)")
+end
+
+COMMANDS.on = function()
+	ns.db.enabled = true
+	Say("on.")
+	Display.Refresh()
+end
+
+COMMANDS.off = function()
+	ns.db.enabled = false
+	Say("off.")
+	Display.Refresh()
+end
+
+SLASH_SHOCKTHERAPY1 = "/shock"
+SLASH_SHOCKTHERAPY2 = "/shocktherapy"
+SlashCmdList.SHOCKTHERAPY = function(msg)
+	if not ns.db then
+		return
+	end
+	local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
+	cmd = (cmd or ""):lower()
+	if arg == "" then
+		arg = nil
+	end
+	local fn = COMMANDS[cmd]
+	if fn then
+		fn(cmd == "label" and arg or (arg and arg:lower()))
+	else
+		Say("commands:")
+		for _, line in ipairs(HELP) do
+			print("  " .. line)
+		end
+	end
+end

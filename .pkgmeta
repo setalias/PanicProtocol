@@ -1,0 +1,6 @@
+package-as: ShockTherapy
+
+ignore:
+  - tests
+  - tools
+  - .luacheckrc
