@@ -88,6 +88,7 @@ end
 
 COMMANDS.storm = function()
 	Toggle(ns.db.storm, "enabled", "Stormstrike cue")
+	ns.StormAura.Build()
 end
 
 COMMANDS.estimate = function()
@@ -97,6 +98,7 @@ end
 COMMANDS.label = function(arg)
 	ns.db.storm.label = arg or ""
 	Say('Stormstrike label is now "' .. ns.db.storm.label .. '".')
+	ns.StormAura.Build()
 end
 
 COMMANDS.probe = function(arg)

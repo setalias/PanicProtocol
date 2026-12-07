@@ -22,7 +22,9 @@ ns.DEFAULTS = {
 	},
 	storm = {
 		enabled = true,
-		estimate = true, -- fall back to your own casts when the game hides target debuffs
+		gameDrawn = true, -- let the game draw the cue from your real debuff (aura container)
+		ids = {}, -- Stormstrike debuff IDs learned on this client
+		estimate = true, -- fall back to your own casts when the aura container is not available
 		label = "Shock now",
 		size = 60,
 		point = nil,
