@@ -17,7 +17,7 @@ ns.DEFAULTS = {
 		which = "auto", -- auto (last one you cast), water, lightning
 		outOfCombat = false, -- also remind when out of combat
 		hideCDM = true, -- hide Blizzard's buff icons once your shield is tracked there
-		size = 72,
+		size = 56, -- close to the game's own 64 px icon art (minus its 4 px edge), so it stays sharp
 		point = nil, -- saved spot { point, relativePoint, x, y }
 	},
 	storm = {
@@ -26,7 +26,7 @@ ns.DEFAULTS = {
 		ids = {}, -- Stormstrike debuff IDs learned on this client
 		estimate = true, -- fall back to your own casts when the aura container is not available
 		label = "Shock now",
-		size = 60,
+		size = 48,
 		point = nil,
 	},
 	weapon = {
@@ -141,6 +141,16 @@ ns.On("ADDON_LOADED", function(_, name)
 	PanicProtocolDB = type(PanicProtocolDB) == "table" and PanicProtocolDB or {}
 	FillDefaults(PanicProtocolDB, ns.DEFAULTS)
 	ns.db = PanicProtocolDB
+	-- Old test builds saved bigger icon sizes as defaults: move them to the sharper sizes once.
+	if not ns.db.sizesV2 then
+		ns.db.sizesV2 = true
+		if ns.db.shield.size == 72 then
+			ns.db.shield.size = 56
+		end
+		if ns.db.storm.size == 60 then
+			ns.db.storm.size = 48
+		end
+	end
 	for _, fn in ipairs(readyHandlers) do
 		local ok, err = pcall(fn)
 		if not ok then
