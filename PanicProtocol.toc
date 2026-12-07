@@ -17,4 +17,5 @@ CDM.lua
 Detect.lua
 Probe.lua
 Display.lua
+StormAura.lua
 Commands.lua

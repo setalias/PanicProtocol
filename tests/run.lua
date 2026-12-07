@@ -208,6 +208,31 @@ state.auraSecret = false
 state.targetAuras["Stormstrike"] = { auraInstanceID = 9, applications = 2, expirationTime = 120, duration = 12 }
 Check("readable debuff -> on from aura", D.Storm().source == "aura")
 
+-- Game-drawn Stormstrike cue (aura container).
+C_AddOns.IsAddOnLoaded = function() return true end
+C_AddOns.LoadAddOn = function() end
+local slotArgs
+local realCreate = CreateFrame
+CreateFrame = function(kind, name, parent, template)
+	local f = realCreate(kind, name, parent, template)
+	if kind == "AuraContainer" then
+		f.AddAuraSlot = function(self, key, filter, opts)
+			slotArgs = { key = key, filter = filter, opts = opts }
+			opts.initializeFrame(Obj())
+		end
+	end
+	return f
+end
+state.combat = false
+Check("aura container builds", ns.StormAura.Build() and ns.StormAura.Active())
+Check("slot watches target debuffs from you", slotArgs.filter == "HARMFUL|PLAYER"
+	and slotArgs.opts.candidateFilters.includeSpellIDs[17364])
+state.combat = true
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-9", 17364)
+ns.Refresh()
+Check("cast-based cue stays quiet when the game draws it", not storm.shown)
+CreateFrame = realCreate
+
 -- Probe runs with secrets everywhere.
 local lines = ns.Probe.Snapshot("test")
 Check("probe snapshot has lines", #lines > 20)

@@ -262,6 +262,8 @@ local function Decisions(lines)
 	local t = ns.Detect.Storm()
 	lines[#lines + 1] = "  stormstrike: " .. tostring(t.state) .. " source=" .. tostring(t.source)
 		.. " charges=" .. D(t.count)
+	lines[#lines + 1] = "  game-drawn stormstrike: " .. D(ns.StormAura and ns.StormAura.Active())
+		.. " learned ids: " .. D(ns.db and ns.db.storm.ids and next(ns.db.storm.ids))
 	local m = ns.Detect.memory
 	lines[#lines + 1] = "  shieldExpires in " .. D(m.shieldExpires and math.floor(m.shieldExpires - ns.Now()))
 	lines[#lines + 1] = "  memory: shieldIID=" .. D(m.shieldIID) .. " removed=" .. D(m.shieldRemoved) .. " stormIID="

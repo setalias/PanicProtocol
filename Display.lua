@@ -83,6 +83,7 @@ function Display.Refresh()
 		mode = "live"
 		shieldIcon:HideNow()
 		stormIcon:HideNow()
+		Display.Suppress(false)
 	end
 	if not ns.db.enabled then
 		shieldIcon:Vanish()
@@ -111,6 +112,12 @@ end
 
 -- Shows or hides the Stormstrike cue.
 function Display.RefreshStorm()
+	if ns.StormAura and ns.StormAura.Active() then
+		if stormIcon:IsShown() then
+			stormIcon:HideNow()
+		end
+		return
+	end
 	local t = Detect.Storm()
 	if ns.db.storm.enabled and t.state == "on" then
 		ShowStorm(t)
@@ -125,6 +132,7 @@ function Display.Test(seconds)
 	Build()
 	mode = "test"
 	testUntil = ns.Now() + (seconds or 8)
+	Display.Suppress(true)
 	ShowShield({ key = Detect.ShieldKey() or "water" }, true)
 	ShowStorm({ count = 2, start = ns.Now(), length = Spells.LIST.stormstrike.duration, source = "aura" }, true)
 end
@@ -133,6 +141,7 @@ end
 function Display.SetUnlocked(unlocked)
 	Build()
 	ns.db.locked = not unlocked
+	Display.Suppress(unlocked)
 	if unlocked then
 		mode = "unlocked"
 		ShowShield({ key = Detect.ShieldKey() or "water" }, true)
@@ -149,6 +158,9 @@ function Display.SetUnlocked(unlocked)
 	end)
 	stormIcon:SetMovable(unlocked, function(f)
 		Kit.SavePoint(ns.db.storm, f, "point")
+		if ns.StormAura then
+			ns.StormAura.Place()
+		end
 	end)
 	Display.Refresh()
 end
@@ -162,6 +174,16 @@ function Display.ResetSpots()
 		Place(shieldIcon, "shield")
 		Place(stormIcon, "storm")
 	end
+	if ns.StormAura then
+		ns.StormAura.Place()
+	end
+end
+
+-- Hides (true) the game-drawn Stormstrike cue while previewing or moving the cues.
+function Display.Suppress(suppressed)
+	if ns.StormAura then
+		ns.StormAura.SetSuppressed(suppressed)
+	end
 end
 
 -- Applies a new scale to both cues.
@@ -170,6 +192,9 @@ function Display.SetScale(scale)
 	if shieldIcon then
 		shieldIcon.frame:SetScale(scale)
 		stormIcon.frame:SetScale(scale)
+	end
+	if ns.StormAura then
+		ns.StormAura.Place()
 	end
 end
 
