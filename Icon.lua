@@ -54,7 +54,8 @@ local function AddFrameRing(self, size)
 	self.ring = ring
 end
 
--- The looping proc glow: Blizzard's flipbook ants where available, plus a soft outer bloom.
+-- The glow: a soft golden halo that hugs the icon's edge (media/glow.tga, a smooth radial falloff
+-- with a clear center) and breathes slowly. No marching ants, no hard bloom box.
 local function AddGlow(self, size)
 	local f = self.frame
 	local glowFrame = CreateFrame("Frame", nil, f)
@@ -63,51 +64,23 @@ local function AddGlow(self, size)
 	glowFrame:Hide()
 	self.glowFrame = glowFrame
 
-	local bloom = glowFrame:CreateTexture(nil, "BACKGROUND")
-	bloom:SetTexture("Interface\\SpellActivationOverlay\\IconAlert")
-	bloom:SetTexCoord(0.00781250, 0.50781250, 0.27734375, 0.52734375)
-	bloom:SetPoint("CENTER")
-	bloom:SetSize(size * 1.45, size * 1.45)
-	bloom:SetBlendMode("ADD")
+	local halo = glowFrame:CreateTexture(nil, "BACKGROUND")
+	halo:SetTexture(MEDIA .. "glow.tga")
+	halo:SetPoint("CENTER")
+	halo:SetSize(size * 1.9, size * 1.9)
+	halo:SetVertexColor(1, 0.82, 0.38)
+	halo:SetBlendMode("ADD")
+	halo:SetAlpha(0.35)
+	self.halo = halo
 
-	local ants = glowFrame:CreateTexture(nil, "OVERLAY")
-	ants:SetPoint("CENTER")
 	local loop = glowFrame:CreateAnimationGroup()
-	loop:SetLooping("REPEAT")
-	local flip = loop:CreateAnimation("FlipBook")
-	if TryAtlas(ants, "UI-HUD-ActionBar-Proc-Loop-Flipbook") then
-		ants:SetSize(size * 1.42, size * 1.42)
-		flip:SetFlipBookRows(6)
-		flip:SetFlipBookColumns(5)
-		flip:SetFlipBookFrames(30)
-		flip:SetDuration(1)
-	else
-		ants:SetTexture("Interface\\SpellActivationOverlay\\IconAlertAnts")
-		ants:SetSize(size * 1.25, size * 1.25)
-		flip:SetFlipBookRows(5)
-		flip:SetFlipBookColumns(5)
-		flip:SetFlipBookFrames(22)
-		flip:SetFlipBookFrameWidth(48)
-		flip:SetFlipBookFrameHeight(48)
-		flip:SetDuration(0.75)
-	end
-	ants:SetBlendMode("ADD")
-	flip:SetTarget(ants)
-
-	-- The bloom breathes slowly so it reads as alive without flashing.
+	loop:SetLooping("BOUNCE")
 	local breathe = loop:CreateAnimation("Alpha")
-	breathe:SetTarget(bloom)
-	breathe:SetFromAlpha(0.15)
-	breathe:SetToAlpha(0.55)
-	breathe:SetDuration(0.5)
+	breathe:SetTarget(halo)
+	breathe:SetFromAlpha(0.3)
+	breathe:SetToAlpha(0.75)
+	breathe:SetDuration(1.3)
 	breathe:SetSmoothing("IN_OUT")
-	local back = loop:CreateAnimation("Alpha")
-	back:SetTarget(bloom)
-	back:SetFromAlpha(0.55)
-	back:SetToAlpha(0.15)
-	back:SetDuration(0.5)
-	back:SetStartDelay(0.5)
-	back:SetSmoothing("IN_OUT")
 	self.glowLoop = loop
 end
 
