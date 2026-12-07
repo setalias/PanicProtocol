@@ -1,4 +1,4 @@
--- A polished alert icon: the game's real spell texture inside the game's action button frame,
+-- A polished alert icon: the game's real spell texture, unframed,
 -- a soft shadow, a cooldown sweep, a proc glow and a short pop-in. Used for the shield popup
 -- and the Stormstrike cue.
 --
@@ -12,47 +12,10 @@ local _, ns = ...
 local MEDIA = "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\"
 local FONT = "Fonts\\FRIZQT__.TTF"
 
+ns.ICON_CROP = 4 / 64
+
 local Icon = {}
 Icon.__index = Icon
-
--- True when the client has an atlas by this name.
-local function HasAtlas(name)
-	local T = C_Texture
-	if type(T) == "table" and type(T.GetAtlasInfo) == "function" then
-		local ok, info = pcall(T.GetAtlasInfo, name)
-		return ok and type(info) == "table"
-	end
-	return false
-end
-
--- Sets an atlas when the client has it. Returns true when it did.
-local function TryAtlas(texture, name)
-	if HasAtlas(name) then
-		texture:SetAtlas(name)
-		return true
-	end
-	return false
-end
-
--- The frame ring around the icon: the modern action button frame, else the classic one.
-local function AddFrameRing(self, size)
-	local f = self.frame
-	local ring = f:CreateTexture(nil, "OVERLAY", nil, 1)
-	if TryAtlas(ring, "UI-HUD-ActionBar-IconFrame") then
-		ring:SetPoint("TOPLEFT", -size * 0.02, size * 0.02)
-		ring:SetPoint("BOTTOMRIGHT", size * 0.06, -size * 0.06)
-		local mask = f:CreateMaskTexture()
-		if TryAtlas(mask, "UI-HUD-ActionBar-IconFrame-Mask") then
-			mask:SetAllPoints(self.icon)
-			self.icon:AddMaskTexture(mask)
-		end
-	else
-		ring:SetTexture("Interface\\Buttons\\UI-Quickslot2")
-		ring:SetPoint("CENTER")
-		ring:SetSize(size * 1.83, size * 1.83)
-	end
-	self.ring = ring
-end
 
 -- The glow: a soft golden halo that hugs the icon's edge (media/glow.tga, a smooth radial falloff
 -- with a clear center) and breathes slowly. No marching ants, no hard bloom box.
@@ -67,9 +30,9 @@ local function AddGlow(self, size)
 	local halo = glowFrame:CreateTexture(nil, "BACKGROUND")
 	halo:SetTexture(MEDIA .. "glow.tga")
 	halo:SetPoint("CENTER")
-	halo:SetSize(size * 1.9, size * 1.9)
-	halo:SetVertexColor(1, 0.82, 0.38)
-	halo:SetBlendMode("ADD")
+	halo:SetSize(size * 1.7, size * 1.7)
+	halo:SetVertexColor(1, 0.82, 0.43)
+	halo:SetBlendMode("BLEND") -- same warm gold on any background (ADD went green on grass)
 	halo:SetAlpha(0.35)
 	self.halo = halo
 
@@ -78,7 +41,7 @@ local function AddGlow(self, size)
 	local breathe = loop:CreateAnimation("Alpha")
 	breathe:SetTarget(halo)
 	breathe:SetFromAlpha(0.3)
-	breathe:SetToAlpha(0.75)
+	breathe:SetToAlpha(0.6)
 	breathe:SetDuration(1.3)
 	breathe:SetSmoothing("IN_OUT")
 	self.glowLoop = loop
@@ -131,9 +94,10 @@ function ns.NewIcon(name, size)
 
 	local icon = f:CreateTexture(nil, "ARTWORK")
 	icon:SetAllPoints()
-	icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	-- Trim only the 4 px border baked into the 64 px icon art, no mask and no frame on top:
+	-- the art is drawn as cleanly as the game file allows.
+	icon:SetTexCoord(ns.ICON_CROP, 1 - ns.ICON_CROP, ns.ICON_CROP, 1 - ns.ICON_CROP)
 	self.icon = icon
-	AddFrameRing(self, size)
 
 	local cd = CreateFrame("Cooldown", name and (name .. "Cooldown") or nil, f, "CooldownFrameTemplate")
 	cd:SetAllPoints(icon)
