@@ -13,6 +13,7 @@ Libs\ForeverKit\TextWindow.lua
 Core.lua
 Spells.lua
 Icon.lua
+CDM.lua
 Detect.lua
 Probe.lua
 Display.lua

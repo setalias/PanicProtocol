@@ -289,6 +289,29 @@ function Icon:Appear()
 	self.pop:Play()
 end
 
+-- Shows the icon only while a secret yes/no is false: hiddenWhen true -> invisible. The game
+-- applies the secret value itself, so this works where we may not read it.
+function Icon:ShowUnless(hiddenWhen)
+	local f = self.frame
+	self.pop:Stop()
+	self.out:Stop()
+	if not f:IsShown() then
+		f:Show()
+	end
+	self:Glow(true)
+	f:SetAlphaFromBoolean(hiddenWhen, 0, 1)
+	self.flagMode = true
+end
+
+-- Leaves ShowUnless mode (alpha back to normal).
+function Icon:EndFlagMode()
+	if self.flagMode then
+		self.flagMode = nil
+		self.frame:SetAlpha(1)
+		self:HideNow()
+	end
+end
+
 -- Fades the icon out and hides it.
 function Icon:Vanish()
 	local f = self.frame

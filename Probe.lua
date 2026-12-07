@@ -213,37 +213,41 @@ local function Totems(lines)
 	end
 end
 
--- Blizzard's Cooldown Manager frames (a possible way to show buffs the game hides from us).
+-- Blizzard's Cooldown Manager: what it can track, and each buff icon frame (our in-combat bridge).
 local function CooldownManager(lines)
 	lines[#lines + 1] = "[cooldown manager]"
 	local CV = C_CooldownViewer or {}
 	Call(lines, "C_CooldownViewer.IsCooldownViewerAvailable", CV.IsCooldownViewerAvailable)
-	for _, name in ipairs({ "BuffIconCooldownViewer", "BuffBarCooldownViewer", "EssentialCooldownViewer",
-		"UtilityCooldownViewer" }) do
-		local f = _G[name]
-		if type(f) == "table" and type(f.GetChildren) == "function" then
-			local kids = { f:GetChildren() }
-			lines[#lines + 1] = "  " .. name .. ": shown=" .. D(f:IsShown()) .. " children=" .. #kids
-			for i = 1, math.min(#kids, 6) do
-				local k = kids[i]
-				local parts = {}
-				for _, field in ipairs({ "cooldownID", "auraInstanceID", "auraDataUnit" }) do
-					local ok, v = pcall(function()
-						return k[field]
-					end)
-					parts[#parts + 1] = field .. "=" .. (ok and D(v) or "ERR")
+	for cat = 0, 3 do
+		local ok, ids = ns.Try(CV.GetCooldownViewerCategorySet, cat, true)
+		if ok and type(ids) == "table" then
+			local names = {}
+			pcall(function()
+				for _, id in ipairs(ids) do
+					local n = ns.CDM.Names(ns.CDM.Info(id))
+					names[#names + 1] = (n[1] or "?") .. "#" .. tostring(id)
 				end
-				local okS, spell = pcall(function()
-					return k.GetSpellID and k:GetSpellID()
-				end)
-				parts[#parts + 1] = "spell=" .. (okS and D(spell) or "ERR")
-				parts[#parts + 1] = "shown=" .. D(k:IsShown())
-				lines[#lines + 1] = "    #" .. i .. " " .. table.concat(parts, " ")
-			end
+			end)
+			lines[#lines + 1] = "  category " .. cat .. " (" .. #names .. "): " .. table.concat(names, ", ")
 		else
-			lines[#lines + 1] = "  " .. name .. ": (not there)"
+			lines[#lines + 1] = "  category " .. cat .. ": " .. D(ids)
 		end
 	end
+	for _, item in ipairs(ns.CDM.Items()) do
+		local f = item.frame
+		local okS, shown = pcall(f.IsShown, f)
+		local okA, alpha = pcall(f.GetAlpha, f)
+		local okV, visible = pcall(f.IsVisible, f)
+		local active = ""
+		pcall(function()
+			active = " isActive=" .. D(f.isActive) .. " auraInstanceID=" .. D(f.auraInstanceID)
+		end)
+		lines[#lines + 1] = "  " .. item.viewer .. " id=" .. D(item.id) .. " " .. (item.names[1] or "-")
+			.. " shown=" .. (okS and D(shown) or "ERR") .. " visible=" .. (okV and D(visible) or "ERR")
+			.. " alpha=" .. (okA and D(alpha) or "ERR") .. active
+	end
+	local flag, key = ns.CDM.ShieldFlag()
+	lines[#lines + 1] = "  shield bridge: flag=" .. D(flag) .. " key=" .. D(key)
 end
 
 -- What Panic Protocol itself decided at this moment.
@@ -255,6 +259,7 @@ local function Decisions(lines)
 	lines[#lines + 1] = "  stormstrike: " .. tostring(t.state) .. " source=" .. tostring(t.source)
 		.. " charges=" .. D(t.count)
 	local m = ns.Detect.memory
+	lines[#lines + 1] = "  shieldExpires in " .. D(m.shieldExpires and math.floor(m.shieldExpires - ns.Now()))
 	lines[#lines + 1] = "  memory: shieldIID=" .. D(m.shieldIID) .. " removed=" .. D(m.shieldRemoved) .. " stormIID="
 		.. D(m.stormIID) .. " gone=" .. D(m.stormGone)
 end
@@ -323,25 +328,38 @@ local function AuraInfo(info)
 		return D(info)
 	end
 	local parts = {}
-	pcall(function()
-		parts[#parts + 1] = "full=" .. D(info.isFullUpdate)
+	local function Part(label, fn)
+		local ok, text = pcall(fn)
+		parts[#parts + 1] = label .. "=" .. (ok and tostring(text) or "ERR")
+	end
+	Part("full", function()
+		return D(info.isFullUpdate)
+	end)
+	Part("added", function()
 		local added = info.addedAuras
-		if type(added) == "table" then
-			local first = added[1]
-			parts[#parts + 1] = "added=" .. #added
-			if type(first) == "table" then
-				parts[#parts + 1] = "add1{spellId=" .. D(first.spellId) .. " name=" .. D(first.name) .. " iid="
-					.. D(first.auraInstanceID) .. " fromPlayer=" .. D(first.isFromPlayerOrPlayerPet) .. "}"
-			end
+		if type(added) ~= "table" then
+			return D(added)
 		end
+		local first = added[1]
+		local text = D(added) .. " n=" .. #added
+		if type(first) == "table" then
+			text = text .. " {spellId=" .. D(first.spellId) .. " iid=" .. D(first.auraInstanceID) .. "}"
+		end
+		return text
+	end)
+	Part("removed", function()
 		local removed = info.removedAuraInstanceIDs
-		if type(removed) == "table" then
-			parts[#parts + 1] = "removed=" .. #removed .. " rem1=" .. D(removed[1])
+		if type(removed) ~= "table" then
+			return D(removed)
 		end
+		return D(removed) .. " n=" .. #removed .. " first=" .. D(removed[1])
+	end)
+	Part("updated", function()
 		local updated = info.updatedAuraInstanceIDs
-		if type(updated) == "table" then
-			parts[#parts + 1] = "updated=" .. #updated .. " upd1=" .. D(updated[1])
+		if type(updated) ~= "table" then
+			return D(updated)
 		end
+		return D(updated) .. " n=" .. #updated
 	end)
 	return table.concat(parts, " ")
 end

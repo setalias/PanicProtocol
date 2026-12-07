@@ -93,12 +93,24 @@ function Display.Refresh()
 	local combat = ns.InCombat()
 	local s = Detect.Shield()
 	local wantShield = ns.db.shield.enabled and s.state == "missing" and (combat or ns.db.shield.outOfCombat)
+	if ns.db.shield.enabled and s.state == "flag" and combat then
+		shieldIcon:SetIcon(Spells.Icon(s.key or "water"))
+		shieldIcon:SetLabel(nil)
+		shieldIcon:ShowUnless(s.flag)
+		return Display.RefreshStorm()
+	end
+	shieldIcon:EndFlagMode()
 	if wantShield then
 		ShowShield(s)
 	elseif shieldIcon:IsShown() then
 		shieldIcon:Vanish()
 	end
 
+	Display.RefreshStorm()
+end
+
+-- Shows or hides the Stormstrike cue.
+function Display.RefreshStorm()
 	local t = Detect.Storm()
 	if ns.db.storm.enabled and t.state == "on" then
 		ShowStorm(t)
