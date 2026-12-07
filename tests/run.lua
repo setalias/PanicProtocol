@@ -256,8 +256,47 @@ ns.Refresh()
 Check("weapon imbue gone in combat -> popup", mh.shown)
 Check("off hand without weapon -> no popup", not _G.PanicProtocolReminder_off.shown)
 local fire = _G.PanicProtocolReminder_fire
+Check("HUD up in combat -> loose totem popups step aside", not fire.shown and _G.PanicProtocolHUD.shown)
+ns.db.hud.enabled = false
+ns.Refresh()
 Check("secret totem slot -> game-driven popup", fire.shown)
 Check("readable totem present -> no popup", not _G.PanicProtocolReminder_earth.shown)
+ns.db.hud.enabled = true
+
+-- Matchup HUD.
+state.known["Earthbind Totem"] = true
+state.known["Poison Cleansing Totem"] = true
+state.known["Flame Shock"] = true
+IDS["Earthbind Totem"], IDS["Poison Cleansing Totem"], IDS["Flame Shock"] = 2484, 8166, 10447
+C_Spell.GetSpellTexture = function(name) if state.known[name] then return 1 end end
+local targetClass = "ROGUE"
+function UnitClass() return "Rogue", targetClass end
+function UnitIsPlayer() return true end
+function UnitCanAttack() return true end
+local p, key = ns.Matchup.Current()
+Check("rogue target -> rogue profile", key == "ROGUE" and p.plan:find("melee"))
+targetClass = SECRET
+local _, key2 = ns.Matchup.Current()
+Check("hidden class -> basic fight profile", key2 == "FIGHT")
+targetClass = "ROGUE"
+ns.db.hud.versus = "MAGE"
+local _, key3 = ns.Matchup.Current()
+Check("pinned profile wins", key3 == "MAGE")
+ns.db.hud.versus = nil
+ns.Refresh()
+local t1 = _G.PanicProtocolHUD_totems1
+Check("rogue HUD shows a totem tile", t1 and t1.shown)
+Check("earth tile is Earthbind", ns.Matchup.TotemElement("Earthbind Totem") == "earth")
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-10", 2484)
+Check("dropping Earthbind is remembered", ns.Matchup.dropped.earth == "Earthbind Totem")
+GetTotemInfo = function() return SECRET end
+ns.Refresh()
+Check("HUD survives secret totem slots", _G.PanicProtocolHUD.shown)
+Check("keybind short form", ns.Keybinds.Short("SHIFT-BUTTON4") == "SM4")
+state.combat = false
+function UnitIsPlayer() return false end
+ns.Refresh()
+Check("out of combat, no enemy player -> HUD fades", ns.HUD.parts.fadeOut.playing)
 state.combat = false
 ns.Refresh()
 GetTotemInfo = nil

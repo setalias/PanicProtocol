@@ -26,6 +26,12 @@ local function Place(icon, key)
 	local f = icon.frame
 	local db = ns.db[key]
 	if not Kit.RestorePoint(db, f, "point") then
+		if key == "storm" and ns.HUD and ns.HUD.StormSpot() then
+			f:ClearAllPoints()
+			f:SetPoint(ns.HUD.StormSpot())
+			f:SetScale(ns.db.scale or 1)
+			return
+		end
 		local p = DEFAULT_SPOTS[key]
 		f:ClearAllPoints()
 		f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
@@ -37,6 +43,9 @@ end
 local function Build()
 	if shieldIcon then
 		return
+	end
+	if ns.HUD then
+		ns.HUD.Build()
 	end
 	shieldIcon = ns.NewIcon("PanicProtocolShield", ns.db.shield.size)
 	stormIcon = ns.NewIcon("PanicProtocolStorm", ns.db.storm.size)
@@ -90,6 +99,7 @@ function Display.Refresh()
 		shieldIcon:Vanish()
 		stormIcon:Vanish()
 		ns.Reminders.HideAll()
+		ns.HUD.Refresh(false)
 		return
 	end
 
@@ -104,6 +114,7 @@ function Display.Refresh()
 		if ns.Reminders then
 			ns.Reminders.Refresh(combat)
 		end
+		ns.HUD.Refresh(combat)
 		return
 	end
 	shieldIcon:EndFlagMode()
@@ -114,6 +125,7 @@ function Display.Refresh()
 	end
 
 	Display.RefreshStorm()
+	ns.HUD.Refresh(combat)
 	if ns.Reminders then
 		ns.Reminders.Refresh(combat)
 	end
@@ -143,6 +155,7 @@ function Display.Test(seconds)
 	testUntil = ns.Now() + (seconds or 8)
 	Display.Suppress(true)
 	ns.Reminders.Preview(true)
+	ns.HUD.Preview(seconds or 8)
 	ShowShield({ key = Detect.ShieldKey() or "water" }, true)
 	ShowStorm({ count = 2, start = ns.Now(), length = Spells.LIST.stormstrike.duration, source = "aura" }, true)
 end
@@ -157,6 +170,7 @@ function Display.SetUnlocked(unlocked)
 		ShowShield({ key = Detect.ShieldKey() or "water" }, true)
 		ShowStorm({ count = 2, source = "aura" }, true)
 		ns.Reminders.Preview(false)
+		ns.HUD.SetUnlocked(true)
 		shieldIcon:SetLabel("Drag me (shield)")
 		stormIcon:SetLabel("Drag me (Stormstrike)")
 	else
@@ -164,6 +178,7 @@ function Display.SetUnlocked(unlocked)
 		shieldIcon:HideNow()
 		stormIcon:HideNow()
 		ns.Reminders.HideAll()
+		ns.HUD.SetUnlocked(false)
 	end
 	shieldIcon:SetMovable(unlocked, function(f)
 		Kit.SavePoint(ns.db.shield, f, "point")
@@ -182,6 +197,7 @@ function Display.ResetSpots()
 	ns.db.shield.point = nil
 	ns.db.storm.point = nil
 	ns.db.scale = 1
+	ns.HUD.ResetSpot()
 	if shieldIcon then
 		Place(shieldIcon, "shield")
 		Place(stormIcon, "storm")
@@ -206,6 +222,7 @@ function Display.SetScale(scale)
 		stormIcon.frame:SetScale(scale)
 		ns.Reminders.SetScale(scale)
 	end
+	ns.HUD.Place()
 	if ns.StormAura then
 		ns.StormAura.Place()
 	end

@@ -1,0 +1,650 @@
+-- The matchup HUD: a panel below your character that changes with who you are fighting.
+--
+--   header    the target's class (icon, name in class color) and the game plan against it
+--   bars      your health and mana, the target's health (the game draws hidden values itself)
+--   totems    the totems this matchup wants; bright and glowing while missing, dim once down
+--   offense   your attack spells in a fixed order, cooldown sweeps, keybinds; Earth Shock
+--             glows while Stormstrike is on the target
+--   survive   heals and your on-use trinket
+--
+-- It shows in combat, or out of combat while you target an enemy player, and fades away
+-- otherwise. At most three things glow at once. Rows never reorder inside a matchup.
+
+local _, ns = ...
+local Kit = ns.Kit
+local Matchup = ns.Matchup
+
+local HUD = {}
+ns.HUD = HUD
+
+local MEDIA = "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\"
+local FONT = "Fonts\\FRIZQT__.TTF"
+local BAR = "Interface\\TargetingFrame\\UI-StatusBar"
+local CLASS_CIRCLES = "Interface\\TargetingFrame\\UI-Classes-Circles"
+local FIGHT_ICON = "Interface\\Icons\\Ability_DualWield"
+local MAX_GLOWS = 3
+
+local WIDTH = 330
+local ROW_X = 70 -- tiles start here (row labels sit left of it)
+local GAP = 7
+local ROWS = { "totems", "offense", "survival" }
+local ROW_LABEL = { totems = "totems", offense = "offense", survival = "survive" }
+local DEFAULT_POINT = { "TOP", "CENTER", 0, -140 }
+local ROWS_TOP = 76 -- first row starts this far below the top
+local ROW_GAP = 8
+
+local hud -- the frame
+local parts = {}
+HUD.parts = parts -- (tests look inside)
+local tiles = { totems = {}, offense = {}, survival = {} }
+local current = {} -- key, profile
+local mode = "live" -- live, test, unlocked
+local testUntil = 0
+
+-- -------------------------------------------------------------------- small helpers
+
+-- First result of fn(...) when the call works, else nil (secret values pass through).
+local function Get(fn, ...)
+	if type(fn) ~= "function" then
+		return nil
+	end
+	local ok, v = pcall(fn, ...)
+	if ok then
+		return v
+	end
+	return nil
+end
+
+-- Class color r, g, b for a class file (falls back to soft white).
+local function ClassColor(classFile)
+	local c = classFile and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[classFile]
+	if c then
+		return c.r, c.g, c.b
+	end
+	return 0.95, 0.9, 0.8
+end
+
+-- Spell texture by name, or nil when the spell is not in your spellbook.
+local function SpellTexture(name)
+	if not (C_Spell and type(C_Spell.GetSpellTexture) == "function") then
+		return nil
+	end
+	local tex = Get(C_Spell.GetSpellTexture, name)
+	if tex == nil or ns.IsSecret(tex) then
+		return nil
+	end
+	return tex
+end
+
+-- Your on-use trinket: slot, item ID, texture, name; or nil.
+local function Trinket()
+	for _, slot in ipairs({ 13, 14 }) do
+		local id = Get(GetInventoryItemID, "player", slot)
+		if type(id) == "number" and not ns.IsSecret(id) then
+			local spell = C_Item and Get(C_Item.GetItemSpell, id)
+			if spell ~= nil then
+				local tex = Get(GetInventoryItemTexture, "player", slot)
+				local name = C_Item and Get(C_Item.GetItemNameByID, id)
+				return slot, id, tex, (not ns.IsSecret(name)) and name or nil
+			end
+		end
+	end
+	return nil
+end
+
+-- -------------------------------------------------------------------- tiles
+
+-- One HUD icon: the polished alert icon, plus a keybind in the corner. Cooldown sweeps count up.
+local function NewTile(row, index)
+	local size = ns.db.hud.size
+	local icon = ns.NewIcon("PanicProtocolHUD_" .. row .. index, size)
+	local f = icon.frame
+	f:SetParent(hud)
+	f:SetFrameStrata("MEDIUM")
+	f:SetClampedToScreen(false)
+	icon.cooldown:SetReverse(false)
+	icon.shadow:SetAlpha(0.6)
+
+	local over = CreateFrame("Frame", nil, f)
+	over:SetAllPoints()
+	over:SetFrameLevel(icon.cooldown:GetFrameLevel() + 3)
+	local key = over:CreateFontString(nil, "OVERLAY")
+	key:SetFont(FONT, math.max(9, math.floor(size * 0.27)), "OUTLINE")
+	key:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -2)
+	key:SetTextColor(0.92, 0.92, 0.92)
+	icon.key = key
+	icon.row = row
+	return icon
+end
+
+-- The tile at row/index, built on first use and placed in its fixed spot.
+local function Tile(row, index)
+	local list = tiles[row]
+	if not list[index] then
+		list[index] = NewTile(row, index)
+	end
+	local icon = list[index]
+	local size = ns.db.hud.size
+	icon.frame:ClearAllPoints()
+	icon.frame:SetPoint("LEFT", parts.rows[row], "LEFT", ROW_X + (index - 1) * (size + GAP), 0)
+	return icon
+end
+
+-- Resets a tile to plain, ready, not glowing, fully visible.
+local function Plain(icon)
+	icon:EndFlagMode()
+	icon.flagMode = nil
+	icon.frame:SetAlpha(1)
+	icon.glowFrame:SetAlpha(1)
+	icon.icon:SetDesaturated(false)
+	icon.icon:SetVertexColor(1, 1, 1)
+	icon:Glow(false)
+	icon:SetCount(nil)
+	icon:SetLabel(nil)
+	icon.frame:Show()
+end
+
+-- Shows the keybind for a spell or item name on a tile.
+local function ShowKey(icon, name)
+	icon.key:SetText(name and ns.Keybinds.For(name) or "")
+end
+
+-- Cooldown sweep and dimming for a spell tile (or the trinket tile).
+local function RefreshCooldown(icon)
+	if icon.trinketSlot then
+		local start, duration = Get(GetInventoryItemCooldown, "player", icon.trinketSlot)
+		if start ~= nil and not ns.IsSecret(start) and not ns.IsSecret(duration) then
+			icon:SetTimer(start, duration)
+			icon.icon:SetDesaturated(type(duration) == "number" and duration > 1.5)
+		end
+		return
+	end
+	local name = icon.spell
+	if not (name and C_Spell) then
+		return
+	end
+	local info = Get(C_Spell.GetSpellCooldown, name)
+	local busy = false
+	if type(info) == "table" then
+		local active, gcd = info.isActive, info.isOnGCD
+		if not ns.IsSecret(active) and not ns.IsSecret(gcd) then
+			busy = active and not gcd or false
+		end
+	end
+	if busy then
+		local dur = Get(C_Spell.GetSpellCooldownDuration, name)
+		if not icon:SetDuration(dur) and type(info) == "table" then
+			local ok = pcall(icon.cooldown.SetCooldown, icon.cooldown, info.startTime, info.duration)
+			if not ok then
+				icon.cooldown:Clear()
+			end
+		end
+	else
+		icon.cooldown:Clear()
+	end
+	icon.icon:SetDesaturated(busy)
+end
+
+-- -------------------------------------------------------------------- building
+
+-- Builds the panel once.
+local function Build()
+	if not ns.db then
+		return
+	end
+	if hud then
+		return
+	end
+	local size = ns.db.hud.size
+	local height = ROWS_TOP + #ROWS * (size + ROW_GAP) + 6
+	hud = CreateFrame("Frame", "PanicProtocolHUD", UIParent)
+	hud:SetSize(WIDTH, height)
+	hud:SetFrameStrata("MEDIUM")
+	hud:SetClampedToScreen(true)
+	hud:Hide()
+
+	-- Soft backdrop: the radial plate stretched past the edges, so nothing ends in a hard line.
+	local bg = hud:CreateTexture(nil, "BACKGROUND", nil, -3)
+	bg:SetTexture(MEDIA .. "plate.tga")
+	bg:SetPoint("TOPLEFT", -60, 30)
+	bg:SetPoint("BOTTOMRIGHT", 60, -30)
+	bg:SetAlpha(0.9)
+	parts.bg = bg
+
+	-- Header: class icon, class name, plan.
+	local classIcon = hud:CreateTexture(nil, "ARTWORK")
+	classIcon:SetSize(34, 34)
+	classIcon:SetPoint("TOPLEFT", 14, -6)
+	parts.classIcon = classIcon
+
+	local title = hud:CreateFontString(nil, "OVERLAY")
+	title:SetFont(FONT, 16, "OUTLINE")
+	title:SetPoint("TOPLEFT", classIcon, "TOPRIGHT", 12, -1)
+	title:SetShadowColor(0, 0, 0, 0.9)
+	title:SetShadowOffset(1, -1)
+	parts.title = title
+	local plan = hud:CreateFontString(nil, "OVERLAY")
+	plan:SetFont(FONT, 11, "")
+	plan:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
+	plan:SetTextColor(0.85, 0.82, 0.75)
+	plan:SetShadowColor(0, 0, 0, 1)
+	plan:SetShadowOffset(1, -1)
+	parts.plan = plan
+
+	-- Bars: you (health + mana) on the left, the target on the right.
+	local function Bar(x, y, w, h, r, g, b)
+		local bar = CreateFrame("StatusBar", nil, hud)
+		bar:SetStatusBarTexture(BAR)
+		bar:SetStatusBarColor(r, g, b)
+		bar:SetSize(w, h)
+		bar:SetPoint("TOPLEFT", x, y)
+		bar:SetMinMaxValues(0, 1)
+		bar:SetValue(1)
+		local back = bar:CreateTexture(nil, "BACKGROUND")
+		back:SetAllPoints()
+		back:SetColorTexture(0, 0, 0, 0.55)
+		local text = bar:CreateFontString(nil, "OVERLAY")
+		text:SetFont(FONT, 9, "OUTLINE")
+		text:SetPoint("CENTER", 0, 0)
+		bar.text = text
+		return bar
+	end
+	local barW = (WIDTH - 28 - 10) / 2
+	parts.health = Bar(14, -48, barW, 11, 0.25, 0.8, 0.3)
+	parts.mana = Bar(14, -61, barW, 4, 0.2, 0.45, 1)
+	parts.mana.text:Hide()
+	parts.target = Bar(14 + barW + 10, -48, barW, 11, 0.8, 0.2, 0.2)
+	local who = parts.target:CreateFontString(nil, "OVERLAY")
+	who:SetFont(FONT, 9, "OUTLINE")
+	who:SetPoint("TOPRIGHT", parts.target, "BOTTOMRIGHT", 0, -2)
+	who:SetTextColor(0.8, 0.8, 0.8)
+	parts.targetName = who
+
+	-- Rows with quiet grey lowercase labels.
+	parts.rows = {}
+	for i, row in ipairs(ROWS) do
+		local holder = CreateFrame("Frame", nil, hud)
+		holder:SetSize(WIDTH, size)
+		holder:SetPoint("TOPLEFT", 0, -ROWS_TOP - (i - 1) * (size + ROW_GAP))
+		local label = holder:CreateFontString(nil, "OVERLAY")
+		label:SetFont(FONT, 10, "")
+		label:SetPoint("RIGHT", holder, "LEFT", ROW_X - 10, 0)
+		label:SetTextColor(0.6, 0.6, 0.6)
+		label:SetText(ROW_LABEL[row])
+		holder.label = label
+		parts.rows[row] = holder
+	end
+
+	-- Fades.
+	local fadeIn = hud:CreateAnimationGroup()
+	local a = fadeIn:CreateAnimation("Alpha")
+	a:SetFromAlpha(0)
+	a:SetToAlpha(1)
+	a:SetDuration(0.2)
+	fadeIn:SetScript("OnFinished", function()
+		hud:SetAlpha(1)
+	end)
+	parts.fadeIn = fadeIn
+	local fadeOut = hud:CreateAnimationGroup()
+	local o = fadeOut:CreateAnimation("Alpha")
+	o:SetFromAlpha(1)
+	o:SetToAlpha(0)
+	o:SetDuration(0.4)
+	fadeOut:SetScript("OnFinished", function()
+		hud:Hide()
+		hud:SetAlpha(1)
+	end)
+	parts.fadeOut = fadeOut
+
+	HUD.Place()
+end
+
+HUD.Build = Build
+
+-- Where the Stormstrike cue sits by default while the HUD is on: left of the offense row.
+-- Returns point args for the cue's frame, or nil when the HUD is off.
+function HUD.StormSpot()
+	if not (hud and ns.db.hud.enabled) then
+		return nil
+	end
+	local size = ns.db.hud.size
+	return "CENTER", hud, "TOPLEFT", -48, -ROWS_TOP - (size + ROW_GAP) - size / 2
+end
+
+-- Puts the panel at its saved spot (or the default) and scale.
+function HUD.Place()
+	if not hud then
+		return
+	end
+	if not Kit.RestorePoint(ns.db.hud, hud, "point") then
+		hud:ClearAllPoints()
+		hud:SetPoint(DEFAULT_POINT[1], UIParent, DEFAULT_POINT[2], DEFAULT_POINT[3], DEFAULT_POINT[4])
+	end
+	hud:SetScale(ns.db.scale or 1)
+end
+
+-- Fills the rows for a profile. Spells you do not know are left out; order otherwise fixed.
+local function Layout(profile)
+	for _, row in ipairs(ROWS) do
+		for _, icon in ipairs(tiles[row]) do
+			icon:HideNow()
+			icon.spell, icon.element, icon.options, icon.trinketSlot = nil, nil, nil, nil
+		end
+	end
+	-- Totems, in element order (earth, water, air, fire).
+	local n = 0
+	for _, element in ipairs(Matchup.ELEMENT_ORDER) do
+		local options = profile.totems[element]
+		if options then
+			local known = {}
+			for _, name in ipairs(options) do
+				if SpellTexture(name) or mode ~= "live" then
+					known[#known + 1] = name
+				end
+			end
+			if #known > 0 then
+				n = n + 1
+				local icon = Tile("totems", n)
+				Plain(icon)
+				icon.element, icon.options = element, known
+				icon:SetIcon(SpellTexture(known[1]) or "Interface\\Icons\\Spell_Nature_StoneSkinTotem")
+				ShowKey(icon, known[1])
+			end
+		end
+	end
+	parts.rows.totems.label:SetShown(n > 0)
+	-- Offense and survival.
+	for _, row in ipairs({ "offense", "survival" }) do
+		local i = 0
+		for _, name in ipairs(profile[row]) do
+			if name == "trinket" then
+				local slot, _, tex, itemName = Trinket()
+				if slot then
+					i = i + 1
+					local icon = Tile(row, i)
+					Plain(icon)
+					icon.trinketSlot = slot
+					icon:SetIcon(tex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02")
+					ShowKey(icon, itemName)
+					RefreshCooldown(icon)
+				end
+			else
+				local tex = SpellTexture(name)
+				if tex or mode ~= "live" then
+					i = i + 1
+					local icon = Tile(row, i)
+					Plain(icon)
+					icon.spell = name
+					icon:SetIcon(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
+					ShowKey(icon, name)
+					RefreshCooldown(icon)
+				end
+			end
+		end
+		parts.rows[row].label:SetShown(i > 0)
+	end
+end
+
+-- -------------------------------------------------------------------- refresh
+
+-- Header text and art for the matchup.
+local function RefreshHeader(key, profile, target)
+	local icon = parts.classIcon
+	if key ~= "FIGHT" and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[key] then
+		local c = _G.CLASS_ICON_TCOORDS[key]
+		icon:SetTexture(CLASS_CIRCLES)
+		icon:SetTexCoord(c[1], c[2], c[3], c[4])
+		local name = (target.class == key and target.className) or (key:sub(1, 1) .. key:sub(2):lower())
+		parts.title:SetText(name)
+		parts.title:SetTextColor(ClassColor(key))
+	else
+		icon:SetTexture(FIGHT_ICON)
+		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		parts.title:SetText(target.exists and target.name or "Fight")
+		parts.title:SetTextColor(0.95, 0.85, 0.6)
+	end
+	parts.plan:SetText(profile.plan)
+end
+
+-- Fills a bar from the game's numbers (secret values are passed straight to the bar).
+local function FillBar(bar, unit, power)
+	if not Get(UnitExists, unit) then
+		bar:SetMinMaxValues(0, 1)
+		bar:SetValue(0)
+		bar.text:SetText("")
+		return
+	end
+	local max = power and Get(UnitPowerMax, unit, 0) or Get(UnitHealthMax, unit)
+	local now = power and Get(UnitPower, unit, 0) or Get(UnitHealth, unit)
+	if max ~= nil and now ~= nil then
+		pcall(bar.SetMinMaxValues, bar, 0, max)
+		pcall(bar.SetValue, bar, now)
+	end
+	if power then
+		return
+	end
+	local pct
+	if type(UnitHealthPercent) == "function" then
+		local curve = _G.CurveConstants and _G.CurveConstants.ScaleTo100
+		pct = Get(UnitHealthPercent, unit, true, curve)
+	end
+	if pct == nil and not ns.IsSecret(now) and not ns.IsSecret(max) and type(max) == "number" and max > 0 then
+		pct = now / max * 100
+	end
+	local ok = pct ~= nil and pcall(bar.text.SetFormattedText, bar.text, "%.0f%%", pct)
+	if not ok then
+		bar.text:SetText("")
+	end
+end
+
+-- Bars for you and the target.
+local function RefreshBars(key)
+	FillBar(parts.health, "player")
+	FillBar(parts.mana, "player", true)
+	FillBar(parts.target, "target")
+	if key ~= "FIGHT" then
+		parts.target:SetStatusBarColor(ClassColor(key))
+	else
+		parts.target:SetStatusBarColor(0.8, 0.2, 0.2)
+	end
+end
+
+-- Totem tiles: needed = bright + glow, standing = dim. Returns how many glows were used.
+local function RefreshTotems(glows)
+	for _, icon in ipairs(tiles.totems) do
+		if icon.element and icon.frame:IsShown() then
+			local dropped = Matchup.dropped[icon.element]
+			local mine = false
+			for _, name in ipairs(icon.options) do
+				if name == dropped then
+					mine = true
+				end
+			end
+			icon:SetIcon(SpellTexture(mine and dropped or icon.options[1]) or icon.icon:GetTexture())
+			ShowKey(icon, mine and dropped or icon.options[1])
+			local filled = mine and Matchup.SlotFilled(icon.element) or false
+			local canGlow = glows < MAX_GLOWS
+			if ns.IsSecret(filled) then
+				-- The game decides: dim and no glow while the totem stands.
+				icon.frame:SetAlphaFromBoolean(filled, 0.4, 1)
+				icon.glowFrame:SetAlphaFromBoolean(filled, 0, 1)
+				icon.icon:SetDesaturated(false)
+				icon:Glow(canGlow)
+				glows = glows + (canGlow and 1 or 0)
+			elseif filled then
+				icon.frame:SetAlpha(0.4)
+				icon.icon:SetDesaturated(true)
+				icon:Glow(false)
+			else
+				icon.frame:SetAlpha(1)
+				icon.glowFrame:SetAlpha(1)
+				icon.icon:SetDesaturated(false)
+				icon:Glow(canGlow)
+				glows = glows + (canGlow and 1 or 0)
+			end
+		end
+	end
+	return glows
+end
+
+-- Offense cues: Earth Shock glows while Stormstrike is on the target.
+local function RefreshOffense(glows)
+	local storm = ns.Detect.Storm()
+	local stormOn = storm.state == "on"
+	for _, icon in ipairs(tiles.offense) do
+		if icon.spell and icon.frame:IsShown() then
+			if icon.spell == "Earth Shock" then
+				local on = stormOn and glows < MAX_GLOWS
+				icon:Glow(on)
+				icon:SetCount(stormOn and storm.count or nil)
+				glows = glows + (on and 1 or 0)
+			end
+		end
+	end
+	return glows
+end
+
+-- Cooldowns on every tile (on cooldown events and layout, not every tick).
+function HUD.RefreshCooldowns()
+	if not hud or not hud:IsShown() then
+		return
+	end
+	for _, row in ipairs({ "offense", "survival" }) do
+		for _, icon in ipairs(tiles[row]) do
+			if icon.frame:IsShown() then
+				RefreshCooldown(icon)
+			end
+		end
+	end
+end
+
+-- Should the panel be up right now?
+local function Wanted(combat, target)
+	local db = ns.db.hud
+	if not (ns.db.enabled and db.enabled) then
+		return false
+	end
+	if combat then
+		return true
+	end
+	return db.showOnTarget and target.exists and target.player and target.hostile and true or false
+end
+
+local function FadeIn()
+	parts.fadeOut:Stop()
+	if not hud:IsShown() then
+		hud:SetAlpha(0)
+		hud:Show()
+		parts.fadeIn:Play()
+	end
+end
+
+local function FadeOut()
+	if hud:IsShown() and not parts.fadeOut:IsPlaying() then
+		parts.fadeIn:Stop()
+		parts.fadeOut:Play()
+	end
+end
+
+-- Re-checks the whole panel. Called from the display ticker and on events.
+function HUD.Refresh(combat)
+	if not ns.db then
+		return
+	end
+	Build()
+	if mode == "unlocked" then
+		return
+	end
+	if mode == "test" then
+		if ns.Now() < testUntil then
+			return
+		end
+		mode = "live"
+		current.key = nil
+		hud:Hide()
+	end
+	local profile, key, target = Matchup.Current()
+	if not Wanted(combat, target) then
+		FadeOut()
+		return
+	end
+	if key ~= current.key then
+		current.key, current.profile = key, profile
+		Layout(profile)
+	end
+	FadeIn()
+	RefreshHeader(key, profile, target)
+	RefreshBars(key)
+	local glows = RefreshTotems(0)
+	RefreshOffense(glows)
+end
+
+-- True while the panel is up and showing a totem row (the loose totem popups step aside then).
+function HUD.OwnsTotems()
+	return hud ~= nil and hud:IsShown() and ns.db.hud.enabled and true or false
+end
+
+-- Re-lays out the current matchup (spells learned, keybinds changed, size changed).
+function HUD.Relayout()
+	if hud and current.profile then
+		Layout(current.profile)
+	end
+end
+HUD.KeybindsChanged = HUD.Relayout
+
+-- A preview against a class (default Rogue) for a few seconds.
+function HUD.Preview(seconds, classFile)
+	Build()
+	mode = "test"
+	testUntil = ns.Now() + (seconds or 8)
+	local key = classFile or ns.db.hud.versus or "ROGUE"
+	local profile = Matchup.PROFILES[key] or Matchup.PROFILES.ROGUE
+	current.key, current.profile = key, profile
+	Layout(profile)
+	parts.fadeOut:Stop()
+	hud:SetAlpha(1)
+	hud:Show()
+	RefreshHeader(key, profile, { exists = false })
+	RefreshBars(key)
+	local glows = RefreshTotems(0)
+	RefreshOffense(glows)
+end
+
+-- Unlocks the panel for dragging (true) or locks it (false).
+function HUD.SetUnlocked(unlocked)
+	Build()
+	hud:SetMovable(true)
+	hud:EnableMouse(unlocked)
+	if unlocked then
+		HUD.Preview(1e9)
+		mode = "unlocked"
+		hud:RegisterForDrag("LeftButton")
+		hud:SetScript("OnDragStart", hud.StartMoving)
+		hud:SetScript("OnDragStop", function(f)
+			f:StopMovingOrSizing()
+			Kit.SavePoint(ns.db.hud, f, "point")
+		end)
+	else
+		mode = "live"
+		current.key = nil
+		hud:SetScript("OnDragStart", nil)
+		hud:SetScript("OnDragStop", nil)
+		hud:Hide()
+	end
+end
+
+-- Back to the default spot.
+function HUD.ResetSpot()
+	ns.db.hud.point = nil
+	HUD.Place()
+end
+
+ns.On("SPELL_UPDATE_COOLDOWN", HUD.RefreshCooldowns)
+ns.On("BAG_UPDATE_COOLDOWN", HUD.RefreshCooldowns)
+ns.On("PLAYER_EQUIPMENT_CHANGED", HUD.Relayout)
+ns.On("SPELLS_CHANGED", HUD.Relayout)
+ns.On("PLAYER_TARGET_CHANGED", function()
+	if ns.db then
+		HUD.Refresh(ns.InCombat())
+	end
+end)

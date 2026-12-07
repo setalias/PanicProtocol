@@ -39,6 +39,14 @@ ns.DEFAULTS = {
 		water = true,
 		air = true,
 	},
+	hud = {
+		enabled = true, -- the matchup panel below your character
+		showOnTarget = true, -- also out of combat while you target an enemy player
+		keybinds = true, -- your key on every icon
+		versus = nil, -- a class file pinned with /panic vs; nil = by target
+		size = 36,
+		point = nil,
+	},
 	probe = {
 		enabled = true, -- records what the game lets addons read, in and out of combat
 		reports = {}, -- newest last

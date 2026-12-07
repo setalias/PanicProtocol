@@ -1,0 +1,147 @@
+-- Keybind overlay: finds which key casts a spell, so every HUD icon shows its button.
+-- Read out of combat (on login, bar or binding changes) and kept for the fight.
+-- Covers Blizzard's bars, Bartender4 and Dominos. Macros count when they cast the spell.
+
+local _, ns = ...
+
+local Keybinds = {}
+ns.Keybinds = Keybinds
+
+local byName = {} -- spell name -> short key text
+local dirty = true
+
+-- Binding commands for an action slot, best first.
+local function Commands(slot)
+	local list = {}
+	local function Bar(first, command)
+		if slot >= first and slot < first + 12 then
+			list[#list + 1] = command .. (slot - first + 1)
+		end
+	end
+	Bar(1, "ACTIONBUTTON")
+	Bar(61, "MULTIACTIONBAR1BUTTON")
+	Bar(49, "MULTIACTIONBAR2BUTTON")
+	Bar(25, "MULTIACTIONBAR3BUTTON")
+	Bar(37, "MULTIACTIONBAR4BUTTON")
+	Bar(145, "MULTIACTIONBAR5BUTTON")
+	Bar(157, "MULTIACTIONBAR6BUTTON")
+	Bar(169, "MULTIACTIONBAR7BUTTON")
+	list[#list + 1] = "CLICK BT4Button" .. slot .. ":Keybind"
+	list[#list + 1] = "CLICK BT4Button" .. slot .. ":LeftButton"
+	list[#list + 1] = "CLICK DominosActionButton" .. slot .. ":HOTKEY"
+	return list
+end
+
+local SHORT = {
+	{ "SHIFT%-", "S" }, { "CTRL%-", "C" }, { "ALT%-", "A" }, { "META%-", "M" },
+	{ "MOUSEWHEELUP", "WU" }, { "MOUSEWHEELDOWN", "WD" }, { "BUTTON", "M" },
+	{ "NUMPADPLUS", "N+" }, { "NUMPADMINUS", "N-" }, { "NUMPAD", "N" },
+	{ "SPACE", "Sp" }, { "BACKSPACE", "Bs" }, { "CAPSLOCK", "Cap" },
+}
+
+-- "SHIFT-BUTTON4" -> "SM4". Short enough for a corner of an icon.
+function Keybinds.Short(key)
+	if type(key) ~= "string" then
+		return nil
+	end
+	for _, pair in ipairs(SHORT) do
+		key = key:gsub(pair[1], pair[2])
+	end
+	return key
+end
+
+-- Spell (or item) name an action slot casts (spells, items and macros), or nil.
+local function SlotSpell(slot)
+	if type(GetActionInfo) ~= "function" then
+		return nil
+	end
+	local ok, kind, id = pcall(GetActionInfo, slot)
+	if not ok or ns.IsSecret(kind) or ns.IsSecret(id) then
+		return nil
+	end
+	local spellID
+	if kind == "spell" then
+		spellID = id
+	elseif kind == "item" and C_Item and type(C_Item.GetItemNameByID) == "function" then
+		local okI, itemName = pcall(C_Item.GetItemNameByID, id)
+		return okI and type(itemName) == "string" and not ns.IsSecret(itemName) and itemName or nil
+	elseif kind == "macro" and type(GetMacroSpell) == "function" then
+		local okM, sid = pcall(GetMacroSpell, id)
+		spellID = okM and not ns.IsSecret(sid) and sid or nil
+	end
+	if type(spellID) == "number" and C_Spell and type(C_Spell.GetSpellName) == "function" then
+		local okN, name = pcall(C_Spell.GetSpellName, spellID)
+		if okN and type(name) == "string" and not ns.IsSecret(name) then
+			return name
+		end
+	end
+	return nil
+end
+
+-- Key bound to an action slot, short form, or nil.
+local function SlotKey(slot)
+	if type(GetBindingKey) ~= "function" then
+		return nil
+	end
+	for _, command in ipairs(Commands(slot)) do
+		local ok, key = pcall(GetBindingKey, command)
+		if ok and type(key) == "string" and key ~= "" then
+			return Keybinds.Short(key)
+		end
+	end
+	return nil
+end
+
+-- Rebuilds the spell -> key table (out of combat only; in combat the old table stays).
+function Keybinds.Scan()
+	if ns.InCombat() then
+		dirty = true
+		return
+	end
+	dirty = false
+	local found = {}
+	for slot = 1, 180 do
+		local name = SlotSpell(slot)
+		if name and not found[name] then
+			local key = SlotKey(slot)
+			if key then
+				found[name] = key
+			end
+		end
+	end
+	byName = found
+	if ns.HUD and ns.HUD.KeybindsChanged then
+		ns.HUD.KeybindsChanged()
+	end
+end
+
+-- Short key text for a spell name, or nil when it is not on a bound button.
+function Keybinds.For(name)
+	if not (ns.db and ns.db.hud and ns.db.hud.keybinds) then
+		return nil
+	end
+	return byName[name]
+end
+
+-- Rescan soon (bars change in bursts).
+local pending = false
+local function Soon()
+	if pending then
+		return
+	end
+	pending = true
+	C_Timer.After(0.5, function()
+		pending = false
+		Keybinds.Scan()
+	end)
+end
+
+for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "UPDATE_BINDINGS", "ACTIONBAR_SLOT_CHANGED", "SPELLS_CHANGED",
+	"UPDATE_MACROS" }) do
+	ns.On(event, Soon)
+end
+ns.On("PLAYER_REGEN_ENABLED", function()
+	if dirty then
+		Soon()
+	end
+end)

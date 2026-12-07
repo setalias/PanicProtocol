@@ -38,6 +38,9 @@ local SPOTS = {
 local SMALL = 52
 
 local icons = {}
+
+-- The names of the totem reminder keys, for commands.
+Reminders.TOTEM_KEYS = { fire = true, earth = true, water = true, air = true }
 local memory = { imbue = nil, handIcon = {}, totemIcon = {} }
 Reminders.memory = memory
 
@@ -219,7 +222,8 @@ end
 local function RefreshTotem(t, combat)
 	local icon = icons[t.key]
 	local db = ns.db.totems
-	if not (db.enabled and db[t.key] and combat) or type(GetTotemInfo) ~= "function" then
+	local hudHasIt = ns.HUD and ns.HUD.OwnsTotems()
+	if hudHasIt or not (db.enabled and db[t.key] and combat) or type(GetTotemInfo) ~= "function" then
 		icon:EndFlagMode()
 		if icon:IsShown() then
 			icon:Vanish()
@@ -268,20 +272,25 @@ end
 -- Shows every reminder as a preview (test and unlock), with its key as the label when asked.
 function Reminders.Preview(labels)
 	Reminders.Build()
+	local hudHasTotems = ns.db.hud and ns.db.hud.enabled
 	for key, icon in pairs(icons) do
 		icon:EndFlagMode()
-		if key == "main" or key == "off" then
-			icon:SetIcon(ImbueIcon(key == "main" and 1 or 2))
+		if hudHasTotems and Reminders.TOTEM_KEYS[key] then
+			icon:HideNow() -- the HUD's totem row shows these
 		else
-			for _, t in ipairs(TOTEMS) do
-				if t.key == key then
-					icon:SetIcon(memory.totemIcon[key] or t.icon)
+			if key == "main" or key == "off" then
+				icon:SetIcon(ImbueIcon(key == "main" and 1 or 2))
+			else
+				for _, t in ipairs(TOTEMS) do
+					if t.key == key then
+						icon:SetIcon(memory.totemIcon[key] or t.icon)
+					end
 				end
 			end
+			icon:SetLabel(labels and key or nil)
+			icon:Glow(true)
+			icon:Appear()
 		end
-		icon:SetLabel(labels and key or nil)
-		icon:Glow(true)
-		icon:Appear()
 	end
 end
 
@@ -293,8 +302,6 @@ function Reminders.HideAll()
 	end
 end
 
--- The names of the reminder keys, for commands.
-Reminders.TOTEM_KEYS = { fire = true, earth = true, water = true, air = true }
 
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	if unit ~= "player" or spellID == nil or ns.IsSecret(spellID) then
