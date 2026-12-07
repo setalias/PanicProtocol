@@ -25,6 +25,7 @@ local memory = {
 	shieldRemoved = false, -- the game said the shield's handle was removed
 	shieldCastAt = nil, -- GetTime of your last shield cast
 	shieldCastKey = nil,
+	shieldMissing = false, -- the last trusted look (out of combat) found no shield
 	shieldExpires = nil, -- GetTime when the shield runs out (read out of combat, or cast + duration)
 	stormIID = nil, -- auraInstanceID of your Stormstrike debuff on the target
 	stormGone = false, -- the game said that handle was removed
@@ -200,6 +201,7 @@ function Detect.Shield()
 			local expires = ns.Num(ReadField(aura, "expirationTime"))
 			memory.shieldExpires = (expires and expires > 0) and expires or nil
 			memory.shieldKey = k
+			memory.shieldMissing = false
 			return {
 				state = "present",
 				key = k,
@@ -219,6 +221,7 @@ function Detect.Shield()
 	if trusted then
 		memory.shieldIID = nil
 		memory.shieldExpires = nil
+		memory.shieldMissing = true
 		return { state = "missing", key = key, source = "aura" }
 	end
 
@@ -238,7 +241,12 @@ function Detect.Shield()
 		return { state = "missing", key = key, source = "instance" }
 	end
 
-	-- 4. The clock: the shield's real end time (read before the fight) or your last cast + 10 min.
+	-- 4. No shield when the fight started, and you have not cast one since.
+	if memory.shieldMissing then
+		return { state = "missing", key = key, source = "before fight" }
+	end
+
+	-- 5. The clock: the shield's real end time (read before the fight) or your last cast + 10 min.
 	if memory.shieldExpires then
 		if ns.Now() < memory.shieldExpires then
 			return { state = "present", key = memory.shieldKey or key, source = "timer" }
@@ -337,6 +345,7 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 		memory.shieldCastKey = key
 		memory.shieldKey = key
 		memory.shieldExpires = now + (Spells.LIST[key].duration or 600)
+		memory.shieldMissing = false
 		memory.shieldRemoved = false
 		memory.shieldIID = nil
 	elseif key == "stormstrike" then
