@@ -1,11 +1,11 @@
--- Shock Therapy core: saved settings, the event hub, the log and secret-value helpers.
--- Nothing here prints to chat; chat only answers typed /shock commands (Commands.lua).
+-- Panic Protocol core: saved settings, the event hub, the log and secret-value helpers.
+-- Nothing here prints to chat; chat only answers typed /panic commands (Commands.lua).
 
 local ADDON, ns = ...
 local Kit = LibStub("ForeverKit-1")
 ns.Kit = Kit
 ns.ADDON = ADDON
-ns.TITLE = "Shock Therapy"
+ns.TITLE = "Panic Protocol"
 
 -- Settings and their first values. Missing keys are filled from here on every login.
 ns.DEFAULTS = {
@@ -87,7 +87,7 @@ end
 
 -- -------------------------------------------------------------------- log
 
--- Adds a line to the addon log (/shock log), never to chat.
+-- Adds a line to the addon log (/panic log), never to chat.
 function ns.Log(message)
 	if ns.db then
 		Kit.Log(ns.db, message)
@@ -116,9 +116,9 @@ ns.On("ADDON_LOADED", function(_, name)
 	if name ~= ADDON or ns.db then
 		return
 	end
-	ShockTherapyDB = type(ShockTherapyDB) == "table" and ShockTherapyDB or {}
-	FillDefaults(ShockTherapyDB, ns.DEFAULTS)
-	ns.db = ShockTherapyDB
+	PanicProtocolDB = type(PanicProtocolDB) == "table" and PanicProtocolDB or {}
+	FillDefaults(PanicProtocolDB, ns.DEFAULTS)
+	ns.db = PanicProtocolDB
 	for _, fn in ipairs(readyHandlers) do
 		local ok, err = pcall(fn)
 		if not ok then

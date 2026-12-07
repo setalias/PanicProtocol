@@ -2,7 +2,7 @@
 -- a soft shadow, a cooldown sweep, a proc glow and a short pop-in. Used for the shield popup
 -- and the Stormstrike cue.
 --
---   local icon = ns.NewIcon("ShockTherapyShield", 72)
+--   local icon = ns.NewIcon("PanicProtocolShield", 72)
 --   icon:SetIcon(texture)  icon:SetLabel("Shield!")  icon:SetCount(2)
 --   icon:SetTimer(start, duration) / icon:SetDuration(durationObject) / icon:ClearTimer()
 --   icon:Glow(true)  icon:Appear()  icon:Vanish()

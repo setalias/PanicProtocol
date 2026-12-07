@@ -2,7 +2,7 @@
 --   Shield popup     your Water/Lightning Shield icon, glowing, when the shield is gone in combat
 --   Stormstrike cue  the Stormstrike icon with charges and time left while it is on your target,
 --                    with "Shock now" under it, so the next button is Earth Shock, not Stormstrike
--- Both sit in fixed spots (drag them with /shock unlock) and never rearrange.
+-- Both sit in fixed spots (drag them with /panic unlock) and never rearrange.
 
 local _, ns = ...
 local Spells = ns.Spells
@@ -38,8 +38,8 @@ local function Build()
 	if shieldIcon then
 		return
 	end
-	shieldIcon = ns.NewIcon("ShockTherapyShield", ns.db.shield.size)
-	stormIcon = ns.NewIcon("ShockTherapyStorm", ns.db.storm.size)
+	shieldIcon = ns.NewIcon("PanicProtocolShield", ns.db.shield.size)
+	stormIcon = ns.NewIcon("PanicProtocolStorm", ns.db.storm.size)
 	Place(shieldIcon, "shield")
 	Place(stormIcon, "storm")
 end

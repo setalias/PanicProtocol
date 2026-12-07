@@ -1,7 +1,7 @@
 std = "lua51"
 max_line_length = 120
 exclude_files = { "tools/**", ".luacheckrc", "Libs/**", "tests/**" }
-globals = { "ShockTherapyDB", "SLASH_SHOCKTHERAPY1", "SLASH_SHOCKTHERAPY2", "SlashCmdList" }
+globals = { "PanicProtocolDB", "SLASH_PANICPROTOCOL1", "SLASH_PANICPROTOCOL2", "SlashCmdList" }
 read_globals = {
 	"LibStub", "issecretvalue", "issecrettable", "CreateFrame", "UIParent", "C_Timer", "C_Spell", "C_Secrets",
 	"C_UnitAuras", "C_Texture", "C_CombatLog", "C_ActionBar", "C_CooldownViewer", "GetTime", "date",

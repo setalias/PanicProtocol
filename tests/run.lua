@@ -1,4 +1,4 @@
--- Loads Shock Therapy against a tiny stand-in client and checks the decisions.
+-- Loads Panic Protocol against a tiny stand-in client and checks the decisions.
 -- Run from the repo root: lua5.1 tests/run.lua
 
 local SECRET = setmetatable({}, { __tostring = function() return "<secret>" end })
@@ -84,11 +84,11 @@ C_UnitAuras = {
 
 -- Load the files the TOC lists, sharing one private table as WoW does.
 local ns = {}
-for line in io.lines("ShockTherapy.toc") do
+for line in io.lines("PanicProtocol.toc") do
 	line = line:gsub("\r", "")
 	if line ~= "" and not line:match("^#") then
 		local chunk = assert(loadfile((line:gsub("\\", "/"))))
-		chunk("ShockTherapy", ns)
+		chunk("PanicProtocol", ns)
 	end
 end
 
@@ -104,11 +104,11 @@ local function Check(label, cond)
 end
 print_real = io.write and function(s) io.write(s, "\n") end
 
-Fire("ADDON_LOADED", "ShockTherapy")
+Fire("ADDON_LOADED", "PanicProtocol")
 Fire("PLAYER_LOGIN")
 local D = ns.Detect
-local shield = _G.ShockTherapyShield
-local storm = _G.ShockTherapyStorm
+local shield = _G.PanicProtocolShield
+local storm = _G.PanicProtocolStorm
 
 state.known = { ["Water Shield"] = true, ["Stormstrike"] = true, ["Earth Shock"] = true }
 state.playerAuras["Water Shield"] = { name = "Water Shield", spellId = 33736, auraInstanceID = 55, applications = 3 }
@@ -165,10 +165,10 @@ local lines = ns.Probe.Snapshot("test")
 Check("probe snapshot has lines", #lines > 20)
 Fire("PLAYER_REGEN_ENABLED")
 Check("probe text builds", #ns.Probe.Text() > 100)
-SlashCmdList.SHOCKTHERAPY("test")
-SlashCmdList.SHOCKTHERAPY("unlock")
-SlashCmdList.SHOCKTHERAPY("lock")
-SlashCmdList.SHOCKTHERAPY("probe")
+SlashCmdList.PANICPROTOCOL("test")
+SlashCmdList.PANICPROTOCOL("unlock")
+SlashCmdList.PANICPROTOCOL("lock")
+SlashCmdList.PANICPROTOCOL("probe")
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)
