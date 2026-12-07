@@ -487,16 +487,18 @@ local function RefreshTotems(glows)
 	return glows
 end
 
--- Offense cues: Earth Shock glows while Stormstrike is on the target.
+-- Offense cues: Earth Shock glows while Stormstrike is on the target and Earth Shock is ready.
 local function RefreshOffense(glows)
 	local storm = ns.Detect.Storm()
 	local stormOn = storm.state == "on"
 	for _, icon in ipairs(tiles.offense) do
 		if icon.spell and icon.frame:IsShown() then
 			if icon.spell == "Earth Shock" then
-				local on = stormOn and glows < MAX_GLOWS
+				-- Only while you can actually press it: on cooldown it stays quiet even if the
+				-- debuff still has its second charge (it lights up again when Earth Shock is back).
+				local ready = not icon.icon:IsDesaturated()
+				local on = stormOn and ready and glows < MAX_GLOWS
 				icon:Glow(on)
-				icon:SetCount(stormOn and storm.count or nil)
 				glows = glows + (on and 1 or 0)
 			end
 		end

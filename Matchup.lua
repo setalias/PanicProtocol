@@ -174,7 +174,7 @@ end
 
 local DEFAULT_DURATION = {
 	["Earthbind Totem"] = 45, ["Stoneclaw Totem"] = 15, ["Grounding Totem"] = 45, ["Fire Nova Totem"] = 5,
-	["Magma Totem"] = 20, ["Searing Totem"] = 55, ["Healing Stream Totem"] = 60, ["Mana Spring Totem"] = 60,
+	["Magma Totem"] = 20, ["Searing Totem"] = 45, ["Healing Stream Totem"] = 60, ["Mana Spring Totem"] = 60,
 	["Mana Tide Totem"] = 12, ["Sentry Totem"] = 300,
 }
 local CAST_GRACE = 0.6 -- a slot update this soon after your cast belongs to that cast
@@ -197,10 +197,11 @@ local function BaseName(name)
 	return (name:gsub("%s+[IVX]+$", ""))
 end
 
--- How long a totem lasts: learned on this client, else a known default, else 2 minutes.
+-- How long a totem lasts: learned on this client, else a known default, else 5 minutes (Forever's
+-- buff totems such as Mana Spring and Grace of Air last 300 s).
 local function Duration(name)
 	local learned = ns.db and ns.db.totemDurations and ns.db.totemDurations[name]
-	return learned or DEFAULT_DURATION[name] or 120
+	return learned or DEFAULT_DURATION[name] or 300
 end
 
 -- Reads one slot directly. Returns filled (true/false), name, start, duration; nil when hidden.
