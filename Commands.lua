@@ -12,7 +12,11 @@ local function Say(text)
 end
 
 local HELP = {
-	"/panic test  shows both cues for a few seconds",
+	"/panic test  shows the HUD and every cue for a few seconds",
+	"/panic hud  turns the matchup HUD on or off",
+	"/panic vs <class>|auto  pins a matchup (rogue, mage, ...) or goes back to your target's class",
+	"/panic keys  shows or hides keybinds on the HUD icons",
+	"/panic hudsize 36  HUD icon size (24 to 56, needs /reload)",
 	"/panic unlock  drag the cues where you want them, /panic lock when done",
 	"/panic scale 1.2  makes both cues bigger (0.5 to 2.5)",
 	"/panic reset  puts the cues back in their default spots",
@@ -42,6 +46,43 @@ local COMMANDS = {}
 
 COMMANDS.test = function()
 	Display.Test(8)
+end
+
+COMMANDS.hud = function()
+	Toggle(ns.db.hud, "enabled", "matchup HUD")
+end
+
+COMMANDS.vs = function(arg)
+	local key = arg and arg:upper()
+	if not arg or arg == "auto" then
+		ns.db.hud.versus = nil
+		Say("HUD follows your target's class.")
+	elseif ns.Matchup.PROFILES[key] and key ~= "FIGHT" then
+		ns.db.hud.versus = key
+		Say("HUD pinned to " .. arg .. ". /panic vs auto to follow your target again.")
+		ns.HUD.Preview(5, key)
+	else
+		Say("classes: " .. table.concat(ns.Matchup.CLASSES, ", "):lower() .. ", or auto.")
+		return
+	end
+	ns.HUD.Relayout()
+	Display.Refresh()
+end
+
+COMMANDS.keys = function()
+	Toggle(ns.db.hud, "keybinds", "HUD keybinds")
+	ns.Keybinds.Scan()
+	ns.HUD.Relayout()
+end
+
+COMMANDS.hudsize = function(arg)
+	local n = tonumber(arg)
+	if not n or n < 24 or n > 56 then
+		Say("HUD icon size is " .. ns.db.hud.size .. ". Use 24 to 56.")
+		return
+	end
+	ns.db.hud.size = math.floor(n)
+	Say("HUD icon size " .. ns.db.hud.size .. " after /reload.")
 end
 
 COMMANDS.unlock = function()

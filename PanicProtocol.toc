@@ -17,6 +17,9 @@ CDM.lua
 Detect.lua
 Probe.lua
 Reminders.lua
+Matchup.lua
+Keybinds.lua
+HUD.lua
 Display.lua
 StormAura.lua
 Commands.lua

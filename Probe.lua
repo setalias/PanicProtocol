@@ -262,6 +262,44 @@ local function CooldownManager(lines)
 	lines[#lines + 1] = "  shield bridge: flag=" .. D(flag) .. " key=" .. D(key)
 end
 
+-- What the matchup HUD can read: target identity, health, casts, crowd control, trinket, cooldowns.
+local function HudFacts(lines)
+	lines[#lines + 1] = "[hud reads]"
+	Call(lines, "UnitIsPlayer(target)", UnitIsPlayer, "target")
+	Call(lines, "UnitCanAttack(player,target)", UnitCanAttack, "player", "target")
+	Call(lines, "UnitClass(target)", UnitClass, "target")
+	Call(lines, "UnitHealth(target)", UnitHealth, "target")
+	Call(lines, "UnitHealth(player)", UnitHealth, "player")
+	Call(lines, "UnitHealthPercent(target)", _G.UnitHealthPercent, "target", true,
+		_G.CurveConstants and _G.CurveConstants.ScaleTo100)
+	Call(lines, "UnitPower(player,0)", UnitPower, "player", 0)
+	Call(lines, "UnitCastingInfo(target)", _G.UnitCastingInfo, "target")
+	Call(lines, "UnitChannelInfo(target)", _G.UnitChannelInfo, "target")
+	local LoC = _G.C_LossOfControl
+	Call(lines, "LossOfControl count", LoC and LoC.GetActiveLossOfControlDataCount)
+	Call(lines, "LossOfControl data 1", LoC and LoC.GetActiveLossOfControlData, 1)
+	Call(lines, "trinket 13 cooldown", GetInventoryItemCooldown, "player", 13)
+	Call(lines, "trinket 14 cooldown", GetInventoryItemCooldown, "player", 14)
+	for _, name in ipairs({ "Earth Shock", "Stormstrike", "Purge", "Grounding Totem" }) do
+		local ok, info = pcall(C_Spell.GetSpellCooldown, name)
+		if ok and type(info) == "table" then
+			lines[#lines + 1] = "  cooldown " .. name .. ": active=" .. D(info.isActive) .. " gcd=" .. D(info.isOnGCD)
+				.. " start=" .. D(info.startTime) .. " dur=" .. D(info.duration)
+		else
+			Add(lines, "cooldown " .. name, Res(ok, info))
+		end
+	end
+	local key = ns.Keybinds and ns.Keybinds.For("Stormstrike")
+	lines[#lines + 1] = "  keybind Stormstrike=" .. D(key) .. " Earth Shock=" .. D(ns.Keybinds.For("Earth Shock"))
+	local _, k = ns.Matchup.Current()
+	local d = ns.Matchup.dropped
+	lines[#lines + 1] = "  matchup=" .. D(k) .. " dropped earth=" .. D(d.earth) .. " water=" .. D(d.water) .. " air="
+		.. D(d.air) .. " fire=" .. D(d.fire)
+	for _, element in ipairs(ns.Matchup.ELEMENT_ORDER) do
+		lines[#lines + 1] = "  slot " .. element .. " filled=" .. D(ns.Matchup.SlotFilled(element))
+	end
+end
+
 -- What Panic Protocol itself decided at this moment.
 local function Decisions(lines)
 	lines[#lines + 1] = "[panic protocol says]"
@@ -283,7 +321,8 @@ function Probe.Snapshot(why)
 	local lines = {}
 	lines[#lines + 1] = "=== " .. (type(date) == "function" and date("%Y-%m-%d %H:%M:%S") or "?") .. "  " .. why
 		.. (ns.InCombat() and "  (IN COMBAT)" or "  (out of combat)") .. "  v" .. ns.Kit.Version(ns.ADDON)
-	for _, part in ipairs({ Client, SpellFacts, PlayerAuras, TargetAuras, Totems, CooldownManager, Decisions }) do
+	local parts = { Client, SpellFacts, PlayerAuras, TargetAuras, Totems, CooldownManager, HudFacts, Decisions }
+	for _, part in ipairs(parts) do
 		local ok, err = pcall(part, lines)
 		if not ok then
 			lines[#lines + 1] = "  (part failed: " .. ns.Kit.PlainText(tostring(err)):sub(1, 160) .. ")"

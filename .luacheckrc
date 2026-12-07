@@ -8,5 +8,6 @@ read_globals = {
 	"InCombatLockdown", "UnitAffectingCombat", "UnitExists", "UnitGUID", "UnitIsDead", "UnitName", "UnitIsPlayer",
 	"UnitClass", "UnitCanAttack", "UnitHealth", "UnitHealthMax", "GetTotemInfo", "GetTotemTimeLeft",
 	"GetWeaponEnchantInfo", "GetBuildInfo", "GetSpecialization", "GetActiveTalentGroup",
-	"CombatLogGetCurrentEventInfo", "unpack", "_G",
+	"CombatLogGetCurrentEventInfo", "unpack", "_G", "GetActionInfo", "GetMacroSpell", "GetBindingKey",
+	"GetInventoryItemTexture", "GetInventoryItemCooldown", "UnitPower", "UnitPowerMax", "UnitHealthPercent",
 }
