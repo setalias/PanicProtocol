@@ -159,6 +159,14 @@ local function PlayerAuras(lines)
 		AuraFields(lines, "buff " .. i, a)
 	end
 	Call(lines, "GetWeaponEnchantInfo", GetWeaponEnchantInfo)
+	Call(lines, "C_Item.GetWeaponEnchantInfo(main) first", function()
+		local list = C_Item.GetWeaponEnchantInfo(Enum.WeaponSlot.MainHand)
+		local first = type(list) == "table" and list[1]
+		if type(first) ~= "table" then
+			return list
+		end
+		return first.hasEnchant, first.timeLeft, first.enchantID, first.enchantIconID, first.enchantType
+	end)
 end
 
 -- Your target: who it is, and Stormstrike lookups.

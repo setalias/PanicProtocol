@@ -29,6 +29,16 @@ ns.DEFAULTS = {
 		size = 60,
 		point = nil,
 	},
+	weapon = {
+		enabled = true, -- popup when a weapon imbue is gone in combat
+	},
+	totems = {
+		enabled = true, -- popup per element while that totem slot is empty in combat
+		fire = true,
+		earth = true,
+		water = true,
+		air = true,
+	},
 	probe = {
 		enabled = true, -- records what the game lets addons read, in and out of combat
 		reports = {}, -- newest last

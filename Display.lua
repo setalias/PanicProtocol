@@ -83,11 +83,13 @@ function Display.Refresh()
 		mode = "live"
 		shieldIcon:HideNow()
 		stormIcon:HideNow()
+		ns.Reminders.HideAll()
 		Display.Suppress(false)
 	end
 	if not ns.db.enabled then
 		shieldIcon:Vanish()
 		stormIcon:Vanish()
+		ns.Reminders.HideAll()
 		return
 	end
 
@@ -98,7 +100,11 @@ function Display.Refresh()
 		shieldIcon:SetIcon(Spells.Icon(s.key or "water"))
 		shieldIcon:SetLabel(nil)
 		shieldIcon:ShowUnless(s.flag)
-		return Display.RefreshStorm()
+		Display.RefreshStorm()
+		if ns.Reminders then
+			ns.Reminders.Refresh(combat)
+		end
+		return
 	end
 	shieldIcon:EndFlagMode()
 	if wantShield then
@@ -108,6 +114,9 @@ function Display.Refresh()
 	end
 
 	Display.RefreshStorm()
+	if ns.Reminders then
+		ns.Reminders.Refresh(combat)
+	end
 end
 
 -- Shows or hides the Stormstrike cue.
@@ -133,6 +142,7 @@ function Display.Test(seconds)
 	mode = "test"
 	testUntil = ns.Now() + (seconds or 8)
 	Display.Suppress(true)
+	ns.Reminders.Preview(true)
 	ShowShield({ key = Detect.ShieldKey() or "water" }, true)
 	ShowStorm({ count = 2, start = ns.Now(), length = Spells.LIST.stormstrike.duration, source = "aura" }, true)
 end
@@ -146,12 +156,14 @@ function Display.SetUnlocked(unlocked)
 		mode = "unlocked"
 		ShowShield({ key = Detect.ShieldKey() or "water" }, true)
 		ShowStorm({ count = 2, source = "aura" }, true)
+		ns.Reminders.Preview(false)
 		shieldIcon:SetLabel("Drag me (shield)")
 		stormIcon:SetLabel("Drag me (Stormstrike)")
 	else
 		mode = "live"
 		shieldIcon:HideNow()
 		stormIcon:HideNow()
+		ns.Reminders.HideAll()
 	end
 	shieldIcon:SetMovable(unlocked, function(f)
 		Kit.SavePoint(ns.db.shield, f, "point")
@@ -192,6 +204,7 @@ function Display.SetScale(scale)
 	if shieldIcon then
 		shieldIcon.frame:SetScale(scale)
 		stormIcon.frame:SetScale(scale)
+		ns.Reminders.SetScale(scale)
 	end
 	if ns.StormAura then
 		ns.StormAura.Place()
@@ -203,6 +216,7 @@ ns.On("PLAYER_LOGIN", function()
 		return
 	end
 	Build()
+	ns.Reminders.Build()
 	-- A light ticker: the shield and Stormstrike estimates age even when no event fires.
 	local elapsed = 0
 	local ticker = CreateFrame("Frame")

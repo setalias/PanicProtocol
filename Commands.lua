@@ -19,6 +19,8 @@ local HELP = {
 	"/panic shield auto|water|lightning  which shield icon pops up (auto = last one you cast)",
 	"/panic shield ooc  also show the shield popup out of combat (toggle)",
 	"/panic cdm  shows or hides Blizzard's Cooldown Manager buff icons (hidden by default)",
+	"/panic weapon  turns the weapon buff popup on or off",
+	"/panic totems [fire|earth|water|air]  turns the totem popups (or one element) on or off",
 	"/panic storm  turns the Stormstrike cue on or off",
 	"/panic estimate  turns the cast-based Stormstrike guess on or off",
 	"/panic label <text>  the words under the Stormstrike cue",
@@ -84,6 +86,18 @@ COMMANDS.cdm = function()
 	ns.CDM.ApplyHide()
 	Say("Blizzard's buff icons " .. (ns.db.shield.hideCDM and "hidden." or "shown.")
 		.. (ns.InCombat() and " (changes after combat)" or ""))
+end
+
+COMMANDS.weapon = function()
+	Toggle(ns.db.weapon, "enabled", "weapon buff popup")
+end
+
+COMMANDS.totems = function(arg)
+	if arg and ns.Reminders.TOTEM_KEYS[arg] then
+		Toggle(ns.db.totems, arg, arg .. " totem popup")
+	else
+		Toggle(ns.db.totems, "enabled", "totem popups")
+	end
 end
 
 COMMANDS.storm = function()
