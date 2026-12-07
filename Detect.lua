@@ -25,6 +25,7 @@ local memory = {
 	shieldRemoved = false, -- the game said the shield's handle was removed
 	shieldCastAt = nil, -- GetTime of your last shield cast
 	shieldCastKey = nil,
+	shieldExpires = nil, -- GetTime when the shield runs out (read out of combat, or cast + duration)
 	stormIID = nil, -- auraInstanceID of your Stormstrike debuff on the target
 	stormGone = false, -- the game said that handle was removed
 	stormCastAt = nil, -- GetTime of your last Stormstrike
@@ -178,15 +179,16 @@ function Detect.ShieldKey()
 	return nil
 end
 
--- Shield state: { state = "present"|"missing"|"unknown"|"none", key, source, count, duration }.
--- "none" means you know neither shield.
+-- Shield state: { state = "present"|"missing"|"unknown"|"none"|"flag", key, source, count, duration, flag }.
+-- "none": you know neither shield. "flag": only a secret yes/no from the Cooldown Manager is
+-- available (state.flag), which the popup turns into its own visibility.
 function Detect.Shield()
 	local key = Detect.ShieldKey()
 	if not key then
 		return { state = "none" }
 	end
 
-	-- 1. Ask the game directly.
+	-- 1. Ask the game directly (works out of combat; in combat Forever answers nil).
 	for _, k in ipairs(SHIELDS) do
 		local aura = FindAura("player", k, "HELPFUL")
 		if aura then
@@ -195,6 +197,8 @@ function Detect.Shield()
 				memory.shieldIID = iid
 				memory.shieldRemoved = false
 			end
+			local expires = ns.Num(ReadField(aura, "expirationTime"))
+			memory.shieldExpires = (expires and expires > 0) and expires or nil
 			memory.shieldKey = k
 			return {
 				state = "present",
@@ -214,32 +218,32 @@ function Detect.Shield()
 	end
 	if trusted then
 		memory.shieldIID = nil
+		memory.shieldExpires = nil
 		return { state = "missing", key = key, source = "aura" }
 	end
 
-	-- 2. The handle we know: removed means gone; still there means present.
-	if memory.shieldIID then
-		if memory.shieldRemoved then
-			return { state = "missing", key = key, source = "instance" }
+	-- 2. Blizzard's Cooldown Manager, when you track your shield there (sees charges run out).
+	if ns.CDM then
+		local flag, cdmKey = ns.CDM.ShieldFlag()
+		if flag ~= nil then
+			if ns.IsSecret(flag) then
+				return { state = "flag", flag = flag, key = cdmKey or key, source = "cdm" }
+			end
+			return { state = flag and "present" or "missing", key = cdmKey or key, source = "cdm" }
 		end
-		if HandleAlive("player", memory.shieldIID) then
-			return {
-				state = "present",
-				key = memory.shieldKey or key,
-				source = "instance",
-				duration = DurationFor("player", memory.shieldIID),
-			}
-		end
-	elseif memory.shieldRemoved then
+	end
+
+	-- 3. The handle we know was removed (only when Forever lets us read aura events).
+	if memory.shieldRemoved then
 		return { state = "missing", key = key, source = "instance" }
 	end
 
-	-- 3. Your own cast, within the shield's normal duration.
-	if memory.shieldCastAt then
-		local entry = Spells.LIST[memory.shieldCastKey or key]
-		if ns.Now() - memory.shieldCastAt < (entry and entry.duration or 600) then
-			return { state = "present", key = memory.shieldCastKey or key, source = "cast" }
+	-- 4. The clock: the shield's real end time (read before the fight) or your last cast + 10 min.
+	if memory.shieldExpires then
+		if ns.Now() < memory.shieldExpires then
+			return { state = "present", key = memory.shieldKey or key, source = "timer" }
 		end
+		return { state = "missing", key = memory.shieldKey or key, source = "timer" }
 	end
 	return { state = "unknown", key = key }
 end
@@ -332,6 +336,7 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 		memory.shieldCastAt = now
 		memory.shieldCastKey = key
 		memory.shieldKey = key
+		memory.shieldExpires = now + (Spells.LIST[key].duration or 600)
 		memory.shieldRemoved = false
 		memory.shieldIID = nil
 	elseif key == "stormstrike" then

@@ -111,7 +111,8 @@ local shield = _G.PanicProtocolShield
 local storm = _G.PanicProtocolStorm
 
 state.known = { ["Water Shield"] = true, ["Stormstrike"] = true, ["Earth Shock"] = true }
-state.playerAuras["Water Shield"] = { name = "Water Shield", spellId = 33736, auraInstanceID = 55, applications = 3 }
+state.playerAuras["Water Shield"] = { name = "Water Shield", spellId = 33736, auraInstanceID = 55, applications = 3,
+	expirationTime = 400 }
 Check("out of combat, shield present", D.Shield().state == "present")
 ns.Refresh()
 Check("no popup while shielded", not shield.shown)
@@ -119,7 +120,7 @@ Check("no popup while shielded", not shield.shown)
 -- Combat with hidden auras: the known handle carries the answer.
 state.combat = true; state.auraSecret = true
 Fire("PLAYER_REGEN_DISABLED")
-Check("combat, hidden auras, handle alive -> present", D.Shield().state == "present" and D.Shield().source == "instance")
+Check("combat, hidden auras -> present by timer", D.Shield().state == "present" and D.Shield().source == "timer")
 state.playerAuras["Water Shield"] = nil
 Fire("UNIT_AURA", "player", { removedAuraInstanceIDs = { 55 } })
 Check("handle removed -> missing", D.Shield().state == "missing")
@@ -135,6 +136,29 @@ Check("recast -> present", D.Shield().state == "present")
 -- Secret removed IDs: no false alarm, the cast estimate holds.
 Fire("UNIT_AURA", "player", { removedAuraInstanceIDs = { SECRET } })
 Check("secret removal list does not alarm", D.Shield().state == "present")
+
+-- Timer runs out in combat.
+state.now = 800
+Check("past the real expiry -> missing by timer", D.Shield().state == "missing" and D.Shield().source == "timer")
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1b", 33736)
+Check("recast restarts the timer", D.Shield().state == "present")
+
+-- Cooldown Manager bridge.
+local item = Obj()
+item.shown = true
+item.cooldownID = 5
+C_CooldownViewer = { GetCooldownViewerCooldownInfo = function(id) if id == 5 then return { spellID = 33736 } end end }
+BuffIconCooldownViewer = Obj()
+BuffIconCooldownViewer.GetChildren = function() return item end
+state.combat = false
+ns.CDM.cache.at = -100
+ns.CDM.ShieldFlag()
+state.combat = true
+Check("cdm shown -> present", D.Shield().source == "cdm" and D.Shield().state == "present")
+item.shown = false
+Check("cdm hidden -> missing", D.Shield().state == "missing")
+item.shown = true
+BuffIconCooldownViewer = nil
 
 -- Stormstrike from casts.
 Check("no stormstrike yet", D.Storm().state ~= "on")
