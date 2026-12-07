@@ -246,6 +246,10 @@ local function CooldownManager(lines)
 			.. " shown=" .. (okS and D(shown) or "ERR") .. " visible=" .. (okV and D(visible) or "ERR")
 			.. " alpha=" .. (okA and D(alpha) or "ERR") .. active
 	end
+	local okV, valpha = pcall(function()
+		return ns.CDM.cache.viewer and ns.CDM.cache.viewer:GetAlpha()
+	end)
+	lines[#lines + 1] = "  viewer alpha=" .. (okV and D(valpha) or "ERR")
 	local flag, key = ns.CDM.ShieldFlag()
 	lines[#lines + 1] = "  shield bridge: flag=" .. D(flag) .. " key=" .. D(key)
 end

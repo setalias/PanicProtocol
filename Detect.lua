@@ -232,7 +232,11 @@ function Detect.Shield()
 			if ns.IsSecret(flag) then
 				return { state = "flag", flag = flag, key = cdmKey or key, source = "cdm" }
 			end
-			return { state = flag and "present" or "missing", key = cdmKey or key, source = "cdm" }
+			if flag then
+				memory.shieldKey = cdmKey or memory.shieldKey
+				return { state = "present", key = cdmKey or key, source = "cdm" }
+			end
+			return { state = "missing", key = key, source = "cdm" }
 		end
 	end
 
