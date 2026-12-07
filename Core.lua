@@ -47,6 +47,7 @@ ns.DEFAULTS = {
 		size = 36,
 		point = nil,
 	},
+	totemDurations = {}, -- totem name -> seconds, learned out of combat
 	probe = {
 		enabled = true, -- records what the game lets addons read, in and out of combat
 		reports = {}, -- newest last

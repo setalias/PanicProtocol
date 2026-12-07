@@ -246,7 +246,10 @@ C_Item = { GetWeaponEnchantInfo = function(slot)
 end }
 function GetInventoryItemID() return nil end
 local totemSecret = SECRET
-function GetTotemInfo(slot) if slot == 1 then return totemSecret end return true end
+function GetTotemInfo(slot)
+	if slot == 1 then return totemSecret, SECRET, SECRET, SECRET end
+	return true, "Earthbind Totem", 90, 45
+end
 state.combat = true
 ns.Refresh()
 local mh = _G.PanicProtocolReminder_main
@@ -289,9 +292,21 @@ Check("rogue HUD shows a totem tile", t1 and t1.shown)
 Check("earth tile is Earthbind", ns.Matchup.TotemElement("Earthbind Totem") == "earth")
 Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-10", 2484)
 Check("dropping Earthbind is remembered", ns.Matchup.dropped.earth == "Earthbind Totem")
-GetTotemInfo = function() return SECRET end
+GetTotemInfo = function() return SECRET, SECRET, SECRET, SECRET end
 ns.Refresh()
 Check("HUD survives secret totem slots", _G.PanicProtocolHUD.shown)
+Check("cast Earthbind in combat -> earth slot filled", ns.Matchup.SlotFilled("earth") == true)
+Check("water never cast -> empty", ns.Matchup.SlotFilled("water") == false)
+state.now = state.now + 2
+Fire("PLAYER_TOTEM_UPDATE", 2)
+Check("slot update without a cast -> totem down", ns.Matchup.SlotFilled("earth") == false)
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-11", 2484)
+Fire("PLAYER_TOTEM_UPDATE", 2)
+Check("slot update right after a cast -> still up", ns.Matchup.SlotFilled("earth") == true)
+state.now = state.now + 46
+Check("Earthbind runs out after 45 s", ns.Matchup.SlotFilled("earth") == false)
+GetTotemInfo = function() return true, "", 0, 0 end
+Check("Forever empty slot (have=true, no name) -> empty", ns.Matchup.SlotFilled("air") == false)
 Check("keybind short form", ns.Keybinds.Short("SHIFT-BUTTON4") == "SM4")
 state.combat = false
 function UnitIsPlayer() return false end
