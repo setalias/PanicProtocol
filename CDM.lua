@@ -104,6 +104,28 @@ function CDM.Items()
 	return out
 end
 
+-- Hooks a Blizzard shield icon once, so its show/hide and aura alerts update the popup the same
+-- moment Blizzard's icon changes, instead of waiting for our ticker. Post-hooks only (taint safe).
+local hooked = setmetatable({}, { __mode = "k" })
+local function OnChange()
+	if ns.Refresh then
+		ns.Refresh()
+	end
+end
+local function Hook(frame)
+	if hooked[frame] then
+		return
+	end
+	hooked[frame] = true
+	pcall(frame.HookScript, frame, "OnShow", OnChange)
+	pcall(frame.HookScript, frame, "OnHide", OnChange)
+	for _, method in ipairs({ "TriggerAuraAppliedAlert", "TriggerAuraRemovedAlert", "TriggerAvailableAlert" }) do
+		if type(frame[method]) == "function" then
+			pcall(hooksecurefunc, frame, method, OnChange)
+		end
+	end
+end
+
 -- Finds the item frames tracking your shields (out of combat, when IDs are readable):
 -- { water = frame, lightning = frame }, or nil when neither is tracked.
 local function FindShieldFrames()
@@ -115,6 +137,7 @@ local function FindShieldFrames()
 				found = found or {}
 				found[key] = item.frame
 				cache.viewer = _G[item.viewer]
+				Hook(item.frame)
 			end
 		end
 	end

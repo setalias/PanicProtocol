@@ -3,7 +3,7 @@ max_line_length = 120
 exclude_files = { "tools/**", ".luacheckrc", "Libs/**", "tests/**" }
 globals = { "PanicProtocolDB", "SLASH_PANICPROTOCOL1", "SLASH_PANICPROTOCOL2", "SlashCmdList" }
 read_globals = {
-	"LibStub", "C_AddOns", "issecretvalue", "issecrettable", "CreateFrame", "UIParent", "C_Timer", "C_Spell", "C_Secrets",
+	"LibStub", "C_AddOns", "hooksecurefunc", "issecretvalue", "issecrettable", "CreateFrame", "UIParent", "C_Timer", "C_Spell", "C_Secrets",
 	"C_UnitAuras", "C_Texture", "C_CombatLog", "C_ActionBar", "C_CooldownViewer", "GetTime", "date",
 	"InCombatLockdown", "UnitAffectingCombat", "UnitExists", "UnitGUID", "UnitIsDead", "UnitName", "UnitIsPlayer",
 	"UnitClass", "UnitCanAttack", "UnitHealth", "UnitHealthMax", "GetTotemInfo", "GetTotemTimeLeft",
