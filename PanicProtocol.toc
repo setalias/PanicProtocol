@@ -16,6 +16,7 @@ Icon.lua
 CDM.lua
 Detect.lua
 Probe.lua
+Reminders.lua
 Display.lua
 StormAura.lua
 Commands.lua

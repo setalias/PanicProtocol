@@ -233,6 +233,35 @@ ns.Refresh()
 Check("cast-based cue stays quiet when the game draws it", not storm.shown)
 CreateFrame = realCreate
 
+-- Weapon and totem reminders.
+C_Spell.GetSpellInfo = (function(orig) return function(name)
+	if name == "Windfury Weapon" then return { spellID = 8232, iconID = 136018, name = name } end
+	return orig(name)
+end end)(C_Spell.GetSpellInfo)
+Enum = { WeaponSlot = { MainHand = 0, OffHand = 1 } }
+local imbued = true
+C_Item = { GetWeaponEnchantInfo = function(slot)
+	if slot == 0 and imbued then return { { hasEnchant = true, timeLeft = 500000, enchantIconID = 136018 } } end
+	return {}
+end }
+function GetInventoryItemID() return nil end
+local totemSecret = SECRET
+function GetTotemInfo(slot) if slot == 1 then return totemSecret end return true end
+state.combat = true
+ns.Refresh()
+local mh = _G.PanicProtocolReminder_main
+Check("weapon imbued -> no popup", not mh.shown)
+imbued = false
+ns.Refresh()
+Check("weapon imbue gone in combat -> popup", mh.shown)
+Check("off hand without weapon -> no popup", not _G.PanicProtocolReminder_off.shown)
+local fire = _G.PanicProtocolReminder_fire
+Check("secret totem slot -> game-driven popup", fire.shown)
+Check("readable totem present -> no popup", not _G.PanicProtocolReminder_earth.shown)
+state.combat = false
+ns.Refresh()
+GetTotemInfo = nil
+
 -- Probe runs with secrets everywhere.
 local lines = ns.Probe.Snapshot("test")
 Check("probe snapshot has lines", #lines > 20)
