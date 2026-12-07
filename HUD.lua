@@ -20,7 +20,7 @@ ns.HUD = HUD
 local MEDIA = "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\"
 local FONT = "Fonts\\FRIZQT__.TTF"
 local BAR = "Interface\\TargetingFrame\\UI-StatusBar"
-local CLASS_CIRCLES = "Interface\\TargetingFrame\\UI-Classes-Circles"
+local CLASS_ICONS = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes" -- CLASS_ICON_TCOORDS fit this
 local FIGHT_ICON = "Interface\\Icons\\Ability_DualWield"
 local MAX_GLOWS = 3
 
@@ -98,6 +98,7 @@ end
 local function NewTile(row, index)
 	local size = ns.db.hud.size
 	local icon = ns.NewIcon("PanicProtocolHUD_" .. row .. index, size)
+	icon.name = "PanicProtocolHUD_" .. row .. index
 	local f = icon.frame
 	f:SetParent(hud)
 	f:SetFrameStrata("MEDIUM")
@@ -293,6 +294,7 @@ local function Build()
 	fadeOut:SetScript("OnFinished", function()
 		hud:Hide()
 		hud:SetAlpha(1)
+		HUD.ApplyClicks()
 	end)
 	parts.fadeOut = fadeOut
 
@@ -321,6 +323,9 @@ function HUD.Place()
 		hud:SetPoint(DEFAULT_POINT[1], UIParent, DEFAULT_POINT[2], DEFAULT_POINT[3], DEFAULT_POINT[4])
 	end
 	hud:SetScale(ns.db.scale or 1)
+	if HUD.ApplyClicks then
+		HUD.ApplyClicks()
+	end
 end
 
 -- Fills the rows for a profile. Spells you do not know are left out; order otherwise fixed.
@@ -385,15 +390,104 @@ local function Layout(profile)
 	end
 end
 
+-- -------------------------------------------------------------------- clicks
+-- Click an icon to cast it: one secure action button over each tile. The game only lets addons
+-- set up, move, show or hide those buttons out of combat, so they are placed (by absolute screen
+-- spot, never anchored to the HUD, so the HUD itself stays free to fade) out of combat and right
+-- as a fight starts, and the layout holds for the whole fight while clicks are on.
+
+local clicks = {} -- tile icon -> secure button
+local clicksPending = false
+
+-- True while addons may not touch secure frames.
+local function Locked()
+	return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
+end
+
+-- The secure button for a tile, made on first use.
+local function ClickButton(icon)
+	local b = clicks[icon]
+	if b then
+		return b
+	end
+	b = CreateFrame("Button", icon.name .. "Click", UIParent, "SecureActionButtonTemplate")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b:SetFrameStrata("MEDIUM")
+	b:SetFrameLevel(icon.frame:GetFrameLevel() + 20)
+	local hl = b:CreateTexture(nil, "HIGHLIGHT")
+	hl:SetAllPoints()
+	hl:SetColorTexture(1, 0.9, 0.7, 0.12)
+	b:Hide()
+	clicks[icon] = b
+	return b
+end
+
+-- What a tile casts: type, value for the secure button; nil when nothing.
+local function ClickAction(icon)
+	if icon.trinketSlot then
+		return "item", tostring(icon.trinketSlot)
+	end
+	if icon.spell then
+		return "spell", icon.spell
+	end
+	if icon.options then
+		local dropped = Matchup.dropped[icon.element]
+		for _, name in ipairs(icon.options) do
+			if name == dropped then
+				return "spell", name
+			end
+		end
+		return "spell", icon.options[1]
+	end
+	return nil
+end
+
+-- Sets up, places, shows or hides every click button to match the tiles. Out of combat only;
+-- in combat it waits for the fight to end.
+function HUD.ApplyClicks()
+	if Locked() then
+		clicksPending = true
+		return
+	end
+	clicksPending = false
+	local on = ns.db.hud.clickable and hud and hud:IsShown() and mode == "live"
+	local uiScale = UIParent:GetEffectiveScale()
+	for _, row in ipairs(ROWS) do
+		for _, icon in ipairs(tiles[row]) do
+			local kind, value = ClickAction(icon)
+			local f = icon.frame
+			if on and kind and f:IsShown() then
+				local b = ClickButton(icon)
+				local x, y = f:GetCenter()
+				local k = (f:GetEffectiveScale() or 1) / (uiScale or 1)
+				b:ClearAllPoints()
+				if x and y then
+					b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
+				end
+				b:SetSize((f:GetWidth() or 0) * k, (f:GetHeight() or 0) * k)
+				b:SetAttribute("type", kind)
+				b:SetAttribute(kind, value)
+				b:Show()
+			elseif clicks[icon] then
+				clicks[icon]:Hide()
+			end
+		end
+	end
+end
+
 -- -------------------------------------------------------------------- refresh
 
 -- Header text and art for the matchup.
 local function RefreshHeader(key, profile, target)
 	local icon = parts.classIcon
 	if key ~= "FIGHT" and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[key] then
-		local c = _G.CLASS_ICON_TCOORDS[key]
-		icon:SetTexture(CLASS_CIRCLES)
-		icon:SetTexCoord(c[1], c[2], c[3], c[4])
+		if not pcall(icon.SetAtlas, icon, "classicon-" .. key:lower()) or not icon:GetAtlas() then
+			local c = _G.CLASS_ICON_TCOORDS[key]
+			icon:SetTexture(CLASS_ICONS)
+			icon:SetTexCoord(c[1] + 0.012, c[2] - 0.012, c[3] + 0.012, c[4] - 0.012)
+		else
+			icon:SetTexCoord(0, 1, 0, 1)
+		end
 		local name = (target.class == key and target.className) or (key:sub(1, 1) .. key:sub(2):lower())
 		parts.title:SetText(name)
 		parts.title:SetTextColor(ClassColor(key))
@@ -588,13 +682,24 @@ function HUD.Refresh(combat)
 	local profile, key, target = Matchup.Current()
 	if not Wanted(combat, target) then
 		FadeOut()
+		if not Locked() then
+			HUD.ApplyClicks()
+		end
 		return
 	end
-	if key ~= current.key then
+	local frozen = ns.db.hud.clickable and Locked() and current.key ~= nil
+	if frozen then
+		profile, key = current.profile, current.key -- clickable buttons are locked for the fight
+	elseif key ~= current.key then
 		current.key, current.profile = key, profile
 		Layout(profile)
+		clicksPending = true
 	end
+	local wasShown = hud:IsShown()
 	FadeIn()
+	if clicksPending or not wasShown then
+		HUD.ApplyClicks()
+	end
 	RefreshHeader(key, profile, target)
 	RefreshBars(key)
 	local glows = RefreshSurvival(0)
@@ -609,8 +714,9 @@ end
 
 -- Re-lays out the current matchup (spells learned, keybinds changed, size changed).
 function HUD.Relayout()
-	if hud and current.profile then
+	if hud and current.profile and not (ns.db.hud.clickable and Locked()) then
 		Layout(current.profile)
+		HUD.ApplyClicks()
 	end
 end
 HUD.KeybindsChanged = HUD.Relayout
@@ -632,6 +738,7 @@ function HUD.Preview(seconds, classFile)
 	local glows = RefreshSurvival(0)
 	glows = RefreshTotems(glows)
 	RefreshOffense(glows)
+	HUD.ApplyClicks() -- no clicks on a preview
 end
 
 -- Unlocks the panel for dragging (true) or locks it (false).
@@ -655,6 +762,7 @@ function HUD.SetUnlocked(unlocked)
 		hud:SetScript("OnDragStop", nil)
 		hud:Hide()
 	end
+	HUD.ApplyClicks()
 end
 
 -- Back to the default spot.
@@ -662,6 +770,20 @@ function HUD.ResetSpot()
 	ns.db.hud.point = nil
 	HUD.Place()
 end
+
+-- A fight is starting: the last moment to set up the click buttons for it.
+ns.On("PLAYER_REGEN_DISABLED", function()
+	if ns.db and hud then
+		HUD.Refresh(true)
+		HUD.ApplyClicks()
+	end
+end)
+ns.On("PLAYER_REGEN_ENABLED", function()
+	if ns.db and hud then
+		HUD.Refresh(false)
+		HUD.ApplyClicks()
+	end
+end)
 
 ns.On("SPELL_UPDATE_COOLDOWN", HUD.RefreshCooldowns)
 ns.On("BAG_UPDATE_COOLDOWN", HUD.RefreshCooldowns)

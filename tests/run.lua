@@ -287,6 +287,10 @@ local _, key3 = ns.Matchup.Current()
 Check("pinned profile wins", key3 == "MAGE")
 ns.db.hud.versus = nil
 ns.Refresh()
+Check("clickable on: layout holds for the fight", _G.PanicProtocolHUD_totems1 == nil
+	or not _G.PanicProtocolHUD_totems1.shown)
+ns.db.hud.clickable = false
+ns.Refresh()
 local t1 = _G.PanicProtocolHUD_totems1
 Check("rogue HUD shows a totem tile", t1 and t1.shown)
 Check("earth tile is Earthbind", ns.Matchup.TotemElement("Earthbind Totem") == "earth")
@@ -307,6 +311,12 @@ state.now = state.now + 46
 Check("Earthbind runs out after 45 s", ns.Matchup.SlotFilled("earth") == false)
 GetTotemInfo = function() return true, "", 0, 0 end
 Check("Forever empty slot (have=true, no name) -> empty", ns.Matchup.SlotFilled("air") == false)
+ns.db.hud.clickable = true
+state.combat = false
+ns.Refresh()
+Check("out of combat: click button over a tile", _G.PanicProtocolHUD_totems1Click
+	and _G.PanicProtocolHUD_totems1Click.shown)
+state.combat = true
 Check("keybind short form", ns.Keybinds.Short("SHIFT-BUTTON4") == "SM4")
 state.combat = false
 function UnitIsPlayer() return false end
@@ -325,6 +335,8 @@ SlashCmdList.PANICPROTOCOL("test")
 SlashCmdList.PANICPROTOCOL("unlock")
 SlashCmdList.PANICPROTOCOL("lock")
 SlashCmdList.PANICPROTOCOL("probe")
+SlashCmdList.PANICPROTOCOL("options")
+Check("settings window opens", _G.PanicProtocolSettings ~= nil)
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)

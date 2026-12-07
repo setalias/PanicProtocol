@@ -1,0 +1,301 @@
+-- Options: Panic Protocol's own settings window (built with the shared kit, Libs/ForeverKit, like
+-- Bags Nasty and PackYerBags), plus the minimap button, the AddOn Compartment entry and a small
+-- page under Options > AddOns. All of them open the same window. /panic options too.
+
+local _, ns = ...
+local Kit = LibStub("ForeverKit-1")
+
+local Options = {}
+ns.Options = Options
+
+local C = Kit.COLORS
+local ICON = "Interface\\Icons\\Spell_Nature_LightningShield"
+
+-- Re-checks the cues after a setting changed.
+local function Apply()
+	if ns.Display then
+		ns.Display.Refresh()
+	end
+end
+
+-- Saved table for a page.
+local function DB(key)
+	return function()
+		return key and ns.db[key] or ns.db
+	end
+end
+
+-- ----------------------------------------------------------------- pages
+
+local function BuildGeneral(page)
+	page:Buttons({
+		{ "Test the cues", 120, function()
+			ns.Display.Test(8)
+		end },
+		{ "Move cues", 100, function()
+			ns.Display.SetUnlocked(ns.db.locked ~= false)
+			Options.Refresh()
+		end },
+		{ "Reset spots", 100, function()
+			ns.Display.ResetSpots()
+		end },
+		{ "Log", 60, function()
+			ns.Commands.Log()
+		end },
+	})
+	page:Section("Panic Protocol")
+	page:Toggle("enabled", "Turned on", "Everything Panic Protocol shows. Off hides it all.", Apply)
+	page:Slider("Size", "Scales the HUD and every cue together.", 0.5, 2.5, 0.05, function()
+		return ns.db.scale or 1
+	end, function(v)
+		ns.Display.SetScale(math.floor(v * 100 + 0.5) / 100)
+	end, function(v)
+		return ("%.2f"):format(v)
+	end)
+	page:Section("Minimap")
+	page:Check("Minimap button", "Left click opens this window.", function()
+		return not ns.db.minimapHide
+	end, function(v)
+		ns.db.minimapHide = not v
+		if Options.minimap then
+			Options.minimap:Update()
+		end
+	end)
+end
+
+local function BuildHUD(page)
+	page:Section("Matchup HUD")
+	page:Toggle("enabled", "Show the HUD", "The panel below your character that changes with who you fight.", Apply)
+	page:Toggle("clickable", "Clickable buttons",
+		"Click a HUD icon to cast it. The layout holds for the whole fight while this is on (the game"
+		.. " locks clickable buttons in combat), and follows your new target after the fight.",
+		function()
+			ns.HUD.ApplyClicks()
+		end)
+	page:Toggle("keybinds", "Keybinds on icons", "Shows the key from your action bars in each icon's corner.",
+		function()
+			ns.Keybinds.Scan()
+			ns.HUD.Relayout()
+		end)
+	page:Toggle("showOnTarget", "Show when targeting an enemy player",
+		"Out of combat too, so you can drop the right totems before the fight.", Apply)
+	page:Dropdown("Matchup", "Auto follows your target's class. Pick one to test or pin it.", function()
+		local list = { { "auto", "Auto (target's class)" } }
+		for _, class in ipairs(ns.Matchup.CLASSES) do
+			list[#list + 1] = { class, class:sub(1, 1) .. class:sub(2):lower() }
+		end
+		return list
+	end, function()
+		return ns.db.hud.versus or "auto"
+	end, function(v)
+		ns.db.hud.versus = v ~= "auto" and v or nil
+		ns.HUD.Relayout()
+		if v ~= "auto" then
+			ns.HUD.Preview(5, v)
+		end
+		Apply()
+	end)
+	page:Slider("Icon size", "Takes effect after /reload.", 24, 56, 1, function()
+		return ns.db.hud.size
+	end, function(v)
+		ns.db.hud.size = math.floor(v + 0.5)
+	end, function(v)
+		return ("%d"):format(v)
+	end)
+end
+
+local function BuildCues(page)
+	page:Section("Shield")
+	page:Toggle("enabled", "Shield popup", "Your Water or Lightning Shield glows when it drops in combat.", Apply)
+	page:Toggle("outOfCombat", "Also out of combat", nil, Apply)
+	page:Dropdown("Which shield", "Auto uses the last one you cast.", function()
+		return { { "auto", "Auto" }, { "lightning", "Lightning Shield" }, { "water", "Water Shield" } }
+	end, function()
+		return ns.db.shield.which
+	end, function(v)
+		ns.db.shield.which = v
+		Apply()
+	end)
+	page:Toggle("hideCDM", "Hide Blizzard's buff icons",
+		"The shield is read through Blizzard's Cooldown Manager (Tracked Buffs). This hides its own icons.",
+		function()
+			ns.CDM.ApplyHide()
+		end)
+end
+
+local function BuildStorm(page)
+	page:Section("Stormstrike")
+	page:Toggle("enabled", "Stormstrike cue", "Shows while Stormstrike is on your target, so you shock next.",
+		function()
+			ns.StormAura.Build()
+			Apply()
+		end)
+	page:Toggle("estimate", "Guess from your casts", "Used only when the game can't draw the cue itself.", Apply)
+	page:Edit("Words under it", nil, function()
+		return ns.db.storm.label or ""
+	end, function(text)
+		ns.db.storm.label = text
+		ns.StormAura.Build()
+	end)
+end
+
+local function BuildReminders(page)
+	page:Section("Weapon")
+	page:Toggle("enabled", "Weapon buff popup", "When your Windfury, Flametongue, Frostbrand or Rockbiter is gone.",
+		Apply)
+end
+
+local function BuildTotems(page)
+	page:Section("Totem popups")
+	page:Toggle("enabled", "Empty totem slot popups",
+		"One per element in combat. They step aside while the HUD shows its own totem row.", Apply)
+	page:ToggleRow("Elements", nil, { { "earth", "Earth" }, { "water", "Water" }, { "air", "Air" },
+		{ "fire", "Fire" } })
+end
+
+local function BuildCommands(page)
+	page:Table({
+		{ "/panic options", "This window" },
+		{ "/panic test", "Shows the HUD and every cue for a few seconds" },
+		{ "/panic unlock", "Drag everything, /panic lock when done" },
+		{ "/panic vs rogue", "Pin a matchup, /panic vs auto to follow your target" },
+		false,
+		{ "/panic hud", "HUD on or off" },
+		{ "/panic keys", "Keybinds on icons on or off" },
+		{ "/panic scale 1.2", "Size of everything" },
+		{ "/panic reset", "Default spots" },
+		false,
+		{ "/panic probe", "What the game lets addons read (for bug reports)" },
+		{ "/panic log", "The addon log" },
+	})
+end
+
+local PAGES = {
+	{ key = "general", label = "General", subtitle = "On, size, spots.", build = BuildGeneral },
+	{ key = "hud", label = "Matchup HUD", subtitle = "The panel that changes with who you fight.", build = BuildHUD,
+		db = DB("hud") },
+	{ key = "shield", label = "Shield", subtitle = "Water or Lightning Shield missing in combat.", build = BuildCues,
+		db = DB("shield") },
+	{ key = "storm", label = "Stormstrike", subtitle = "The cue that says shock now.", build = BuildStorm,
+		db = DB("storm") },
+	{ key = "weapon", label = "Weapon buff", subtitle = "Imbue gone in combat.", build = BuildReminders,
+		db = DB("weapon") },
+	{ key = "totems", label = "Totem popups", subtitle = "Empty totem slots in combat.", build = BuildTotems,
+		db = DB("totems") },
+	{ key = "commands", label = "Commands", subtitle = "Type these in chat.", build = BuildCommands },
+}
+
+-- ----------------------------------------------------------------- the window
+
+local win
+
+local function Window()
+	if win then
+		return win
+	end
+	win = Kit.NewSettings({
+		name = "PanicProtocolSettings",
+		db = DB(),
+		header = { text = ns.TITLE },
+		pages = PAGES,
+		footer = { { "Test", 80, function()
+			ns.Display.Test(8)
+		end } },
+		onError = ns.Log,
+	})
+	Options.pages = win.pages -- for tests
+	return win
+end
+
+-- Opens the window on page key (or the last page shown).
+function Options.Open(key)
+	Window():Open(key or ns.db.settingsPage or "general")
+end
+
+-- Opens or closes the window.
+function Options.Toggle()
+	if win and win:IsShown() then
+		win:Close()
+	else
+		Options.Open()
+	end
+end
+
+-- Reloads the open page (after a slash command changed a setting).
+function Options.Refresh()
+	if win and win:IsShown() then
+		win:Refresh()
+	end
+end
+
+-- ----------------------------------------------------------------- entry points
+
+-- A small page under Options > AddOns with a button that opens the window.
+local function AddOnsPage()
+	local S = _G.Settings
+	if not (type(S) == "table" and type(S.RegisterCanvasLayoutCategory) == "function") then
+		return
+	end
+	local panel = CreateFrame("Frame")
+	panel:Hide() -- created hidden, or the first open shows nothing
+	panel.name = ns.TITLE
+	local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalHuge")
+	title:SetPoint("TOPLEFT", 16, -16)
+	title:SetText(ns.TITLE)
+	local info = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+	info:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
+	info:SetText("Settings have their own window. Also on the minimap button and /panic options.")
+	local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+	open:SetSize(160, 26)
+	open:SetPoint("TOPLEFT", info, "BOTTOMLEFT", 0, -14)
+	open:SetText("Open settings")
+	open:SetScript("OnClick", function()
+		Options.Open()
+	end)
+	local category = S.RegisterCanvasLayoutCategory(panel, panel.name)
+	S.RegisterAddOnCategory(category)
+end
+
+-- AddOn Compartment (the addons button by the minimap), when the client has it.
+local function Compartment()
+	local compartment = _G.AddonCompartmentFrame
+	if type(compartment) == "table" and type(compartment.RegisterAddon) == "function" then
+		compartment:RegisterAddon({
+			text = ns.TITLE,
+			icon = ICON,
+			notCheckable = true,
+			func = function()
+				Options.Toggle()
+			end,
+		})
+	end
+end
+
+ns.On("PLAYER_LOGIN", function()
+	if not ns.db then
+		return
+	end
+	for name, fn in pairs({ options = AddOnsPage, compartment = Compartment }) do
+		local ok, err = pcall(fn)
+		if not ok then
+			ns.Log(name .. ": " .. tostring(err))
+		end
+	end
+	local ok, err = pcall(function()
+		Options.minimap = Kit.NewMinimapButton({
+			name = "PanicProtocol",
+			icon = ICON,
+			db = DB(),
+			onClick = function()
+				Options.Toggle()
+			end,
+			tooltip = function(tip)
+				tip:AddLine(ns.TITLE)
+				tip:AddLine("Click: settings", C.dim[1], C.dim[2], C.dim[3])
+			end,
+		})
+	end)
+	if not ok then
+		ns.Log("minimap: " .. tostring(err))
+	end
+end)

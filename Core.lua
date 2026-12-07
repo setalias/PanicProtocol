@@ -11,6 +11,7 @@ ns.TITLE = "Panic Protocol"
 ns.DEFAULTS = {
 	enabled = true,
 	scale = 1,
+	minimapHide = false,
 	locked = true,
 	shield = {
 		enabled = true,
@@ -43,6 +44,7 @@ ns.DEFAULTS = {
 		enabled = true, -- the matchup panel below your character
 		showOnTarget = true, -- also out of combat while you target an enemy player
 		keybinds = true, -- your key on every icon
+		clickable = true, -- click an icon to cast it (layout holds for the whole fight)
 		versus = nil, -- a class file pinned with /panic vs; nil = by target
 		size = 36,
 		point = nil,

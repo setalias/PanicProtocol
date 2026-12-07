@@ -20,7 +20,7 @@ jobs:
         run: |
           luacheck .
           lua5.1 tests/run.lua
-          node tools/forever-api/api-lint.js
+          node tools/forever-api/api-lint.js . Libs/ForeverKit
       - name: Package and upload
         uses: BigWigsMods/packager@v2
         env:
