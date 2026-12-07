@@ -230,8 +230,8 @@ local function RefreshTotem(t, combat)
 		end
 		return
 	end
-	local ok, have = pcall(GetTotemInfo, t.slot)
-	if not ok or type(have) == "nil" then
+	local have = ns.Matchup.SlotFilled(t.key) -- haveTotem from the game is true even for empty slots
+	if have == nil then
 		icon:EndFlagMode()
 		return
 	end

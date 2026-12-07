@@ -5,7 +5,7 @@
 --   totems    the totems this matchup wants; bright and glowing while missing, dim once down
 --   offense   your attack spells in a fixed order, cooldown sweeps, keybinds; Earth Shock
 --             glows while Stormstrike is on the target
---   survive   heals and your on-use trinket
+--   survive   heals and your on-use trinket; the trinket glows while you are crowd controlled
 --
 -- It shows in combat, or out of combat while you target an enemy player, and fades away
 -- otherwise. At most three things glow at once. Rows never reorder inside a matchup.
@@ -504,6 +504,26 @@ local function RefreshOffense(glows)
 	return glows
 end
 
+-- True while the game says you are crowd controlled (the count is readable in combat on Forever).
+local function CrowdControlled()
+	local LoC = _G.C_LossOfControl
+	local n = LoC and Get(LoC.GetActiveLossOfControlDataCount)
+	return type(n) == "number" and not ns.IsSecret(n) and n > 0
+end
+
+-- Survival cues: your trinket glows while you are stunned, feared or otherwise controlled.
+local function RefreshSurvival(glows)
+	local cc = CrowdControlled()
+	for _, icon in ipairs(tiles.survival) do
+		if icon.trinketSlot and icon.frame:IsShown() then
+			local on = cc and not icon.icon:IsDesaturated() and glows < MAX_GLOWS
+			icon:Glow(on)
+			glows = glows + (on and 1 or 0)
+		end
+	end
+	return glows
+end
+
 -- Cooldowns on every tile (on cooldown events and layout, not every tick).
 function HUD.RefreshCooldowns()
 	if not hud or not hud:IsShown() then
@@ -575,7 +595,8 @@ function HUD.Refresh(combat)
 	FadeIn()
 	RefreshHeader(key, profile, target)
 	RefreshBars(key)
-	local glows = RefreshTotems(0)
+	local glows = RefreshSurvival(0)
+	glows = RefreshTotems(glows)
 	RefreshOffense(glows)
 end
 
@@ -606,7 +627,8 @@ function HUD.Preview(seconds, classFile)
 	hud:Show()
 	RefreshHeader(key, profile, { exists = false })
 	RefreshBars(key)
-	local glows = RefreshTotems(0)
+	local glows = RefreshSurvival(0)
+	glows = RefreshTotems(glows)
 	RefreshOffense(glows)
 end
 

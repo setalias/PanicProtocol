@@ -1,6 +1,8 @@
 -- Keybind overlay: finds which key casts a spell, so every HUD icon shows its button.
 -- Read out of combat (on login, bar or binding changes) and kept for the fight.
--- Covers Blizzard's bars, Bartender4 and Dominos. Macros count when they cast the spell.
+-- First choice is the hotkey text your action bar addon already shows on the button that holds
+-- the spell (works with EllesmereUI, Blizzard, Bartender, Dominos...). Binding commands are the
+-- fallback. Macros and items count too.
 
 local _, ns = ...
 
@@ -92,6 +94,36 @@ local function SlotKey(slot)
 	return nil
 end
 
+-- Hotkey text shown on every action button, by the action slot it holds (shown buttons win).
+local function ButtonHotkeys()
+	local bySlot = {}
+	if type(EnumerateFrames) ~= "function" then
+		return bySlot
+	end
+	local range = _G.RANGE_INDICATOR
+	local f = EnumerateFrames()
+	while f do
+		local hk = rawget(f, "HotKey")
+		if hk and type(hk) == "table" and hk.GetText then
+			local slot = rawget(f, "action")
+			if type(slot) ~= "number" and f.GetAttribute then
+				local ok, a = pcall(f.GetAttribute, f, "action")
+				slot = ok and tonumber(a) or nil
+			end
+			local okT, text = pcall(hk.GetText, hk)
+			if type(slot) == "number" and okT and type(text) == "string" and text ~= "" and text ~= range
+				and not ns.IsSecret(text) then
+				local okS, shown = pcall(f.IsVisible, f)
+				if not bySlot[slot] or (okS and shown) then
+					bySlot[slot] = text
+				end
+			end
+		end
+		f = EnumerateFrames(f)
+	end
+	return bySlot
+end
+
 -- Rebuilds the spell -> key table (out of combat only; in combat the old table stays).
 function Keybinds.Scan()
 	if ns.InCombat() then
@@ -100,10 +132,11 @@ function Keybinds.Scan()
 	end
 	dirty = false
 	local found = {}
+	local shown = ButtonHotkeys()
 	for slot = 1, 180 do
 		local name = SlotSpell(slot)
 		if name and not found[name] then
-			local key = SlotKey(slot)
+			local key = shown[slot] or SlotKey(slot)
 			if key then
 				found[name] = key
 			end

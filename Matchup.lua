@@ -166,39 +166,91 @@ function Matchup.TotemElement(nameOrID)
 end
 
 -- -------------------------------------------------------------------- your totems
--- Which totem you dropped last per element, from your own casts (readable in combat). Whether it is
--- still standing is the game's secret yes/no from GetTotemInfo, handed straight to the HUD.
+-- On Forever GetTotemInfo says haveTotem=true even for an EMPTY slot (name "" and duration 0), and
+-- in combat every value is secret. So a slot counts as filled from your own casts (readable in
+-- combat): the totem you dropped, when, and how long that totem lasts. PLAYER_TOTEM_UPDATE for a
+-- slot that does not come with a fresh cast means the totem died (killed, Grounding used, you died).
+-- Out of combat the slot is read directly and each totem's real duration is learned.
 
-local dropped = {} -- element -> totem name
+local DEFAULT_DURATION = {
+	["Earthbind Totem"] = 45, ["Stoneclaw Totem"] = 15, ["Grounding Totem"] = 45, ["Fire Nova Totem"] = 5,
+	["Magma Totem"] = 20, ["Searing Totem"] = 55, ["Healing Stream Totem"] = 60, ["Mana Spring Totem"] = 60,
+	["Mana Tide Totem"] = 12, ["Sentry Totem"] = 300,
+}
+local CAST_GRACE = 0.6 -- a slot update this soon after your cast belongs to that cast
+
+local dropped = {} -- element -> totem name you dropped last
+local placed = {} -- element -> { at = GetTime, duration, gone = bool }
 Matchup.dropped = dropped
+Matchup.placed = placed
 
--- Fills dropped from the game while totem data is readable (out of combat).
-function Matchup.LearnTotems()
-	if type(GetTotemInfo) ~= "function" then
-		return
+-- Plain (not secret) value or nil.
+local function Readable(v)
+	if v == nil or ns.IsSecret(v) then
+		return nil
 	end
+	return v
+end
+
+-- Totem name without a rank suffix.
+local function BaseName(name)
+	return (name:gsub("%s+[IVX]+$", ""))
+end
+
+-- How long a totem lasts: learned on this client, else a known default, else 2 minutes.
+local function Duration(name)
+	local learned = ns.db and ns.db.totemDurations and ns.db.totemDurations[name]
+	return learned or DEFAULT_DURATION[name] or 120
+end
+
+-- Reads one slot directly. Returns filled (true/false), name, start, duration; nil when hidden.
+local function ReadSlot(slot)
+	if type(GetTotemInfo) ~= "function" then
+		return nil
+	end
+	local ok, _, name, start, duration = pcall(GetTotemInfo, slot)
+	if not ok then
+		return nil
+	end
+	name, start, duration = Readable(name), Readable(start), Readable(duration)
+	if type(name) ~= "string" or type(duration) ~= "number" then
+		return nil
+	end
+	if name == "" or duration <= 0 then
+		return false
+	end
+	return true, BaseName(name), start, duration
+end
+
+-- Refreshes every slot from the game while totem data is readable (out of combat).
+function Matchup.LearnTotems()
 	for element, slot in pairs(Matchup.ELEMENT_SLOT) do
-		local ok, have, name = pcall(GetTotemInfo, slot)
-		if ok and not ns.IsSecret(have) and not ns.IsSecret(name) then
-			if have and type(name) == "string" and name ~= "" then
-				dropped[element] = name:gsub("%s+[IVX]+$", "")
-			elseif have == false then
-				dropped[element] = nil
+		local filled, name, start, duration = ReadSlot(slot)
+		if filled then
+			dropped[element] = name
+			placed[element] = { at = start or ns.Now(), duration = duration, gone = false }
+			if ns.db then
+				ns.db.totemDurations = ns.db.totemDurations or {}
+				ns.db.totemDurations[name] = math.floor(duration + 0.5)
 			end
+		elseif filled == false then
+			placed[element] = nil
 		end
 	end
 end
 
--- Is the totem slot for element filled? true/false, a secret yes/no, or nil when unknown.
+-- Is the totem slot for element filled? true or false, from the game when readable, else from
+-- your casts. nil only when nothing is known.
 function Matchup.SlotFilled(element)
-	if type(GetTotemInfo) ~= "function" then
-		return nil
+	local filled = ReadSlot(Matchup.ELEMENT_SLOT[element])
+	if filled ~= nil then
+		return filled
 	end
-	local ok, have = pcall(GetTotemInfo, Matchup.ELEMENT_SLOT[element])
-	if not ok then
-		return nil
+	local p = placed[element]
+	if not p then
+		return false
 	end
-	return have
+	return not p.gone and ns.Now() < p.at + p.duration
 end
 
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
@@ -208,13 +260,30 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	local element, name = Matchup.TotemElement(spellID)
 	if element then
 		dropped[element] = name
+		placed[element] = { at = ns.Now(), duration = Duration(name), gone = false }
 	end
 end)
 
-ns.On("PLAYER_TOTEM_UPDATE", function()
+local SLOT_ELEMENT = {}
+for element, slot in pairs(Matchup.ELEMENT_SLOT) do
+	SLOT_ELEMENT[slot] = element
+end
+
+ns.On("PLAYER_TOTEM_UPDATE", function(_, slot)
 	if not ns.InCombat() then
 		Matchup.LearnTotems()
+		return
+	end
+	local element = Readable(slot) and SLOT_ELEMENT[slot]
+	local p = element and placed[element]
+	if p and ns.Now() > p.at + CAST_GRACE then
+		p.gone = true -- the slot changed without a new cast: the totem is down
 	end
 end)
 ns.On("PLAYER_ENTERING_WORLD", Matchup.LearnTotems)
 ns.On("PLAYER_REGEN_ENABLED", Matchup.LearnTotems)
+ns.On("PLAYER_DEAD", function()
+	for _, p in pairs(placed) do
+		p.gone = true
+	end
+end)

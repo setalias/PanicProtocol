@@ -277,7 +277,27 @@ local function HudFacts(lines)
 	Call(lines, "UnitChannelInfo(target)", _G.UnitChannelInfo, "target")
 	local LoC = _G.C_LossOfControl
 	Call(lines, "LossOfControl count", LoC and LoC.GetActiveLossOfControlDataCount)
-	Call(lines, "LossOfControl data 1", LoC and LoC.GetActiveLossOfControlData, 1)
+	local okL, data = pcall(LoC and LoC.GetActiveLossOfControlData, 1)
+	if okL and type(data) == "table" then
+		local bits = {}
+		for k, v in pairs(data) do
+			bits[#bits + 1] = tostring(k) .. "=" .. D(v)
+		end
+		table.sort(bits)
+		lines[#lines + 1] = "  LossOfControl data 1 = {" .. table.concat(bits, " ") .. "}"
+	else
+		Add(lines, "LossOfControl data 1", Res(okL, data))
+	end
+	Call(lines, "LossOfControl duration 1", LoC and LoC.GetActiveLossOfControlDuration, 1)
+	Call(lines, "UnitChannelDuration(target)", _G.UnitChannelDuration, "target")
+	Call(lines, "UnitCastingDuration(target)", _G.UnitCastingDuration, "target")
+	for _, element in ipairs({ "earth", "water", "air", "fire" }) do
+		local p = ns.Matchup.placed[element]
+		if p then
+			lines[#lines + 1] = "  placed " .. element .. ": " .. D(ns.Matchup.dropped[element]) .. " age="
+				.. math.floor(ns.Now() - p.at) .. " dur=" .. D(p.duration) .. " gone=" .. D(p.gone)
+		end
+	end
 	Call(lines, "trinket 13 cooldown", GetInventoryItemCooldown, "player", 13)
 	Call(lines, "trinket 14 cooldown", GetInventoryItemCooldown, "player", 14)
 	for _, name in ipairs({ "Earth Shock", "Stormstrike", "Purge", "Grounding Totem" }) do
