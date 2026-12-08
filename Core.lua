@@ -30,7 +30,7 @@ ns.DEFAULTS = {
 		estimate = true, -- fall back to your own casts when the aura container is not available
 		label = "Shock now",
 		scale = 1,
-		size = 48,
+		size = 38, -- sandy's pick: 80% of the old 48
 		point = nil,
 	},
 	weapon = {
@@ -154,6 +154,12 @@ ns.On("ADDON_LOADED", function(_, name)
 			ns.db.shield.size = 42
 		end
 	end
+	if not ns.db.sizesV4 then
+		ns.db.sizesV4 = true
+		if ns.db.storm.size == 48 then
+			ns.db.storm.size = 38
+		end
+	end
 	-- A pinned matchup (/panic vs) lasts only until logout or /reload, so it can't be forgotten.
 	ns.db.hud.versus = nil
 	ns.versus = nil
@@ -163,7 +169,7 @@ ns.On("ADDON_LOADED", function(_, name)
 			ns.db.shield.size = 42
 		end
 		if ns.db.storm.size == 60 then
-			ns.db.storm.size = 48
+			ns.db.storm.size = 38
 		end
 	end
 	for _, fn in ipairs(readyHandlers) do
