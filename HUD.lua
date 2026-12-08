@@ -726,7 +726,7 @@ function HUD.Preview(seconds, classFile)
 	Build()
 	mode = "test"
 	testUntil = ns.Now() + (seconds or 8)
-	local key = classFile or ns.db.hud.versus or "ROGUE"
+	local key = classFile or ns.versus or "ROGUE"
 	local profile = Matchup.PROFILES[key] or Matchup.PROFILES.ROGUE
 	current.key, current.profile = key, profile
 	Layout(profile)

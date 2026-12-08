@@ -146,7 +146,7 @@ end
 -- key is a class file, or "FIGHT" for monsters and unknown classes.
 function Matchup.Current()
 	local t = Matchup.ReadTarget()
-	local pinned = ns.db and ns.db.hud and ns.db.hud.versus
+	local pinned = ns.versus -- pinned for this session only
 	if pinned and Matchup.PROFILES[pinned] then
 		return Matchup.PROFILES[pinned], pinned, t
 	end

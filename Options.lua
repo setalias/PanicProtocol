@@ -79,16 +79,16 @@ local function BuildHUD(page)
 		end)
 	page:Toggle("showOnTarget", "Show when targeting an enemy player",
 		"Out of combat too, so you can drop the right totems before the fight.", Apply)
-	page:Dropdown("Matchup", "Auto follows your target's class. Pick one to test or pin it.", function()
+	page:Dropdown("Matchup", "Auto follows your target's class. A pick lasts until your next /reload.", function()
 		local list = { { "auto", "Auto (target's class)" } }
 		for _, class in ipairs(ns.Matchup.CLASSES) do
 			list[#list + 1] = { class, class:sub(1, 1) .. class:sub(2):lower() }
 		end
 		return list
 	end, function()
-		return ns.db.hud.versus or "auto"
+		return ns.versus or "auto"
 	end, function(v)
-		ns.db.hud.versus = v ~= "auto" and v or nil
+		ns.versus = v ~= "auto" and v or nil
 		ns.HUD.Relayout()
 		if v ~= "auto" then
 			ns.HUD.Preview(5, v)
