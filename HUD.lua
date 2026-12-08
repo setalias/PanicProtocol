@@ -291,26 +291,33 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	end
 end)
 
--- The one thing to press now, by the matchup's order: the first spell that is ready (a shock
--- whose effect is still on this enemy is skipped; Purge is left to you, their buffs are hidden),
--- else the most important totem that is not standing. Returns { kind, name } or false.
+-- The one thing to press now, by the matchup's order: the first step that is ready (a spell off
+-- cooldown, where a shock whose effect is still on this enemy is skipped; or your 1st/2nd totem
+-- when it is not standing), else the most important totem that is not standing. Purge is left
+-- to you: their buffs are hidden. Returns { kind, name } or false.
 local function Priority(profile, advice, target)
-	if target.exists and target.hostile then
-		for _, name in ipairs(profile.priority or profile.offense) do
-			if type(name) == "string" and name ~= "Purge" and name ~= "trinket"
-				and Get(C_Spell.GetSpellTexture, ns.Loc(name)) ~= nil and not Busy(name) then
-				local mine = DOT[name] and type(target.guid) == "string" and applied[target.guid]
-				local till = mine and mine[name]
-				if not till or till - ns.Now() < 1.5 then
-					return { kind = "spell", name = name }
-				end
+	local function Missing(name)
+		local element = name and Matchup.TOTEM_ELEMENT[name]
+		return element and not (Matchup.dropped[element] == name and Matchup.SlotFilled(element) == true)
+	end
+	local enemy = target.exists and target.hostile
+	for _, step in ipairs(profile.priority or profile.offense) do
+		local nth = type(step) == "string" and tonumber(step:match("^totem(%d)$"))
+		if nth then
+			if Missing(advice[nth]) then
+				return { kind = "totem", name = advice[nth] }
+			end
+		elseif enemy and type(step) == "string" and step ~= "Purge" and step ~= "trinket"
+			and Get(C_Spell.GetSpellTexture, ns.Loc(step)) ~= nil and not Busy(step) then
+			local mine = DOT[step] and type(target.guid) == "string" and applied[target.guid]
+			local till = mine and mine[step]
+			if not till or till - ns.Now() < 1.5 then
+				return { kind = "spell", name = step }
 			end
 		end
 	end
 	for _, name in ipairs(advice) do
-		local element = Matchup.TOTEM_ELEMENT[name]
-		local standing = Matchup.dropped[element] == name and Matchup.SlotFilled(element) == true
-		if not standing then
+		if Missing(name) then
 			return { kind = "totem", name = name }
 		end
 	end

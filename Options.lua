@@ -213,6 +213,24 @@ local function BuildMatchups(page)
 			ns.Matchup.Set(editing, i, v ~= "none" and v or false)
 		end)
 	end
+	page:Section("What to press first")
+	page:Text("In a fight the HUD glows one thing: the first of these that is ready. After them, your"
+		.. " missing totems. A shock you leave out is yours to time, like Earth Shock for interrupts.", 11)
+	for i = 1, ns.Matchup.PRIORITY_SLOTS do
+		page:Dropdown(ORDINAL[i] or (i .. "th"), nil, function()
+			local list = { { "none", "None" } }
+			for _, step in ipairs(ns.Matchup.STEPS) do
+				local value, label = step[1], step[2]
+				list[#list + 1] = { value, (value:find("^totem") and "" or IconMarkup(value)) .. label }
+			end
+			return list
+		end, function()
+			return ns.Matchup.StepAt(editing, i) or "none"
+		end, function(v)
+			ns.Matchup.SetStep(editing, i, v ~= "none" and v or false)
+		end)
+	end
+	page:Section("Plan")
 	page:Edit("Plan", "The short line under the class name.", function()
 		return ns.Matchup.PlanOf(editing)
 	end, function(text)
