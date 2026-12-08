@@ -17,6 +17,7 @@ ns.DEFAULTS = {
 	shield = {
 		enabled = true,
 		which = "auto", -- auto (last one you cast), water, lightning
+		clickable = true, -- click the popup: left Water Shield, right Lightning Shield
 		outOfCombat = false, -- also remind when out of combat
 		hideCDM = true, -- hide Blizzard's buff icons once your shield is tracked there
 		scale = 1, -- on top of the overall scale
@@ -36,6 +37,7 @@ ns.DEFAULTS = {
 	weapon = {
 		enabled = true, -- popup when a weapon imbue is gone in combat
 		outOfCombat = true, -- also when out of combat (sandy expected it there, 2026-12-08)
+		clickable = true, -- click the popup to cast the imbue
 	},
 	totems = {
 		enabled = true, -- popup per element while that totem slot is empty in combat

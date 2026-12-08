@@ -326,6 +326,20 @@ state.combat = false
 ns.Refresh()
 Check("out of combat: click button over a tile", _G.PanicProtocolHUD_totems1Click
 	and _G.PanicProtocolHUD_totems1Click.shown)
+_G.PanicProtocolShield.GetCenter = function() return 500, 400 end
+_G.PanicProtocolShield.shown = true
+ns.Display.SyncClicks(false)
+Check("shield popup shown -> click button over it", _G.PanicProtocolClick_shield
+	and _G.PanicProtocolClick_shield.shown)
+_G.PanicProtocolShield.shown = false
+ns.Display.SyncClicks(false)
+Check("shield popup hidden out of combat -> no click button", not _G.PanicProtocolClick_shield.shown)
+ns.Display.SyncClicks(true)
+Check("fight starting -> shield click button armed", _G.PanicProtocolClick_shield.shown)
+ns.db.shield.clickable = false
+ns.Display.SyncClicks(true)
+Check("shield click off -> no button", not _G.PanicProtocolClick_shield.shown)
+ns.db.shield.clickable = true
 state.combat = true
 Check("keybind short form", ns.Keybinds.Short("SHIFT-BUTTON4") == "SM4")
 state.combat = false
