@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Title: Panic Protocol
+## Title: PanicProtocol
 ## Notes: Combat focus HUD that changes with who you fight. Enhancement Shaman first. /panic
 ## Author: setalias
 ## Version: @project-version@

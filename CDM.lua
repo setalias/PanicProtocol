@@ -145,7 +145,7 @@ local function FindShieldFrames()
 end
 
 -- Hides Blizzard's own buff icons (alpha 0) when db.shield.hideCDM is on, so you only ever see
--- Panic Protocol's popup. The icons keep working underneath; only out of combat.
+-- PanicProtocol's popup. The icons keep working underneath; only out of combat.
 function CDM.ApplyHide()
 	local viewer = cache.viewer
 	if not viewer or ns.InCombat() or type(viewer.SetAlpha) ~= "function" then

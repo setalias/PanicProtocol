@@ -320,7 +320,7 @@ local function HudFacts(lines)
 	end
 end
 
--- What Panic Protocol itself decided at this moment.
+-- What PanicProtocol itself decided at this moment.
 local function Decisions(lines)
 	lines[#lines + 1] = "[panic protocol says]"
 	local s = ns.Detect.Shield()

@@ -1,4 +1,4 @@
--- The Shaman spells Panic Protocol cares about, found by name in the player's spellbook so every
+-- The Shaman spells PanicProtocol cares about, found by name in the player's spellbook so every
 -- rank works. Icons fall back to the classic icon files when the spell is not known yet.
 
 local _, ns = ...

@@ -1,4 +1,4 @@
--- Options: Panic Protocol's own settings window (built with the shared kit, Libs/ForeverKit, like
+-- Options: PanicProtocol's own settings window (built with the shared kit, Libs/ForeverKit, like
 -- Bags Nasty and PackYerBags), plus the minimap button, the AddOn Compartment entry and a small
 -- page under Options > AddOns. All of them open the same window. /panic options too.
 
@@ -66,8 +66,8 @@ local function BuildGeneral(page)
 			ns.Commands.Log()
 		end },
 	})
-	page:Section("Panic Protocol")
-	page:Toggle("enabled", "Turned on", "Everything Panic Protocol shows. Off hides it all.", Apply)
+	page:Section("PanicProtocol")
+	page:Toggle("enabled", "Turned on", "Everything PanicProtocol shows. Off hides it all.", Apply)
 	page:Section("Sizes")
 	page:Slider("Everything", "Scales the HUD and every cue together.", 0.5, 2.5, 0.05, function()
 		return ns.db.scale or 1
