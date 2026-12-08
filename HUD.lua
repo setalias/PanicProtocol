@@ -1122,6 +1122,8 @@ function HUD.RefreshCooldowns()
 	HUD.UpdateTimes()
 end
 
+local pullUntil = 0 -- GetTime until which a pull keeps the panel up out of combat
+
 -- Should the panel be up right now?
 local function Wanted(combat, target)
 	local db = ns.db.hud
@@ -1131,8 +1133,45 @@ local function Wanted(combat, target)
 	if combat then
 		return true
 	end
+	if db.showOnPull ~= false and ns.Now() < pullUntil and target.exists and target.hostile then
+		return true -- you have started an attack spell on it: the fight is about to start
+	end
 	return db.showOnTarget and target.exists and target.player and target.hostile and true or false
 end
+
+-- You start casting a harmful spell at something you can attack (Lightning Bolt at a bear):
+-- the panel comes up for the pull without waiting for combat.
+local PULL_CAST, PULL_AFTER = 8, 3 -- seconds held from the cast's start / after it ends
+local function Pull(seconds)
+	return function(_, unit, _, spellID)
+		if unit ~= "player" or ns.InCombat() then
+			return
+		end
+		if seconds == PULL_CAST then
+			local harmful = not ns.IsSecret(spellID) and C_Spell and Get(C_Spell.IsSpellHarmful, spellID)
+			if harmful ~= true or Get(UnitCanAttack, "player", "target") ~= true
+				or Get(UnitIsDead, "target") == true then
+				return
+			end
+			pullUntil = ns.Now() + seconds
+		elseif pullUntil > 0 then
+			pullUntil = math.min(pullUntil, ns.Now() + seconds)
+		end
+		if ns.Refresh then
+			ns.Refresh()
+		end
+	end
+end
+-- True while a pull holds the panel up.
+function HUD.Pulling()
+	return ns.Now() < pullUntil
+end
+ns.On("UNIT_SPELLCAST_START", Pull(PULL_CAST))
+ns.On("UNIT_SPELLCAST_STOP", Pull(PULL_AFTER))
+ns.On("UNIT_SPELLCAST_INTERRUPTED", Pull(0))
+ns.On("PLAYER_TARGET_CHANGED", function()
+	pullUntil = 0
+end)
 
 local function FadeIn()
 	parts.fadeOut:Stop()
