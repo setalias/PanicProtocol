@@ -5,7 +5,10 @@
 -- Profiles are counterplay notes for an Enhancement Shaman, per opposing class:
 --   plan      the short game plan shown under the class name
 --   totems    your four totems, most important first (one per element; players can change them)
---   offense   spells, in a fixed order
+--   priority  what to press first in a fight, in order: spell names, or "totem1"/"totem2" for
+--             your first/second totem. After it, missing totems by rank. Shocks left out are
+--             yours to time (Earth Shock as an interrupt, Purge). Players can change the order.
+--   offense   the spells on the shock row (your priority spells come first)
 --   survival  spells (and "trinket", your on-use trinket)
 
 local _, ns = ...
@@ -57,54 +60,63 @@ Matchup.PROFILES = {
 	ROGUE = {
 		plan = "Control melee  |  Stop resets  |  Heal",
 		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windfury Totem", "Searing Totem" },
+		priority = { "Flame Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Flame Shock", "Stormstrike", "Earth Shock", "Frost Shock" },
 		survival = SURVIVE,
 	},
 	WARRIOR = {
 		plan = "Make distance  |  Dodge the burst",
 		totems = { "Earthbind Totem", "Windfury Totem", "Healing Stream Totem", "Searing Totem" },
+		priority = { "totem1", "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
 	},
 	MAGE = {
 		plan = "Interrupt  |  Purge  |  Keep pressure",
 		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
+		priority = { "totem1", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Frost Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	WARLOCK = {
 		plan = "Beat fear  |  Interrupt  |  Sustain",
 		totems = { "Tremor Totem", "Grounding Totem", "Healing Stream Totem", "Searing Totem" },
+		priority = { "totem1", "Stormstrike", "totem2" },
 		offense = { "Earth Shock", "Purge", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	PRIEST = {
 		plan = "Beat fear  |  Purge shields  |  Interrupt",
 		totems = { "Tremor Totem", "Grounding Totem", "Healing Stream Totem", "Searing Totem" },
+		priority = { "totem1", "Stormstrike", "totem2" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	HUNTER = {
 		plan = "Close in  |  Shrug off slows",
 		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windfury Totem", "Searing Totem" },
+		priority = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Purge", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
 	},
 	PALADIN = {
 		plan = "Purge  |  Interrupt heals",
 		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
+		priority = { "Stormstrike", "totem1" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	SHAMAN = {
 		plan = "Purge  |  Kill their totems",
 		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
+		priority = { "totem1", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	DRUID = {
 		plan = "Purge HoTs  |  Interrupt heals",
 		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
+		priority = { "Flame Shock", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
@@ -112,6 +124,7 @@ Matchup.PROFILES = {
 	FIGHT = {
 		plan = "Stormstrike, then Earth Shock",
 		totems = { "Windfury Totem", "Strength of Earth Totem", "Searing Totem", "Mana Spring Totem" },
+		priority = { "Stormstrike", "Earth Shock" },
 		offense = { "Stormstrike", "Earth Shock", "Flame Shock" },
 		survival = SURVIVE,
 	},
@@ -169,27 +182,77 @@ function Matchup.Profile(key)
 	if merged[key] then
 		return merged[key]
 	end
-	local c = Custom(key)
-	local p = base
-	if c then
-		p = setmetatable({}, { __index = base })
-		if type(c.plan) == "string" and c.plan ~= "" then
-			p.plan = c.plan
-		end
-		local totems = {}
-		for i = 1, 4 do
-			local name = base.totems[i]
-			if type(c.totems) == "table" and c.totems[i] ~= nil then
-				name = c.totems[i]
-			end
-			if name then
-				totems[#totems + 1] = name
-			end
-		end
-		p.totems = totems
+	local c = Custom(key) or {}
+	local p = setmetatable({}, { __index = base })
+	if type(c.plan) == "string" and c.plan ~= "" then
+		p.plan = c.plan
 	end
+	local totems = {}
+	for i = 1, 4 do
+		local name = base.totems[i]
+		if type(c.totems) == "table" and c.totems[i] ~= nil then
+			name = c.totems[i]
+		end
+		if name then
+			totems[#totems + 1] = name
+		end
+	end
+	p.totems = totems
+	local priority = {}
+	for i = 1, Matchup.PRIORITY_SLOTS do
+		local step = Matchup.StepAt(key, i)
+		if step then
+			priority[#priority + 1] = step
+		end
+	end
+	p.priority = priority
+	-- The shock row shows your priority spells first, then the rest of the matchup's spells.
+	local seen, offense = {}, {}
+	for _, source in ipairs({ priority, base.offense }) do
+		for _, name in ipairs(source) do
+			if type(name) == "string" and not name:find("^totem%d$") and not seen[name] then
+				seen[name] = true
+				offense[#offense + 1] = name
+			end
+		end
+	end
+	p.offense = offense
 	merged[key] = p
 	return p
+end
+
+Matchup.PRIORITY_SLOTS = 5
+-- What a priority step may be, for pickers: { value, label }.
+Matchup.STEPS = {
+	{ "Flame Shock", "Flame Shock" }, { "Stormstrike", "Stormstrike" }, { "Earth Shock", "Earth Shock" },
+	{ "Frost Shock", "Frost Shock" }, { "totem1", "Your 1st totem" }, { "totem2", "Your 2nd totem" },
+}
+
+-- The priority step at a place (1..PRIORITY_SLOTS) for a key: a name, or false for none.
+function Matchup.StepAt(key, i)
+	local c = Custom(key)
+	if c and type(c.priority) == "table" then
+		return c.priority[i] or false
+	end
+	return Matchup.PROFILES[key].priority[i] or false
+end
+
+-- Saves the step at a place for a key (false = none) and redraws.
+function Matchup.SetStep(key, i, value)
+	ns.db.matchups = type(ns.db.matchups) == "table" and ns.db.matchups or {}
+	local c = ns.db.matchups[key] or {}
+	ns.db.matchups[key] = c
+	if type(c.priority) ~= "table" then
+		c.priority = {}
+		for n = 1, Matchup.PRIORITY_SLOTS do
+			c.priority[n] = Matchup.PROFILES[key].priority[n] or false
+		end
+	end
+	c.priority[i] = value or false
+	merged = {}
+	if ns.HUD and ns.HUD.Relayout then
+		ns.HUD.Relayout()
+	end
 end
 
 -- The pick at a priority (1-4) for a key: name, or false for none.

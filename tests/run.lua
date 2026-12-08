@@ -306,6 +306,11 @@ Check("custom picks: order, none, plan", mine.totems[1] == "Tremor Totem" and #m
 M.Reset("ROGUE")
 Check("reset -> built-in picks", M.Profile("ROGUE").totems[1] == "Earthbind Totem"
 	and M.Profile("ROGUE").plan ~= "Mine")
+M.SetStep("MAGE", 1, "Frost Shock")
+Check("your own order: saved, and it leads the shock row", M.StepAt("MAGE", 1) == "Frost Shock"
+	and M.Profile("MAGE").priority[1] == "Frost Shock" and M.Profile("MAGE").offense[1] == "Frost Shock")
+M.Reset("MAGE")
+Check("reset -> built-in order", M.StepAt("MAGE", 1) == "totem1")
 Check("stand-in when the pick is unknown", M.Pick("Windfury Totem", function(n)
 	return n == "Grace of Air Totem"
 end) == "Grace of Air Totem")
