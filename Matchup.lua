@@ -93,7 +93,7 @@ Matchup.PROFILES = {
 		survival = SURVIVE,
 	},
 	HUNTER = {
-		plan = "Close in  |  Shrug off slows",
+		plan = "Close in  |  Cleanse stings  |  Break line of sight",
 		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windwall Totem", "Searing Totem" },
 		priority = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Purge", "Stormstrike", "Earth Shock" },
