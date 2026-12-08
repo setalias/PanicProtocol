@@ -127,6 +127,8 @@ local function BuildHUD(page)
 	page:Toggle("bars", "Health and mana bars", "Yours and your target's, under the class name.", function()
 		ns.HUD.Relayout()
 	end)
+	page:Toggle("gcd", "Global cooldown sweep",
+		"A faint quick sweep on the tiles after each cast, so you can see when the next press will land.")
 	page:Toggle("interrupt", "Interrupt cue",
 		"Earth Shock glows ahead of everything else while your target is casting or channeling.")
 	page:Toggle("dock", "Shield and weapon buff inside the HUD",

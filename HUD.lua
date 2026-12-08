@@ -112,6 +112,16 @@ local function NewTile(row, index)
 	f:SetClampedToScreen(false)
 	icon.cooldown:SetReverse(false)
 	icon.shadow:SetAlpha(0.6)
+	-- The global cooldown: a faint quick sweep under the real cooldown, no edge, no numbers.
+	local gcd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
+	gcd:SetAllPoints(icon.icon)
+	gcd:SetFrameLevel(icon.cooldown:GetFrameLevel())
+	gcd:SetDrawEdge(false)
+	gcd:SetDrawBling(false)
+	gcd:SetReverse(false)
+	gcd:SetSwipeColor(0, 0, 0, 0.4)
+	gcd:SetHideCountdownNumbers(true)
+	icon.gcd = gcd
 
 	local over = CreateFrame("Frame", nil, f)
 	over:SetAllPoints()
@@ -258,6 +268,9 @@ local function RefreshCooldown(icon)
 	local busy, info = Busy(name)
 	icon.busy = busy
 	if busy then
+		if icon.gcd then
+			icon.gcd:Clear() -- its own cooldown sweep takes over
+		end
 		local dur = Get(C_Spell.GetSpellCooldownDuration, ns.Loc(name))
 		if not icon:SetDuration(dur) and type(info) == "table" then
 			local ok = pcall(icon.cooldown.SetCooldown, icon.cooldown, info.startTime, info.duration)
@@ -271,8 +284,44 @@ local function RefreshCooldown(icon)
 	icon.icon:SetDesaturated(busy)
 end
 
+-- The global cooldown sweep on every spell and totem tile that is not on its own cooldown.
+-- The game's own timer for it is used where it can be read (secret-safe), else 1.5 s from now.
+local GCD_SPELL, GCD_LENGTH = 61304, 1.5
+local gcdUntil = 0
+local function SweepGCD()
+	if ns.db.hud.gcd == false or not hud or not hud:IsShown() then
+		return
+	end
+	local now = ns.Now()
+	if now < gcdUntil - 0.2 then
+		return -- already sweeping (a cast's start and its success both land here)
+	end
+	gcdUntil = now + GCD_LENGTH
+	local dur = C_Spell and Get(C_Spell.GetSpellCooldownDuration, GCD_SPELL)
+	for _, row in ipairs(ROWS) do
+		for _, icon in ipairs(tiles[row]) do
+			if icon.gcd and icon.frame:IsShown() then
+				if icon.busy then
+					icon.gcd:Clear()
+				elseif not (dur ~= nil and type(icon.gcd.SetCooldownFromDurationObject) == "function"
+					and pcall(icon.gcd.SetCooldownFromDurationObject, icon.gcd, dur)) then
+					icon.gcd:SetCooldown(now, GCD_LENGTH)
+				end
+			end
+		end
+	end
+end
+ns.On("UNIT_SPELLCAST_START", function(_, unit)
+	if unit == "player" then
+		SweepGCD()
+	end
+end)
+
 -- Your casts start the cooldown timers (shocks start all three).
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
+	if unit == "player" then
+		SweepGCD()
+	end
 	if unit ~= "player" or ns.IsSecret(spellID) or not (C_Spell and C_Spell.GetSpellName) then
 		return
 	end
