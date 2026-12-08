@@ -65,7 +65,7 @@ Matchup.PROFILES = {
 		survival = SURVIVE,
 	},
 	WARRIOR = {
-		plan = "Make distance  |  Dodge the burst",
+		plan = "Slow them  |  Heal at range  |  Hit and step out",
 		totems = { "Earthbind Totem", "Windfury Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "totem1", "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Stormstrike", "Earth Shock" },
