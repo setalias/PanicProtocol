@@ -26,17 +26,17 @@ local function Place(icon, key)
 	local f = icon.frame
 	local db = ns.db[key]
 	if not Kit.RestorePoint(db, f, "point") then
-		if key == "storm" and ns.HUD and ns.HUD.StormSpot() then
+		if key == "storm" and ns.HUD and ns.HUD.StormSpot(ns.Scale("storm")) then
 			f:ClearAllPoints()
-			f:SetPoint(ns.HUD.StormSpot())
-			f:SetScale(ns.db.scale or 1)
+			f:SetPoint(ns.HUD.StormSpot(ns.Scale("storm")))
+			f:SetScale(ns.Scale("storm"))
 			return
 		end
 		local p = DEFAULT_SPOTS[key]
 		f:ClearAllPoints()
 		f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
 	end
-	f:SetScale(ns.db.scale or 1)
+	f:SetScale(ns.Scale(key))
 end
 
 -- Builds both icons once.
@@ -217,10 +217,15 @@ end
 -- Applies a new scale to both cues.
 function Display.SetScale(scale)
 	ns.db.scale = scale
+	Display.ApplyScales()
+end
+
+-- Applies every piece's scale (after the overall size or one piece's size changed).
+function Display.ApplyScales()
 	if shieldIcon then
-		shieldIcon.frame:SetScale(scale)
-		stormIcon.frame:SetScale(scale)
-		ns.Reminders.SetScale(scale)
+		Place(shieldIcon, "shield")
+		Place(stormIcon, "storm")
+		ns.Reminders.SetScale(ns.Scale("reminders"))
 	end
 	ns.HUD.Place()
 	if ns.StormAura then

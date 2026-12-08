@@ -69,7 +69,7 @@ function Reminders.Build()
 	for key in pairs(SPOTS) do
 		Make(key)
 	end
-	Reminders.SetScale(ns.db.scale or 1)
+	Reminders.SetScale(ns.Scale("reminders"))
 end
 
 -- Same scale as the other cues. Spots scale with it because they hang off the shield popup.

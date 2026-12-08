@@ -195,7 +195,7 @@ function StormAura.Place()
 		return
 	end
 	local size = ns.db.storm.size
-	holder:SetScale(ns.db.scale or 1)
+	holder:SetScale(ns.Scale("storm"))
 	holder:SetSize(size, size)
 	holder:ClearAllPoints()
 	local anchor = _G.PanicProtocolStorm
