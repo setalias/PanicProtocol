@@ -644,6 +644,21 @@ function Matchup.SlotFilled(element)
 	return not p.gone and ns.Now() < p.at + p.duration
 end
 
+-- Seconds left on the totem you dropped for an element, if it is the named one and still
+-- standing by your own timing; nil otherwise.
+function Matchup.TimeLeft(element, name)
+	local p = placed[element]
+	if not p or p.gone or dropped[element] ~= name then
+		return nil
+	end
+	local filled = Matchup.SlotFilled(element)
+	if not ns.IsSecret(filled) and filled == false then
+		return nil
+	end
+	local left = p.at + p.duration - ns.Now()
+	return left > 0 and left or nil
+end
+
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	if unit ~= "player" or ns.IsSecret(spellID) then
 		return

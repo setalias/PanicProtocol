@@ -33,6 +33,11 @@ local DEFAULT_POINT = { "TOP", "CENTER", 0, -140 }
 local HEADER_H = 36 -- class icon, name and plan on one line
 local BARS_H = 32 -- health, mana and target bars with the target's name (optional)
 local ROW_GAP = 8
+local STRIP_H = 12 -- the time strip under a tile (cooldown or totem time left)
+-- Space under each row: wider while the time strips are on.
+local function RowGap()
+	return ROW_GAP + (ns.db.hud.times ~= false and STRIP_H or 0)
+end
 local OFF_SCALE = 0.7 -- a tile the fight does not ask for is drawn smaller (its click spot stays)
 local ELEMENT_COLOR = {
 	earth = { 0.72, 0.5, 0.24 }, fire = { 0.95, 0.33, 0.16 }, water = { 0.3, 0.6, 1 }, air = { 0.82, 0.9, 1 },
@@ -134,6 +139,21 @@ local function NewTile(row, index)
 	pip:SetHeight(2)
 	pip:Hide()
 	icon.pip = pip
+	-- Time strip under the tile: a dark plate with the seconds (or m:ss) left. It hangs off the
+	-- panel, not the tile, so it stays readable while a standing totem's tile is dimmed.
+	local strip = CreateFrame("Frame", nil, hud)
+	strip:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, 0)
+	strip:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	strip:SetHeight(STRIP_H)
+	local plate = strip:CreateTexture(nil, "BACKGROUND")
+	plate:SetAllPoints()
+	plate:SetColorTexture(0.05, 0.04, 0.1, 0.78)
+	local time = strip:CreateFontString(nil, "OVERLAY")
+	time:SetFont(FONT, 10, "OUTLINE")
+	time:SetPoint("CENTER", 0, 0)
+	time:SetTextColor(0.95, 0.95, 0.95)
+	strip:Hide()
+	icon.strip, icon.timeText = strip, time
 	icon.row = row
 	icon:SetTip(function()
 		return icon.spell or (icon.options and icon.options[1]), icon.trinketSlot
@@ -397,8 +417,16 @@ local function Build()
 		return
 	end
 	local size = ns.db.hud.size
-	local height = HEADER_H + BARS_H + #ROWS * (size + ROW_GAP) + 6
+	local height = HEADER_H + BARS_H + #ROWS * (size + RowGap()) + 6
 	hud = CreateFrame("Frame", "PanicProtocolHUD", UIParent)
+	local sinceTimes = 0
+	hud:SetScript("OnUpdate", function(_, dt)
+		sinceTimes = sinceTimes + (dt or 0)
+		if sinceTimes >= 0.2 then
+			sinceTimes = 0
+			HUD.UpdateTimes()
+		end
+	end)
 	hud:SetSize(WIDTH, height)
 	hud:SetFrameStrata("MEDIUM")
 	hud:SetClampedToScreen(true)
@@ -468,7 +496,7 @@ local function Build()
 	for i, row in ipairs(ROWS) do
 		local holder = CreateFrame("Frame", nil, hud)
 		holder:SetSize(WIDTH, size)
-		holder.top = HEADER_H + BARS_H + (i - 1) * (size + ROW_GAP)
+		holder.top = HEADER_H + BARS_H + (i - 1) * (size + RowGap())
 		holder:SetPoint("TOPLEFT", 0, -holder.top)
 		parts.rows[row] = holder
 	end
@@ -584,7 +612,7 @@ local function Arrange()
 		holder:ClearAllPoints()
 		holder:SetPoint("TOPLEFT", 0, -y)
 		if used then
-			y = y + size + ROW_GAP
+			y = y + size + RowGap()
 		end
 	end
 	hud:SetHeight(y + 6)
@@ -1002,6 +1030,67 @@ local function RefreshSurvival(glows)
 	return glows
 end
 
+-- Seconds as the strip shows them: 27, or 4:40 from a minute up.
+local function Clock(left)
+	left = math.ceil(left)
+	if left < 60 then
+		return tostring(left)
+	end
+	return string.format("%d:%02d", math.floor(left / 60), left % 60)
+end
+HUD.Clock = Clock
+
+-- Seconds left to show under a tile, or nil: a standing totem's time, a spell's own cooldown
+-- (both timed from your casts, so they read in combat), or the trinket's cooldown.
+local function TimeLeft(icon)
+	local now = ns.Now()
+	if icon.trinketSlot then
+		local start, duration = Get(GetInventoryItemCooldown, "player", icon.trinketSlot)
+		if type(start) == "number" and type(duration) == "number" and not ns.IsSecret(start)
+			and not ns.IsSecret(duration) and duration > 1.5 then
+			return start + duration - now
+		end
+		return nil
+	end
+	if icon.element then
+		local name = icon.options and icon.options[1]
+		return name and Matchup.TimeLeft(icon.element, name) or nil
+	end
+	if icon.spell and icon.busy then
+		return (cdUntil[icon.spell] or 0) - now
+	end
+	return nil
+end
+
+-- Writes the time strips (a few times a second while the panel is up).
+function HUD.UpdateTimes()
+	if not hud then
+		return
+	end
+	local on = ns.db.hud.times ~= false and hud:IsShown()
+	for _, row in ipairs(TILE_ROWS) do
+		for _, icon in ipairs(tiles[row]) do
+			local left = on and icon.frame:IsShown() and TimeLeft(icon) or nil
+			if left and left > 0 then
+				local text = Clock(left)
+				if icon.timeShown ~= text then
+					icon.timeShown = text
+					icon.timeText:SetText(text)
+				end
+				icon.strip:Show()
+			elseif icon.strip then
+				icon.timeShown = nil
+				icon.strip:Hide()
+			end
+			-- The strip carries the number, so the game's own countdown stays off the art.
+			if icon.numbersOff ~= on then
+				icon.numbersOff = on
+				icon.cooldown:SetHideCountdownNumbers(on)
+			end
+		end
+	end
+end
+
 -- Cooldowns on every tile (on cooldown events and layout, not every tick).
 function HUD.RefreshCooldowns()
 	if not hud or not hud:IsShown() then
@@ -1014,6 +1103,7 @@ function HUD.RefreshCooldowns()
 			end
 		end
 	end
+	HUD.UpdateTimes()
 end
 
 -- Should the panel be up right now?
