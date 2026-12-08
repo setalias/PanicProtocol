@@ -289,6 +289,28 @@ local function HudFacts(lines)
 		Add(lines, "LossOfControl data 1", Res(okL, data))
 	end
 	Call(lines, "LossOfControl duration 1", LoC and LoC.GetActiveLossOfControlDuration, 1)
+	-- Enemy nameplates: could the fight roster count enemies you have not targeted?
+	local plates = 0
+	for i = 1, 40 do
+		local unit = "nameplate" .. i
+		local ok, exists = pcall(UnitExists, unit)
+		if ok and not ns.IsSecret(exists) and exists then
+			plates = plates + 1
+			if plates <= 3 then
+				Call(lines, "UnitClass(" .. unit .. ")", UnitClass, unit)
+				Call(lines, "UnitIsPlayer(" .. unit .. ")", UnitIsPlayer, unit)
+				Call(lines, "UnitCanAttack(player," .. unit .. ")", UnitCanAttack, "player", unit)
+				Call(lines, "UnitGUID(" .. unit .. ")", UnitGUID, unit)
+			end
+		end
+	end
+	lines[#lines + 1] = "  nameplate units seen = " .. plates
+	local roster = {}
+	for class, n in pairs(ns.Matchup.RosterClasses()) do
+		roster[#roster + 1] = class .. "x" .. n
+	end
+	table.sort(roster)
+	lines[#lines + 1] = "  roster = " .. table.concat(roster, " ")
 	Call(lines, "UnitChannelDuration(target)", _G.UnitChannelDuration, "target")
 	Call(lines, "UnitCastingDuration(target)", _G.UnitCastingDuration, "target")
 	for _, element in ipairs({ "earth", "water", "air", "fire" }) do
