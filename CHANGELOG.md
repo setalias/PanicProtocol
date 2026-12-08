@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.0.1
 
-- First test build: shield popup, Stormstrike cue and the combat-data probe.
-- Settings window (minimap button, /panic options), clickable HUD icons (on by default).
-- Matchup HUD below your character: switches by the target's class, game plan, health and mana, matchup totems, offense and survival rows with cooldowns and keybinds. /panic hud, /panic vs <class>|auto, /panic keys.
+First release. Enhancement Shaman.
+
+- Matchup HUD under your character that follows your target's class: plan, health and mana, four ranked totems, shocks and Fire Nova, with cooldowns and keybinds.
+- One glow in a fight: the next thing to press. Earth Shock jumps the queue while your target is casting.
+- Totem advice covers every enemy player near you, and tiles keep fixed spots for the whole fight.
+- Shield, weapon buff and trinket slots in the HUD. Every tile is click to cast.
+- Matchups page: pick your own totems, press order and plan for each class.
+- Settings window, minimap button, tooltips, per-piece sizes.
