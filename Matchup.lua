@@ -94,7 +94,7 @@ Matchup.PROFILES = {
 	},
 	HUNTER = {
 		plan = "Close in  |  Shrug off slows",
-		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Grace of Air Totem", "Searing Totem" },
+		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windwall Totem", "Searing Totem" },
 		priority = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Purge", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
@@ -146,6 +146,7 @@ Matchup.CLASSES = { "ROGUE", "WARRIOR", "MAGE", "WARLOCK", "PRIEST", "HUNTER", "
 -- A totem you have not learned yet stands in for one you have (low levels).
 local STAND_IN = {
 	["Windfury Totem"] = { "Grace of Air Totem" },
+	["Windwall Totem"] = { "Grace of Air Totem" },
 	["Poison Cleansing Totem"] = { "Healing Stream Totem" },
 	["Mana Spring Totem"] = { "Healing Stream Totem" },
 	["Tremor Totem"] = { "Earthbind Totem", "Stoneskin Totem" },
