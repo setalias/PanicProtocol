@@ -239,7 +239,9 @@ local function Window()
 	win = Kit.NewSettings({
 		name = "PanicProtocolSettings",
 		db = DB(),
-		header = { text = ns.TITLE },
+		-- sandy's logo (media/art/logo.png -> media/logo.tga by tools/make-logo.py).
+		header = { texture = "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\logo", width = 1024, height = 370,
+			texWidth = 1024, texHeight = 512, margin = 4, x = 8, fadeFrom = 0.7 },
 		pages = PAGES,
 		footer = { { "Test", 80, function()
 			ns.Display.Test(8)
