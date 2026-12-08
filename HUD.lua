@@ -5,7 +5,6 @@
 --   totems    the totems this matchup wants; bright and glowing while missing, dim once down
 --   offense   your attack spells in a fixed order, cooldown sweeps, keybinds; Earth Shock
 --             glows while Stormstrike is on the target
---   survive   heals and your on-use trinket; the trinket glows while you are crowd controlled
 --
 -- It shows in combat, or out of combat while you target an enemy player, and fades away
 -- otherwise. At most three things glow at once. Rows never reorder inside a matchup.
@@ -27,7 +26,7 @@ local MAX_GLOWS = 3
 local WIDTH = 330
 local ROW_X = 70 -- tiles start here (row labels sit left of it)
 local GAP = 7
-local ROWS = { "totems", "offense", "survival" }
+local ROWS = { "totems", "offense" } -- survive row dropped (sandy 2026-12-08)
 local ROW_LABEL = { totems = "totems", offense = "offense", survival = "survive" }
 local DEFAULT_POINT = { "TOP", "CENTER", 0, -140 }
 local ROWS_TOP = 76 -- first row starts this far below the top
@@ -358,8 +357,8 @@ local function Layout(profile)
 		end
 	end
 	parts.rows.totems.label:SetShown(n > 0)
-	-- Offense and survival.
-	for _, row in ipairs({ "offense", "survival" }) do
+	-- Offense.
+	for _, row in ipairs({ "offense" }) do
 		local i = 0
 		for _, name in ipairs(profile[row]) do
 			if name == "trinket" then
@@ -625,7 +624,7 @@ function HUD.RefreshCooldowns()
 	if not hud or not hud:IsShown() then
 		return
 	end
-	for _, row in ipairs({ "offense", "survival" }) do
+	for _, row in ipairs({ "offense" }) do
 		for _, icon in ipairs(tiles[row]) do
 			if icon.frame:IsShown() then
 				RefreshCooldown(icon)
