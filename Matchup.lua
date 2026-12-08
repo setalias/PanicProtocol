@@ -59,63 +59,63 @@ local SURVIVE = { "Lesser Healing Wave", "trinket" }
 Matchup.PROFILES = {
 	ROGUE = {
 		plan = "Control melee  |  Stop resets  |  Heal",
-		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Grace of Air Totem", "Searing Totem" },
+		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Grace of Air Totem", "Magma Totem" },
 		priority = { "Flame Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Flame Shock", "Stormstrike", "Earth Shock", "Frost Shock" },
 		survival = SURVIVE,
 	},
 	WARRIOR = {
 		plan = "Slow them  |  Heal at range  |  Hit and step out",
-		totems = { "Earthbind Totem", "Grace of Air Totem", "Healing Stream Totem", "Searing Totem" },
+		totems = { "Earthbind Totem", "Grace of Air Totem", "Healing Stream Totem", "Magma Totem" },
 		priority = { "totem1", "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
 	},
 	MAGE = {
 		plan = "Interrupt  |  Purge  |  Keep pressure",
-		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Magma Totem" },
 		priority = { "totem1", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Frost Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	WARLOCK = {
 		plan = "Beat fear  |  Interrupt  |  Sustain",
-		totems = { "Tremor Totem", "Grounding Totem", "Healing Stream Totem", "Searing Totem" },
+		totems = { "Tremor Totem", "Grounding Totem", "Healing Stream Totem", "Magma Totem" },
 		priority = { "totem1", "Stormstrike", "totem2" },
 		offense = { "Earth Shock", "Purge", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	PRIEST = {
 		plan = "Interrupt  |  Purge the shield  |  Stay on him",
-		totems = { "Grounding Totem", "Tremor Totem", "Disease Cleansing Totem", "Searing Totem" },
+		totems = { "Grounding Totem", "Tremor Totem", "Disease Cleansing Totem", "Magma Totem" },
 		priority = { "totem1", "Stormstrike", "totem2" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	HUNTER = {
 		plan = "Close in  |  Cleanse stings  |  Break line of sight",
-		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windwall Totem", "Searing Totem" },
+		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windwall Totem", "Magma Totem" },
 		priority = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Purge", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
 	},
 	PALADIN = {
 		plan = "Purge  |  Interrupt heals",
-		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Magma Totem" },
 		priority = { "Stormstrike", "totem1" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	SHAMAN = {
 		plan = "Purge  |  Kill their totems",
-		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Magma Totem" },
 		priority = { "totem1", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	DRUID = {
 		plan = "Purge HoTs  |  Interrupt heals",
-		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Magma Totem" },
 		priority = { "Flame Shock", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
@@ -145,6 +145,7 @@ Matchup.CLASSES = { "ROGUE", "WARRIOR", "MAGE", "WARLOCK", "PRIEST", "HUNTER", "
 -- your own Windfury Weapon (sandy caught this 2026-12-08). Grace of Air is the air pick instead.
 -- A totem you have not learned yet stands in for one you have (low levels).
 local STAND_IN = {
+	["Magma Totem"] = { "Searing Totem" }, -- Magma is learned later
 	["Windfury Totem"] = { "Grace of Air Totem" },
 	["Windwall Totem"] = { "Grace of Air Totem" },
 	["Disease Cleansing Totem"] = { "Healing Stream Totem" },

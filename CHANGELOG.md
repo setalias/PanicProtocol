@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Magma Totem is the default fire totem against players (Searing if you have not learned Magma).
 - Totem range warning: walk out of a totem you dropped and its tile greys and its time turns red. Where your position is hidden (dungeons, battlegrounds) a green or red dot shows instead.
 - The HUD comes up when you start casting an attack spell at an enemy out of combat (Matchup HUD page to turn off).
 - Fixed a blocked-action error in combat from the data probe.
