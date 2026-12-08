@@ -195,6 +195,13 @@ local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] =
 	["Fire Nova Totem"] = 15, ["Fire Nova"] = 10 }
 local SHOCKS = { ["Earth Shock"] = true, ["Flame Shock"] = true, ["Frost Shock"] = true }
 local cdUntil = {} -- spell name -> GetTime when its cooldown ends (from your casts)
+-- Shocks that leave an effect on the enemy: no point pressing them again while it lasts.
+local DOT = { ["Flame Shock"] = 12, ["Frost Shock"] = 8 }
+local applied = {} -- enemy guid -> { spell name -> GetTime when your effect on them ends }
+local nextUp -- in a fight: { kind, name } to press now, or false for nothing; nil outside fights
+HUD.NextUp = function()
+	return nextUp
+end
 
 -- How long a spell's own cooldown is, in seconds, or nil when it has none worth showing.
 local function CooldownLength(name)
@@ -263,6 +270,14 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	if type(name) ~= "string" or ns.IsSecret(name) then
 		return
 	end
+	if DOT[name] then
+		-- Remember which enemy it went on, and until when (their debuffs are hidden in combat).
+		local guid = Get(UnitGUID, "target")
+		if type(guid) == "string" and not ns.IsSecret(guid) then
+			applied[guid] = applied[guid] or {}
+			applied[guid][name] = ns.Now() + DOT[name]
+		end
+	end
 	local length = CooldownLength(name)
 	if length then
 		local untilAt = ns.Now() + length
@@ -275,6 +290,32 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 		end
 	end
 end)
+
+-- The one thing to press now, by the matchup's order: the first spell that is ready (a shock
+-- whose effect is still on this enemy is skipped; Purge is left to you, their buffs are hidden),
+-- else the most important totem that is not standing. Returns { kind, name } or false.
+local function Priority(profile, advice, target)
+	if target.exists and target.hostile then
+		for _, name in ipairs(profile.priority or profile.offense) do
+			if type(name) == "string" and name ~= "Purge" and name ~= "trinket"
+				and Get(C_Spell.GetSpellTexture, ns.Loc(name)) ~= nil and not Busy(name) then
+				local mine = DOT[name] and type(target.guid) == "string" and applied[target.guid]
+				local till = mine and mine[name]
+				if not till or till - ns.Now() < 1.5 then
+					return { kind = "spell", name = name }
+				end
+			end
+		end
+	end
+	for _, name in ipairs(advice) do
+		local element = Matchup.TOTEM_ELEMENT[name]
+		local standing = Matchup.dropped[element] == name and Matchup.SlotFilled(element) == true
+		if not standing then
+			return { kind = "totem", name = name }
+		end
+	end
+	return false
+end
 
 -- Re-checks gray/color each tick: redraws a tile only when it changed (a cooldown ending fires
 -- no event of its own).
@@ -832,6 +873,9 @@ local function RefreshTotems(glows)
 		local mine = Matchup.dropped[icon.element] == name
 		local filled = mine and Matchup.SlotFilled(icon.element) or false
 		local canGlow = glows < MAX_GLOWS
+		if nextUp ~= nil then -- in a fight only the one thing to press glows
+			canGlow = nextUp and nextUp.kind == "totem" and nextUp.name == name or false
+		end
 		if ns.IsSecret(filled) then
 			-- The game decides: dim and no glow while the totem stands.
 			icon.frame:SetAlphaFromBoolean(filled, 0.4, 1)
@@ -865,6 +909,8 @@ local function RefreshOffense(glows)
 			Draw(icon, icon.off and OFF_SCALE or 1)
 			if icon.off then
 				icon:Glow(false)
+			elseif nextUp ~= nil then -- in a fight only the one thing to press glows
+				icon:Glow(nextUp and nextUp.kind == "spell" and nextUp.name == icon.spell or false)
 			elseif icon.spell == "Earth Shock" then
 				-- Only while you can actually press it: on cooldown it stays quiet even if the
 				-- debuff still has its second charge (it lights up again when Earth Shock is back).
@@ -961,6 +1007,7 @@ function HUD.Refresh(combat)
 	local profile, key, target = Matchup.Current()
 	Matchup.Note(target, combat)
 	if not Wanted(combat, target) then
+		nextUp = nil
 		FadeOut()
 		if not Locked() then
 			HUD.ApplyClicks()
@@ -999,8 +1046,13 @@ function HUD.Refresh(combat)
 		parts.title:SetText(title .. "  |cff999999+" .. others .. "|r")
 	end
 	RefreshBars(key)
-	local glows = RefreshSurvival(0)
 	RefreshBusy()
+	nextUp = nil
+	local glows = RefreshSurvival(0)
+	if combat then
+		-- One glow in a fight: your trinket while you are held, else the next thing to press.
+		nextUp = glows > 0 and { kind = "trinket" } or Priority(profile, advice, target)
+	end
 	glows = RefreshOffense(glows) -- the shock cue first: missing totems must not use up its glow
 	RefreshTotems(glows)
 end
@@ -1061,6 +1113,7 @@ function HUD.Preview(seconds, classFile)
 	hud:Show()
 	RefreshHeader(key, profile, { exists = false })
 	RefreshBars(key)
+	nextUp = nil
 	local glows = RefreshSurvival(0)
 	glows = RefreshOffense(glows) -- the shock cue first: missing totems must not use up its glow
 	RefreshTotems(glows)
@@ -1110,6 +1163,8 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 end)
 ns.On("PLAYER_REGEN_ENABLED", function()
 	fighting = false
+	applied = {}
+	nextUp = nil
 	if ns.db and hud then
 		HUD.Refresh(false)
 		HUD.ApplyClicks()

@@ -294,6 +294,13 @@ function ns.HideTip(owner)
 	end
 end
 
+-- Should a missing shield or weapon buff pulse right now? In a fight the HUD glows only the one
+-- thing to press, so upkeep waits (shown, but quiet) until nothing else is up.
+function ns.UpkeepGlow()
+	local up = ns.HUD and ns.HUD.NextUp and ns.HUD.NextUp()
+	return up == nil or up == false
+end
+
 -- Scale for one piece ("hud", "shield", "storm" or "reminders"): the overall size times its own.
 function ns.Scale(key)
 	local db = ns.db

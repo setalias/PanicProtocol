@@ -75,7 +75,7 @@ local function ShowShield(s, preview)
 	shieldIcon:ClearTimer()
 	shieldIcon:SetLabel(preview and not ns.HUD.Docked() and "Shield popup" or nil)
 	shieldIcon:SetEstimated(false)
-	shieldIcon:Glow(true)
+	shieldIcon:Glow(ns.UpkeepGlow())
 	shieldIcon:Appear()
 end
 
@@ -125,6 +125,9 @@ function Display.Refresh()
 		shieldIcon:SetIcon(Spells.Icon(s.key or "water"))
 		shieldIcon:SetLabel(nil)
 		shieldIcon:ShowUnless(s.flag)
+		if not ns.UpkeepGlow() then
+			shieldIcon:Glow(false)
+		end
 		Display.RefreshStorm()
 		if ns.Reminders then
 			ns.Reminders.Refresh(combat)
