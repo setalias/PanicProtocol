@@ -152,6 +152,14 @@ local function NewTile(row, index)
 	time:SetFont(FONT, 10, "OUTLINE")
 	time:SetPoint("CENTER", 0, 0)
 	time:SetTextColor(0.95, 0.95, 0.95)
+	-- Out of range of your own totem: a red dot at the strip's left. The game draws a green one
+	-- over it while the totem's buff is on you (TotemRange.lua).
+	local far = strip:CreateTexture(nil, "ARTWORK")
+	far:SetTexture("Interface\\COMMON\\Indicator-Red")
+	far:SetSize(7, 7)
+	far:SetPoint("LEFT", strip, "LEFT", 1, 0)
+	far:Hide()
+	icon.farDot = far
 	strip:Hide()
 	icon.strip, icon.timeText = strip, time
 	icon.row = row
@@ -741,6 +749,9 @@ local function Layout(profile, advice, armed)
 		end
 	end
 	Arrange()
+	if ns.TotemRange then
+		ns.TotemRange.Place(tiles.totems)
+	end
 end
 
 -- -------------------------------------------------------------------- clicks
@@ -1093,6 +1104,8 @@ function HUD.UpdateTimes()
 				end
 				icon.strip:Show()
 				icon.pip:Hide()
+				icon.farDot:SetShown(icon.element ~= nil and ns.TotemRange ~= nil
+					and ns.TotemRange.Tracks(icon.options and icon.options[1]) or false)
 			elseif icon.strip then
 				icon.timeShown = nil
 				icon.strip:Hide()

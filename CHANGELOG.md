@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Totem range dot beside a standing totem's time: green while its buff is on you, red when you are out of it. Each totem is learned the first time you stand in it out of combat.
 - The HUD comes up when you start casting an attack spell at an enemy out of combat (Matchup HUD page to turn off).
 - Fixed a blocked-action error in combat from the data probe.
 - Time strip under the HUD tiles: a totem's time standing, a spell's cooldown, the trinket's cooldown (Matchup HUD page to turn off).

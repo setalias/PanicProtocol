@@ -57,6 +57,7 @@ ns.DEFAULTS = {
 		keybinds = true, -- your key on every icon
 		scale = 1,
 		times = true, -- time strip under the tiles: cooldown or totem time left
+		range = true, -- red/green dot: are you in range of your standing totem's buff
 		gcd = true, -- faint global cooldown sweep on the tiles
 		interrupt = true, -- Earth Shock glows first while your target is casting
 		dock = true, -- shield and weapon buff popups sit in the HUD's upkeep slots
@@ -67,6 +68,7 @@ ns.DEFAULTS = {
 		point = nil,
 	},
 	totemDurations = {}, -- totem name -> seconds, learned out of combat
+	totemBuffs = {}, -- totem name -> the buff ID it puts on you, learned out of combat
 	matchups = {}, -- your own totem picks and plan per class (Matchups page)
 	cooldowns = {}, -- spell name -> cooldown seconds, learned out of combat
 	probe = {

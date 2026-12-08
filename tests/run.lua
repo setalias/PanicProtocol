@@ -587,6 +587,19 @@ do
 	ns.Refresh()
 	UnitIsPlayer, C_Spell.IsSpellHarmful = wasPlayer, wasHarm
 end
+-- Totem range: the buff ID is learned out of combat, then a container watches it.
+do
+	state.combat = false
+	state.playerAuras["Grace of Air"] = { auraInstanceID = 31, spellId = 8836, applications = 0, duration = 0, expirationTime = 0 }
+	ns.TotemRange.Learn()
+	Check("totem buff learned by name", ns.db.totemBuffs["Grace of Air Totem"] == 8836)
+	Check("a totem with no buff seen is not tracked", ns.db.totemBuffs["Earthbind Totem"] == nil)
+	Check("learned buff gets its range dot", ns.TotemRange.Tracks("Grace of Air Totem"))
+	ns.db.hud.range = false
+	Check("range dot can be turned off", not ns.TotemRange.Tracks("Grace of Air Totem"))
+	ns.db.hud.range = true
+	state.playerAuras["Grace of Air"] = nil
+end
 -- Early weapon reminder: out of combat, inside the chosen minutes.
 do
 	local mh2 = _G.PanicProtocolReminder_main
