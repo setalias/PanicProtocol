@@ -427,6 +427,22 @@ state.now = state.now + 6.5
 Check("shocks back, burn still on -> Earth Shock", Next() == "Earth Shock")
 state.now = state.now + 6
 Check("burn ran out -> Flame Shock again", Next() == "Flame Shock")
+-- Global cooldown sweep: starts on a cast, on tiles not on their own cooldown.
+do
+	local tile, swept = ns.HUD.tiles.totems[1], 0
+	local real = tile.gcd.SetCooldown
+	tile.gcd.SetCooldown = function(...) swept = swept + 1 return real and real(...) end
+	state.now = state.now + 2
+	Fire("UNIT_SPELLCAST_START", "player", "cast-g", 10466)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-g", 10466)
+	Check("a cast sweeps the global cooldown once", swept == 1)
+	ns.db.hud.gcd = false
+	state.now = state.now + 2
+	Fire("UNIT_SPELLCAST_START", "player", "cast-g2", 10466)
+	Check("the sweep can be turned off", swept == 1)
+	ns.db.hud.gcd = true
+	tile.gcd.SetCooldown = real
+end
 -- The target starts a cast: Earth Shock (the interrupt) jumps the queue until it stops.
 Fire("UNIT_SPELLCAST_CHANNEL_START", "target", "cast-x", SECRET)
 Check("target casting -> Earth Shock to interrupt", Next() == "Earth Shock" and ns.HUD.NextUp().interrupt == true)

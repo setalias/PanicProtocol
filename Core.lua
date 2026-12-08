@@ -53,6 +53,7 @@ ns.DEFAULTS = {
 		showOnTarget = true, -- also out of combat while you target an enemy player
 		keybinds = true, -- your key on every icon
 		scale = 1,
+		gcd = true, -- faint global cooldown sweep on the tiles
 		interrupt = true, -- Earth Shock glows first while your target is casting
 		dock = true, -- shield and weapon buff popups sit in the HUD's upkeep slots
 		trinket = true, -- your on-use trinket as a HUD slot (glows while you are controlled)

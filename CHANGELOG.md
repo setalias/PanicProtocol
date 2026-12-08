@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Global cooldown shows as a faint quick sweep on the tiles (Matchup HUD page to turn off).
+
 ## 0.0.2
 
 - Uploads to CurseForge.
