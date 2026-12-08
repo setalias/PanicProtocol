@@ -66,14 +66,14 @@ Matchup.PROFILES = {
 	},
 	WARRIOR = {
 		plan = "Slow them  |  Heal at range  |  Hit and step out",
-		totems = { "Earthbind Totem", "Grace of Air Totem", "Healing Stream Totem", "Magma Totem" },
+		totems = { "Earthbind Totem", "Grace of Air Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "totem1", "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
 	},
 	MAGE = {
 		plan = "Interrupt  |  Purge  |  Keep pressure",
-		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Magma Totem" },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "totem1", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Frost Shock", "Stormstrike" },
 		survival = SURVIVE,
@@ -87,7 +87,7 @@ Matchup.PROFILES = {
 	},
 	PRIEST = {
 		plan = "Interrupt  |  Purge the shield  |  Stay on him",
-		totems = { "Grounding Totem", "Tremor Totem", "Disease Cleansing Totem", "Magma Totem" },
+		totems = { "Grounding Totem", "Tremor Totem", "Disease Cleansing Totem", "Searing Totem" },
 		priority = { "totem1", "Stormstrike", "totem2" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
@@ -101,14 +101,14 @@ Matchup.PROFILES = {
 	},
 	PALADIN = {
 		plan = "Purge  |  Interrupt heals",
-		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Magma Totem" },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "Stormstrike", "totem1" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	SHAMAN = {
 		plan = "Purge  |  Kill their totems",
-		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Magma Totem" },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "totem1", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
