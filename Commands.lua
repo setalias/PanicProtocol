@@ -15,7 +15,8 @@ local HELP = {
 	"/panic options  opens the settings window",
 	"/panic test  shows the HUD and every cue for a few seconds",
 	"/panic hud  turns the matchup HUD on or off",
-	"/panic vs <class>|auto  pins a matchup (rogue, mage, ...) or goes back to your target's class",
+	"/panic vs <class>  shows and pins a matchup (rogue, mage, ...) until Test or /panic clear",
+	"/panic clear  closes that preview, the HUD follows your target's class again",
 	"/panic keys  shows or hides keybinds on the HUD icons",
 	"/panic hudsize 36  HUD icon size (24 to 56, needs /reload)",
 	"/panic unlock  drag the cues where you want them, /panic lock when done",
@@ -52,6 +53,14 @@ COMMANDS.test = function()
 	Display.Test(8)
 end
 
+COMMANDS.clear = function()
+	ns.versus = nil
+	ns.HUD.EndPreview()
+	ns.HUD.Relayout()
+	Display.Refresh()
+	Say("Preview closed. HUD follows your target's class.")
+end
+
 COMMANDS.hud = function()
 	Toggle(ns.db.hud, "enabled", "matchup HUD")
 end
@@ -63,8 +72,8 @@ COMMANDS.vs = function(arg)
 		Say("HUD follows your target's class.")
 	elseif ns.Matchup.PROFILES[key] and key ~= "FIGHT" then
 		ns.versus = key
-		Say("HUD pinned to " .. arg .. " until /panic vs auto or your next /reload.")
-		ns.HUD.Preview(5, key)
+		Say("HUD shows " .. arg .. " until Test or /panic clear.")
+		ns.HUD.Preview(nil, key) -- stays up until Test or /panic clear
 	else
 		Say("classes: " .. table.concat(ns.Matchup.CLASSES, ", "):lower() .. ", or auto.")
 		return

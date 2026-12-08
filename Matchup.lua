@@ -222,6 +222,23 @@ function Matchup.Reset(key)
 	end
 end
 
+-- The totem to drop for an element in the current matchup: your pick for that element, else
+-- the one you dropped last there, else nil.
+function Matchup.TotemFor(element)
+	local profile = Matchup.Current()
+	local function Known(name)
+		local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, name)
+		return ok and type(info) == "table"
+	end
+	for _, pick in ipairs(profile.totems or {}) do
+		local name = Matchup.Pick(pick, Known)
+		if name and TOTEM_ELEMENT[name] == element then
+			return name
+		end
+	end
+	return Matchup.dropped and Matchup.dropped[element] or nil
+end
+
 -- Every totem by element, for pickers: { { element, { names } } } in element order.
 function Matchup.AllTotems()
 	local by = { earth = {}, fire = {}, water = {}, air = {} }

@@ -512,7 +512,7 @@ function HUD.ApplyClicks()
 		return
 	end
 	clicksPending = false
-	local on = ns.db.hud.clickable and hud and hud:IsShown() and mode == "live"
+	local on = ns.db.hud.clickable and hud and hud:IsShown() and (mode == "live" or HUD.Held())
 	local uiScale = UIParent:GetEffectiveScale()
 	for _, row in ipairs(ROWS) do
 		for _, icon in ipairs(tiles[row]) do
@@ -785,10 +785,26 @@ end
 HUD.KeybindsChanged = HUD.Relayout
 
 -- A preview against a class (default Rogue) for a few seconds.
+local HELD = 1e9 -- a preview that stays until ended
+
+-- True while a preview is held up (/panic vs, Matchups page) until Test or /panic clear.
+function HUD.Held()
+	return mode == "test" and testUntil - ns.Now() > HELD / 2
+end
+
+-- Ends a preview now and goes back to the live HUD.
+function HUD.EndPreview()
+	if mode == "test" then
+		testUntil = 0
+		HUD.Refresh(ns.InCombat())
+	end
+end
+
+-- Shows the HUD for a class. seconds: how long, or nil to hold it until HUD.EndPreview.
 function HUD.Preview(seconds, classFile)
 	Build()
 	mode = "test"
-	testUntil = ns.Now() + (seconds or 8)
+	testUntil = ns.Now() + (seconds or HELD)
 	local key = classFile or ns.versus or "ROGUE"
 	if not Matchup.PROFILES[key] then
 		key = "ROGUE"
@@ -804,7 +820,7 @@ function HUD.Preview(seconds, classFile)
 	local glows = RefreshSurvival(0)
 	glows = RefreshTotems(glows)
 	RefreshOffense(glows)
-	HUD.ApplyClicks() -- no clicks on a preview
+	HUD.ApplyClicks() -- no clicks on a timed preview; a held one (/panic vs) clicks like live
 end
 
 -- Unlocks the panel for dragging (true) or locks it (false).
@@ -840,6 +856,9 @@ end
 -- A fight is starting: the last moment to set up the click buttons for it.
 ns.On("PLAYER_REGEN_DISABLED", function()
 	if ns.db and hud then
+		if HUD.Held() then
+			testUntil = 0 -- a fight ends a held preview: the live HUD takes over
+		end
 		HUD.Refresh(true)
 		HUD.ApplyClicks()
 	end

@@ -151,6 +151,10 @@ ns.Refresh = Display.Refresh
 -- Shows both cues as they look in a fight, for a few seconds.
 function Display.Test(seconds)
 	Build()
+	if ns.HUD.Held() then
+		ns.HUD.EndPreview() -- Test again closes a held matchup preview
+		return
+	end
 	mode = "test"
 	testUntil = ns.Now() + (seconds or 8)
 	Display.Suppress(true)
@@ -278,7 +282,12 @@ local function PopAction(key)
 		end
 		return #list > 0 and list or nil
 	end
-	local name = ns.Reminders.ImbueName()
+	local name
+	if key == "main" or key == "off" then
+		name = ns.Reminders.ImbueName()
+	else
+		name = ns.Matchup.TotemFor(key)
+	end
 	return name and { { "type", "spell" }, { "spell", name } } or nil
 end
 
@@ -291,8 +300,15 @@ local function PopWanted(key, icon, fighting)
 		if not (ns.db.shield.enabled and ns.db.shield.clickable) then
 			return false
 		end
-	elseif not (ns.db.weapon.clickable and ns.Reminders.HandUsable(key == "main" and 1 or 2)) then
-		return false
+	elseif key == "main" or key == "off" then
+		if not (ns.db.weapon.clickable and ns.Reminders.HandUsable(key == "main" and 1 or 2)) then
+			return false
+		end
+	else
+		local t = ns.db.totems
+		if not (t.enabled and t[key] and t.clickable) or (ns.db.hud and ns.db.hud.enabled) then
+			return false -- the HUD has its own clickable totem row
+		end
 	end
 	return fighting or icon.frame:IsShown()
 end
@@ -303,7 +319,10 @@ function Display.SyncClicks(fighting)
 	if Locked() or not shieldIcon then
 		return
 	end
-	local list = { shield = shieldIcon, main = ns.Reminders.Icon("main"), off = ns.Reminders.Icon("off") }
+	local list = { shield = shieldIcon }
+	for _, key in ipairs({ "main", "off", "fire", "earth", "water", "air" }) do
+		list[key] = ns.Reminders.Icon(key)
+	end
 	local uiScale = UIParent:GetEffectiveScale() or 1
 	for key, icon in pairs(list) do
 		local attrs = PopWanted(key, icon, fighting) and PopAction(key)
