@@ -436,6 +436,12 @@ do
 	Fire("UNIT_SPELLCAST_START", "player", "cast-g", 10466)
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-g", 10466)
 	Check("a cast sweeps the global cooldown once", swept == 1)
+	local cd = C_Spell.GetSpellCooldown
+	C_Spell.GetSpellCooldown = function() return { startTime = 0, duration = 0, isActive = false } end
+	state.now = state.now + 2
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-proc", 10466)
+	Check("a proc with no global cooldown sweeps nothing", swept == 1)
+	C_Spell.GetSpellCooldown = cd
 	ns.db.hud.gcd = false
 	state.now = state.now + 2
 	Fire("UNIT_SPELLCAST_START", "player", "cast-g2", 10466)
