@@ -1,4 +1,5 @@
--- Totem range: are you standing inside your totem's aura?
+-- Totem range: are you standing inside your totem's aura? Two ways: by distance from where you
+-- dropped it (open world), else by the totem's buff, drawn by the game (below).
 --
 -- A totem with an aura puts a buff on you while you are in range (Strength of Earth, Grace of
 -- Air, Mana Spring...). Forever hides buffs from addons in combat, so the game draws the answer
@@ -38,9 +39,94 @@ local function Available()
 	return A.IsAddOnLoaded("Blizzard_AuraContainer") == true
 end
 
--- True when the range dot works for this totem (its buff is known and a container watches it).
+-- ---------------------------------------------------------------- by distance
+-- Where the open world lets addons read your position (not in dungeons or battlegrounds), the
+-- answer is plain: remember where you stood when you dropped the totem, and measure how far you
+-- have walked from it. That covers every totem, needs no learning and gives a real yes/no, so
+-- the HUD can grey the tile. The buff dots below are the fallback where position is hidden.
+
+-- Totems whose range is about the enemy, not you: no range mark.
+local ENEMY_TOTEM = {
+	["Earthbind Totem"] = true, ["Searing Totem"] = true, ["Magma Totem"] = true, ["Fire Nova Totem"] = true,
+	["Stoneclaw Totem"] = true, ["Sentry Totem"] = true,
+}
+-- Yards, when the totem's own tooltip does not say (classic values, unverified on Forever).
+local DEFAULT_RADIUS = 20
+local RADIUS = { ["Tremor Totem"] = 30 }
+local SLACK = 2 -- a totem lands a step away from your feet
+
+local spot = {} -- element -> { x, y, name } where you stood when you dropped it
+local byMap = false -- position was readable the last time we asked
+
+-- Your position in yards, or nil where the game hides it.
+function Range.Here()
+	if type(UnitPosition) ~= "function" then
+		byMap = false
+		return nil
+	end
+	local ok, y, x = pcall(UnitPosition, "player")
+	if ok and type(x) == "number" and type(y) == "number" and not ns.IsSecret(x) and not ns.IsSecret(y) then
+		byMap = true
+		return x, y
+	end
+	byMap = false
+	return nil
+end
+
+-- How far a totem reaches: read once from its tooltip ("within 20 yards"), else the default.
+local function Radius(name)
+	local saved = ns.db.totemRadius and ns.db.totemRadius[name]
+	if saved then
+		return saved
+	end
+	if C_Spell and type(C_Spell.GetSpellDescription) == "function" then
+		local ok, text = pcall(C_Spell.GetSpellDescription, ns.Loc(name))
+		if ok and type(text) == "string" and not ns.IsSecret(text) then
+			local yards = tonumber(text:match("within (%d+) y") or text:match("(%d+) yards") or text:match("(%d+) yd"))
+			if yards and yards >= 5 and yards <= 100 then
+				ns.db.totemRadius = ns.db.totemRadius or {}
+				ns.db.totemRadius[name] = yards
+				return yards
+			end
+		end
+	end
+	return RADIUS[name] or DEFAULT_RADIUS
+end
+Range.Radius = Radius
+
+-- Have you walked out of the totem you dropped for this element? true or false, or nil when it
+-- cannot be told (position hidden, not your totem, or a totem that works on enemies).
+function Range.Far(element, name)
+	local s = spot[element]
+	if not s or s.name ~= name or ENEMY_TOTEM[name] or ns.db.hud.range == false then
+		return nil
+	end
+	local x, y = Range.Here()
+	if not x then
+		return nil
+	end
+	local dx, dy = x - s.x, y - s.y
+	local reach = Radius(name) + SLACK
+	return dx * dx + dy * dy > reach * reach
+end
+
+ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
+	if unit ~= "player" or ns.IsSecret(spellID) or not ns.Matchup then
+		return
+	end
+	local element, name = ns.Matchup.TotemElement(spellID)
+	if element then
+		local x, y = Range.Here()
+		spot[element] = x and { x = x, y = y, name = name } or nil
+	end
+end)
+
+-- ---------------------------------------------------------------- by buff (fallback)
+
+-- True when the buff dot is the range mark for this totem: its buff is known, a container
+-- watches it, and your position cannot be read (else distance does the job).
 function Range.Tracks(name)
-	return name ~= nil and built[name] ~= nil and ns.db.hud.range ~= false
+	return name ~= nil and built[name] ~= nil and ns.db.hud.range ~= false and not byMap
 end
 
 -- Dresses a slot button: a dark square that hides the red dot under it, and the green dot.
@@ -114,7 +200,8 @@ function Range.Place(tiles)
 	for _, holder in pairs(holders) do
 		holder:Hide()
 	end
-	if not ns.db or ns.db.hud.range == false or ns.db.hud.times == false then
+	Range.Here()
+	if not ns.db or ns.db.hud.range == false or ns.db.hud.times == false or byMap then
 		return
 	end
 	for _, icon in ipairs(tiles or {}) do

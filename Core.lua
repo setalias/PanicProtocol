@@ -69,6 +69,7 @@ ns.DEFAULTS = {
 	},
 	totemDurations = {}, -- totem name -> seconds, learned out of combat
 	totemBuffs = {}, -- totem name -> the buff ID it puts on you, learned out of combat
+	totemRadius = {}, -- totem name -> yards it reaches, read from its tooltip
 	matchups = {}, -- your own totem picks and plan per class (Matchups page)
 	cooldowns = {}, -- spell name -> cooldown seconds, learned out of combat
 	probe = {
