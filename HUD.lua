@@ -28,7 +28,7 @@ local WIDTH = 330
 local ROW_X = 70 -- tiles start here (row labels sit left of it)
 local GAP = 7
 local ROWS = { "totems", "offense", "fire" } -- survive row dropped, fire totems added (sandy 2026-12-08)
-local ROW_LABEL = { totems = "totems", offense = "offense", fire = "fire", survival = "survive" }
+local ROW_LABEL = { totems = "totems", offense = "offense", fire = "", survival = "survive" } -- fire row has no label (sandy)
 local DEFAULT_POINT = { "TOP", "CENTER", 0, -140 }
 local ROWS_TOP = 76 -- first row starts this far below the top
 local ROW_GAP = 8
