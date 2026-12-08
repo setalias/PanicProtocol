@@ -20,7 +20,7 @@ ns.DEFAULTS = {
 		outOfCombat = false, -- also remind when out of combat
 		hideCDM = true, -- hide Blizzard's buff icons once your shield is tracked there
 		scale = 1, -- on top of the overall scale
-		size = 56, -- close to the game's own 64 px icon art (minus its 4 px edge), so it stays sharp
+		size = 42, -- sandy's pick: 75% of the old 56
 		point = nil, -- saved spot { point, relativePoint, x, y }
 	},
 	storm = {
@@ -148,13 +148,19 @@ ns.On("ADDON_LOADED", function(_, name)
 	FillDefaults(PanicProtocolDB, ns.DEFAULTS)
 	ns.db = PanicProtocolDB
 	-- Old test builds saved bigger icon sizes as defaults: move them to the sharper sizes once.
+	if not ns.db.sizesV3 then
+		ns.db.sizesV3 = true
+		if ns.db.shield.size == 56 then
+			ns.db.shield.size = 42
+		end
+	end
 	-- A pinned matchup (/panic vs) lasts only until logout or /reload, so it can't be forgotten.
 	ns.db.hud.versus = nil
 	ns.versus = nil
 	if not ns.db.sizesV2 then
 		ns.db.sizesV2 = true
 		if ns.db.shield.size == 72 then
-			ns.db.shield.size = 56
+			ns.db.shield.size = 42
 		end
 		if ns.db.storm.size == 60 then
 			ns.db.storm.size = 48
