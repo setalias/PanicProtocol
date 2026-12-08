@@ -57,6 +57,7 @@ local function Build()
 	end
 	shieldIcon = ns.NewIcon("PanicProtocolShield", ns.db.shield.size)
 	stormIcon = ns.NewIcon("PanicProtocolStorm", ns.db.storm.size)
+	stormIcon.noGCD = true -- a timer on your target, not a button
 	Place(shieldIcon, "shield")
 	Place(stormIcon, "storm")
 	shieldIcon:SetTip(function()

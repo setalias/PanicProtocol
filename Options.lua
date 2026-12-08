@@ -318,6 +318,17 @@ local function BuildReminders(page)
 		Apply)
 	page:Toggle("outOfCombat", "Also out of combat", nil, Apply)
 	page:Toggle("clickable", "Click to cast", "Casts the imbue you used last.", Apply)
+	page:Section("Before it runs out")
+	page:Toggle("early", "Remind me early",
+		"Out of combat, the popup also shows when the buff is about to run out, with the minutes left.", Apply)
+	page:Slider("Minutes ahead", nil, 1, 30, 1, function()
+		return tonumber(ns.db.weapon.earlyMinutes) or 5
+	end, function(v)
+		ns.db.weapon.earlyMinutes = math.max(1, math.min(30, math.floor(v + 0.5)))
+		Apply()
+	end, function(v)
+		return math.floor(v + 0.5) .. " min"
+	end)
 end
 
 local function BuildTotems(page)

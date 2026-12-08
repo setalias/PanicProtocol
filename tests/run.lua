@@ -239,9 +239,9 @@ C_Spell.GetSpellInfo = (function(orig) return function(name)
 	return orig(name)
 end end)(C_Spell.GetSpellInfo)
 Enum = { WeaponSlot = { MainHand = 0, OffHand = 1 } }
-local imbued = true
+local imbued, imbueLeft = true, 500000
 C_Item = { GetWeaponEnchantInfo = function(slot)
-	if slot == 0 and imbued then return { { hasEnchant = true, timeLeft = 500000, enchantIconID = 136018 } } end
+	if slot == 0 and imbued then return { { hasEnchant = true, timeLeft = imbueLeft, enchantIconID = 136018 } } end
 	return {}
 end }
 function GetInventoryItemID() return nil end
@@ -541,6 +541,34 @@ Check("Test again closes a held preview", not ns.HUD.Held())
 SlashCmdList.PANICPROTOCOL("vs mage")
 SlashCmdList.PANICPROTOCOL("clear")
 Check("/panic clear closes it and unpins", not ns.HUD.Held() and ns.versus == nil)
+-- Early weapon reminder: out of combat, inside the chosen minutes.
+do
+	local mh2 = _G.PanicProtocolReminder_main
+	local wasImbued = imbued
+	ns.Reminders.HideAll()
+	imbued, imbueLeft, state.combat = true, 400000, false
+	ns.Refresh()
+	Check("6:40 left, 5 minute lead -> quiet", not mh2.shown)
+	imbueLeft = 200000
+	ns.Refresh()
+	Check("3:20 left -> early popup", mh2.shown)
+	state.combat = true
+	ns.Reminders.HideAll()
+	ns.Refresh()
+	Check("never early in a fight", not mh2.shown)
+	state.combat = false
+	ns.db.weapon.earlyMinutes = 10
+	imbueLeft = 400000
+	ns.Refresh()
+	Check("10 minute lead catches 6:40", mh2.shown)
+	ns.db.weapon.early = false
+	ns.Reminders.HideAll()
+	ns.Refresh()
+	Check("early reminder off -> quiet", not mh2.shown)
+	ns.db.weapon.early, ns.db.weapon.earlyMinutes, imbued, imbueLeft = true, 5, wasImbued, 500000
+	ns.Reminders.HideAll()
+	ns.Refresh()
+end
 Check("mouseover macro names its spell", ns.Keybinds.MacroSpell("#showtooltip\n/cast [@mouseover,harm,nodead][] Earth Shock(Rank 7)") == "Earth Shock")
 Check("macro with no cast names nothing", ns.Keybinds.MacroSpell("/say hi") == nil)
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))

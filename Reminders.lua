@@ -230,13 +230,20 @@ local function RefreshHand(hand, key, combat)
 	local icon = icons[key]
 	local db = ns.db.weapon
 	local wanted = db.enabled and (combat or db.outOfCombat) and KnowsImbue() and (hand == 1 or OffHandWeapon())
+	local early -- minutes left, when the popup is up ahead of time
 	if wanted then
 		local imbue = Imbue(hand)
 		if imbue then
 			if imbue.icon then
 				memory.handIcon[hand] = imbue.icon
 			end
-			wanted = false
+			-- Running out soon: remind ahead of time, but never mid-fight (not a priority there).
+			local lead = db.early ~= false and (tonumber(db.earlyMinutes) or 5) * 60
+			if lead and not combat and imbue.timeLeft > 1 and imbue.timeLeft <= lead then
+				early = math.ceil(imbue.timeLeft / 60)
+			else
+				wanted = false
+			end
 		elseif imbue == nil then
 			wanted = false -- unreadable: show nothing rather than guess
 		end
@@ -244,7 +251,8 @@ local function RefreshHand(hand, key, combat)
 	if wanted then
 		icon:SetIcon(ImbueIcon(hand))
 		icon:SetLabel(nil)
-		icon:Glow(ns.UpkeepGlow())
+		icon:SetCount(early and (early .. "m") or nil)
+		icon:Glow(not early and ns.UpkeepGlow())
 		icon:Appear()
 	elseif icon:IsShown() then
 		icon:Vanish()
