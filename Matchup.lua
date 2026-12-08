@@ -236,7 +236,7 @@ end
 
 -- True when you have learned a spell (by name).
 function Matchup.Known(name)
-	local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, name)
+	local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, ns.Loc(name))
 	return ok and type(info) == "table" or false
 end
 
@@ -462,6 +462,7 @@ function Matchup.TotemElement(nameOrID)
 	local name = nameOrID
 	if type(nameOrID) == "number" and C_Spell and type(C_Spell.GetSpellName) == "function" then
 		name = Plain(C_Spell.GetSpellName, nameOrID)
+		name = type(name) == "string" and ns.Eng(name) or name
 	end
 	return type(name) == "string" and TOTEM_ELEMENT[name] or nil, name
 end

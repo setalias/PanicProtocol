@@ -52,6 +52,9 @@ ns.DEFAULTS = {
 		showOnTarget = true, -- also out of combat while you target an enemy player
 		keybinds = true, -- your key on every icon
 		scale = 1,
+		dock = true, -- shield and weapon buff popups sit in the HUD's upkeep slots
+		trinket = true, -- your on-use trinket as a HUD slot (glows while you are controlled)
+		bars = true, -- your health and mana and the target's health under the header
 		clickable = true, -- click an icon to cast it (layout holds for the whole fight)
 		size = 36,
 		point = nil,
@@ -198,6 +201,59 @@ function ns.InCombat()
 end
 
 ns.Now = Kit.Now
+
+-- -------------------------------------------------------------------- spell names by language
+-- The addon knows its spells by their English names. On other game languages the spellbook uses
+-- translated names, so ns.Loc turns an English name into the game's (through a rank 1 spell
+-- ID) and ns.Eng turns a name from the game back. On English clients both change nothing.
+-- IDs are the classic rank 1 spells (unverified on Forever beyond the ones the probe has seen).
+local SPELL_ID = {
+	["Earthbind Totem"] = 2484, ["Stoneskin Totem"] = 8071, ["Stoneclaw Totem"] = 5730,
+	["Strength of Earth Totem"] = 8075, ["Tremor Totem"] = 8143, ["Poison Cleansing Totem"] = 8166,
+	["Disease Cleansing Totem"] = 8170, ["Healing Stream Totem"] = 5394, ["Mana Spring Totem"] = 5675,
+	["Fire Resistance Totem"] = 8184, ["Mana Tide Totem"] = 16190, ["Grounding Totem"] = 8177,
+	["Windfury Totem"] = 8512, ["Grace of Air Totem"] = 8835, ["Nature Resistance Totem"] = 10595,
+	["Windwall Totem"] = 15107, ["Tranquil Air Totem"] = 25908, ["Sentry Totem"] = 6495,
+	["Searing Totem"] = 3599, ["Fire Nova Totem"] = 1535, ["Magma Totem"] = 8190,
+	["Frost Resistance Totem"] = 8181, ["Flametongue Totem"] = 8227,
+	["Stormstrike"] = 17364, ["Earth Shock"] = 8042, ["Flame Shock"] = 8050, ["Frost Shock"] = 8056,
+	["Purge"] = 370, ["Lightning Bolt"] = 403, ["Chain Lightning"] = 421, ["Lightning Shield"] = 324,
+	["Water Shield"] = 408510, ["Earth Shield"] = 974, ["Lesser Healing Wave"] = 8004,
+	["Windfury Weapon"] = 8232, ["Flametongue Weapon"] = 8024, ["Frostbrand Weapon"] = 8033,
+	["Rockbiter Weapon"] = 8017,
+}
+local toLocal, toEnglish -- built on first use, only on non-English clients
+
+local function BuildNames()
+	toLocal, toEnglish = {}, {}
+	local locale = type(_G.GetLocale) == "function" and _G.GetLocale() or "enUS"
+	if locale == "enUS" or locale == "enGB" or not (C_Spell and type(C_Spell.GetSpellName) == "function") then
+		return
+	end
+	for english, id in pairs(SPELL_ID) do
+		local ok, name = pcall(C_Spell.GetSpellName, id)
+		if ok and type(name) == "string" and not ns.IsSecret(name) and name ~= "" then
+			toLocal[english] = name
+			toEnglish[name] = english
+		end
+	end
+end
+
+-- The game's name for one of our (English) spell names.
+function ns.Loc(name)
+	if not toLocal then
+		BuildNames()
+	end
+	return toLocal[name] or name
+end
+
+-- Our (English) name for a spell name the game gave us.
+function ns.Eng(name)
+	if not toEnglish then
+		BuildNames()
+	end
+	return toEnglish[name] or name
+end
 
 -- Scale for one piece ("hud", "shield", "storm" or "reminders"): the overall size times its own.
 function ns.Scale(key)

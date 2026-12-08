@@ -27,10 +27,16 @@ local MAX_GLOWS = 3
 local WIDTH = 330
 local ROW_X = 14 -- tiles start here, lined up with the bars (no row labels, sandy)
 local GAP = 7
+local TILE_ROWS = { "totems", "offense", "fire", "survival" } -- survival: the trinket slot on the fire row
 local ROWS = { "totems", "offense", "fire" } -- survive row dropped, fire totems added (sandy 2026-12-08)
 local DEFAULT_POINT = { "TOP", "CENTER", 0, -140 }
-local ROWS_TOP = 76 -- first row starts this far below the top
+local HEADER_H = 36 -- class icon, name and plan on one line
+local BARS_H = 32 -- health, mana and target bars with the target's name (optional)
 local ROW_GAP = 8
+local OFF_SCALE = 0.7 -- a tile the fight does not ask for is drawn smaller (its click spot stays)
+local ELEMENT_COLOR = {
+	earth = { 0.72, 0.5, 0.24 }, fire = { 0.95, 0.33, 0.16 }, water = { 0.3, 0.6, 1 }, air = { 0.82, 0.9, 1 },
+}
 
 local hud -- the frame
 local parts = {}
@@ -70,7 +76,7 @@ local function SpellTexture(name)
 	if not (C_Spell and type(C_Spell.GetSpellTexture) == "function") then
 		return nil
 	end
-	local tex = Get(C_Spell.GetSpellTexture, name)
+	local tex = Get(C_Spell.GetSpellTexture, ns.Loc(name))
 	if tex == nil or ns.IsSecret(tex) then
 		return nil
 	end
@@ -115,8 +121,34 @@ local function NewTile(row, index)
 	key:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -2)
 	key:SetTextColor(0.92, 0.92, 0.92)
 	icon.key = key
+	-- Priority number (top left, gold), only shown where the spot no longer says it.
+	local rank = over:CreateFontString(nil, "OVERLAY")
+	rank:SetFont(FONT, math.max(10, math.floor(size * 0.32)), "OUTLINE")
+	rank:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -2)
+	rank:SetTextColor(1, 0.82, 0.2)
+	icon.rankText = rank
+	-- A thin line under a totem tile in its element's color.
+	local pip = over:CreateTexture(nil, "ARTWORK")
+	pip:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 4, -2)
+	pip:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -4, -2)
+	pip:SetHeight(2)
+	pip:Hide()
+	icon.pip = pip
 	icon.row = row
 	return icon
+end
+
+-- Draws a tile at a share of its full size, centered on its spot (the click button over it
+-- keeps the full spot).
+local function Draw(icon, s)
+	if icon.drawn == s then
+		return
+	end
+	icon.drawn = s
+	local f = icon.frame
+	f:SetScale(s)
+	f:ClearAllPoints()
+	f:SetPoint("CENTER", parts.rows[icon.row], "LEFT", (icon.x + ns.db.hud.size / 2) / s, 0)
 end
 
 -- The tile at row/index, built on first use and placed in its fixed spot.
@@ -126,9 +158,9 @@ local function Tile(row, index)
 		list[index] = NewTile(row, index)
 	end
 	local icon = list[index]
-	local size = ns.db.hud.size
-	icon.frame:ClearAllPoints()
-	icon.frame:SetPoint("LEFT", parts.rows[row], "LEFT", ROW_X + (index - 1) * (size + GAP), 0)
+	icon.x = ROW_X + (index - 1) * (ns.db.hud.size + GAP)
+	icon.drawn = nil
+	Draw(icon, 1)
 	return icon
 end
 
@@ -169,7 +201,7 @@ end
 
 -- True while the spell is on its own cooldown. Also returns the cooldown info table.
 local function Busy(name)
-	local info = Get(C_Spell.GetSpellCooldown, name)
+	local info = Get(C_Spell.GetSpellCooldown, ns.Loc(name))
 	if type(info) ~= "table" then
 		return false, info
 	end
@@ -203,7 +235,7 @@ local function RefreshCooldown(icon)
 	local busy, info = Busy(name)
 	icon.busy = busy
 	if busy then
-		local dur = Get(C_Spell.GetSpellCooldownDuration, name)
+		local dur = Get(C_Spell.GetSpellCooldownDuration, ns.Loc(name))
 		if not icon:SetDuration(dur) and type(info) == "table" then
 			local ok = pcall(icon.cooldown.SetCooldown, icon.cooldown, info.startTime, info.duration)
 			if not ok then
@@ -222,6 +254,9 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 		return
 	end
 	local name = Get(C_Spell.GetSpellName, spellID)
+	if type(name) == "string" and not ns.IsSecret(name) then
+		name = ns.Eng(name)
+	end
 	if type(name) ~= "string" or ns.IsSecret(name) then
 		return
 	end
@@ -261,7 +296,7 @@ local function Build()
 		return
 	end
 	local size = ns.db.hud.size
-	local height = ROWS_TOP + #ROWS * (size + ROW_GAP) + 6
+	local height = HEADER_H + BARS_H + #ROWS * (size + ROW_GAP) + 6
 	hud = CreateFrame("Frame", "PanicProtocolHUD", UIParent)
 	hud:SetSize(WIDTH, height)
 	hud:SetFrameStrata("MEDIUM")
@@ -278,19 +313,21 @@ local function Build()
 
 	-- Header: class icon, class name, plan.
 	local classIcon = hud:CreateTexture(nil, "ARTWORK")
-	classIcon:SetSize(34, 34)
+	classIcon:SetSize(24, 24)
 	classIcon:SetPoint("TOPLEFT", 14, -6)
 	parts.classIcon = classIcon
 
 	local title = hud:CreateFontString(nil, "OVERLAY")
-	title:SetFont(FONT, 16, "OUTLINE")
-	title:SetPoint("TOPLEFT", classIcon, "TOPRIGHT", 12, -1)
+	title:SetFont(FONT, 14, "OUTLINE")
+	title:SetPoint("LEFT", classIcon, "RIGHT", 8, 0)
 	title:SetShadowColor(0, 0, 0, 0.9)
 	title:SetShadowOffset(1, -1)
 	parts.title = title
 	local plan = hud:CreateFontString(nil, "OVERLAY")
 	plan:SetFont(FONT, 11, "")
-	plan:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
+	plan:SetPoint("LEFT", title, "RIGHT", 10, -1)
+	plan:SetJustifyH("LEFT")
+	plan:SetWordWrap(false)
 	plan:SetTextColor(0.85, 0.82, 0.75)
 	plan:SetShadowColor(0, 0, 0, 1)
 	plan:SetShadowOffset(1, -1)
@@ -315,10 +352,10 @@ local function Build()
 		return bar
 	end
 	local barW = (WIDTH - 28 - 10) / 2
-	parts.health = Bar(14, -48, barW, 11, 0.25, 0.8, 0.3)
-	parts.mana = Bar(14, -61, barW, 4, 0.2, 0.45, 1)
+	parts.health = Bar(14, -HEADER_H, barW, 11, 0.25, 0.8, 0.3)
+	parts.mana = Bar(14, -HEADER_H - 13, barW, 4, 0.2, 0.45, 1)
 	parts.mana.text:Hide()
-	parts.target = Bar(14 + barW + 10, -48, barW, 11, 0.8, 0.2, 0.2)
+	parts.target = Bar(14 + barW + 10, -HEADER_H, barW, 11, 0.8, 0.2, 0.2)
 	local who = parts.target:CreateFontString(nil, "OVERLAY")
 	who:SetFont(FONT, 9, "OUTLINE")
 	who:SetPoint("TOPRIGHT", parts.target, "BOTTOMRIGHT", 0, -2)
@@ -330,9 +367,11 @@ local function Build()
 	for i, row in ipairs(ROWS) do
 		local holder = CreateFrame("Frame", nil, hud)
 		holder:SetSize(WIDTH, size)
-		holder:SetPoint("TOPLEFT", 0, -ROWS_TOP - (i - 1) * (size + ROW_GAP))
+		holder.top = HEADER_H + BARS_H + (i - 1) * (size + ROW_GAP)
+		holder:SetPoint("TOPLEFT", 0, -holder.top)
 		parts.rows[row] = holder
 	end
+	parts.rows.survival = parts.rows.fire -- the trinket slot shares the fire row
 
 	-- Fades.
 	local fadeIn = hud:CreateAnimationGroup()
@@ -369,7 +408,7 @@ function HUD.StormSpot(cueScale)
 	end
 	local size = ns.db.hud.size
 	local k = ns.Scale("hud") / (cueScale or 1) -- offsets are in the cue's own scale
-	return "CENTER", hud, "TOPLEFT", -48 * k, (-ROWS_TOP - (size + ROW_GAP) - size / 2) * k
+	return "CENTER", hud, "TOPLEFT", -48 * k, (-parts.rows.offense.top - size / 2) * k
 end
 
 -- Puts the panel at its saved spot (or the default) and scale.
@@ -384,6 +423,74 @@ function HUD.Place()
 	hud:SetScale(ns.Scale("hud"))
 	if HUD.ApplyClicks then
 		HUD.ApplyClicks()
+	end
+end
+
+-- -------------------------------------------------------------------- the dock
+-- The right end of the fire row holds the upkeep slots, counted from the right: shield, main
+-- hand buff, off hand buff, then your trinket. The shield and weapon popups move in here
+-- (Display and Reminders place them); the trinket is a HUD tile.
+
+-- True when the popups live inside the panel.
+function HUD.Docked()
+	return hud ~= nil and ns.db.hud.enabled and ns.db.hud.dock ~= false and true or false
+end
+
+-- Left edge of dock slot n (1 = rightmost), from the row's left.
+local function DockX(n)
+	local size = ns.db.hud.size
+	return WIDTH - 14 - size - (n - 1) * (size + GAP)
+end
+
+-- The scale that draws a popup of frameSize as big as a HUD tile.
+function HUD.DockScale(frameSize)
+	return ns.Scale("hud") * ns.db.hud.size / frameSize
+end
+
+-- Point args that center a frame drawn at scale on dock slot n.
+function HUD.DockSpot(n, scale)
+	local size = ns.db.hud.size
+	local k = ns.Scale("hud") / scale -- offsets are in the frame's own scale
+	return "CENTER", hud, "TOPLEFT", (DockX(n) + size / 2) * k, -(parts.rows.fire.top + size / 2) * k
+end
+
+-- The dock slot your trinket takes: after the weapon slots in use.
+local function TrinketSlot()
+	if not HUD.Docked() then
+		return 1
+	end
+	return ns.Reminders and ns.Reminders.HandUsable(2) and 4 or 3
+end
+
+-- Closes the panel up: bars only when wanted, and rows without tiles take no room.
+local function Arrange()
+	local size = ns.db.hud.size
+	local bars = ns.db.hud.bars ~= false
+	for _, part in ipairs({ parts.health, parts.mana, parts.target, parts.targetName }) do
+		part:SetShown(bars)
+	end
+	local y = HEADER_H + (bars and BARS_H or 0)
+	for _, row in ipairs(ROWS) do
+		local holder = parts.rows[row]
+		local used = false
+		for _, icon in ipairs(tiles[row]) do
+			used = used or icon.frame:IsShown()
+		end
+		if row == "fire" then
+			used = used or HUD.Docked() or (tiles.survival[1] and tiles.survival[1].frame:IsShown()) or false
+		end
+		holder.top = y
+		holder:ClearAllPoints()
+		holder:SetPoint("TOPLEFT", 0, -y)
+		if used then
+			y = y + size + ROW_GAP
+		end
+	end
+	hud:SetHeight(y + 6)
+	local sig = parts.rows.offense.top .. ":" .. parts.rows.fire.top .. ":" .. tostring(HUD.Docked())
+	if sig ~= parts.arranged and ns.Display and ns.Display.Dock then
+		parts.arranged = sig
+		ns.Display.Dock() -- the docked popups and the Stormstrike cue follow the rows
 	end
 end
 
@@ -412,11 +519,13 @@ end
 -- advised ones), because spots and clicks cannot change until the fight ends.
 -- Spells you do not know are left out; order otherwise fixed.
 local function Layout(profile, advice, armed)
-	for _, row in ipairs(ROWS) do
+	for _, row in ipairs(TILE_ROWS) do
 		for _, icon in ipairs(tiles[row]) do
 			icon:HideNow()
 			icon.spell, icon.element, icon.options, icon.trinketSlot = nil, nil, nil, nil
 			icon.rank, icon.off = nil, nil
+			icon.rankText:SetText("")
+			icon.pip:Hide()
 		end
 	end
 	-- Your totems, most important on the left.
@@ -436,6 +545,9 @@ local function Layout(profile, advice, armed)
 			icon.element, icon.options = element, { name }
 			icon:SetIcon(SpellTexture(name) or "Interface\\Icons\\Spell_Nature_StoneSkinTotem")
 			ShowKey(icon, name)
+			local c = ELEMENT_COLOR[element]
+			icon.pip:SetColorTexture(c[1], c[2], c[3], 0.85)
+			icon.pip:Show()
 		end
 	end
 	-- The soft plate reaches further right when the fight grid needs more room than usual
@@ -482,6 +594,22 @@ local function Layout(profile, advice, armed)
 			end
 		end
 	end
+	-- Your on-use trinket, in the dock: it glows while you are stunned, feared or otherwise held.
+	if ns.db.hud.trinket ~= false then
+		local slot, _, tex, itemName = Trinket()
+		if slot then
+			local icon = Tile("survival", 1)
+			icon.x = DockX(TrinketSlot())
+			icon.drawn = nil
+			Draw(icon, 1)
+			Plain(icon)
+			icon.trinketSlot = slot
+			icon:SetIcon(tex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02")
+			ShowKey(icon, itemName)
+			RefreshCooldown(icon)
+		end
+	end
+	Arrange()
 end
 
 -- -------------------------------------------------------------------- clicks
@@ -522,16 +650,16 @@ local function ClickAction(icon)
 		return "item", tostring(icon.trinketSlot)
 	end
 	if icon.spell then
-		return "spell", icon.spell
+		return "spell", ns.Loc(icon.spell)
 	end
 	if icon.options then
 		local dropped = Matchup.dropped[icon.element]
 		for _, name in ipairs(icon.options) do
 			if name == dropped then
-				return "spell", name
+				return "spell", ns.Loc(name)
 			end
 		end
-		return "spell", icon.options[1]
+		return "spell", ns.Loc(icon.options[1])
 	end
 	return nil
 end
@@ -546,19 +674,21 @@ function HUD.ApplyClicks()
 	clicksPending = false
 	local on = ns.db.hud.clickable and hud and hud:IsShown() and (mode == "live" or HUD.Held())
 	local uiScale = UIParent:GetEffectiveScale()
-	for _, row in ipairs(ROWS) do
+	for _, row in ipairs(TILE_ROWS) do
 		for _, icon in ipairs(tiles[row]) do
 			local kind, value = ClickAction(icon)
 			local f = icon.frame
 			if on and kind and f:IsShown() then
 				local b = ClickButton(icon)
+				-- The full spot, whatever size the tile is drawn at right now.
 				local x, y = f:GetCenter()
 				local k = (f:GetEffectiveScale() or 1) / (uiScale or 1)
+				local side = ns.db.hud.size * (hud:GetEffectiveScale() or 1) / (uiScale or 1)
 				b:ClearAllPoints()
 				if x and y then
 					b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
 				end
-				b:SetSize((f:GetWidth() or 0) * k, (f:GetHeight() or 0) * k)
+				b:SetSize(side, side)
 				b:SetAttribute("type", kind)
 				b:SetAttribute(kind, value)
 				b:Show()
@@ -592,6 +722,8 @@ local function RefreshHeader(key, profile, target)
 		parts.title:SetTextColor(0.95, 0.85, 0.6)
 	end
 	parts.plan:SetText(profile.plan)
+	local used = parts.title:GetStringWidth()
+	parts.plan:SetWidth(math.max(40, WIDTH - 14 - 24 - 8 - (type(used) == "number" and used or 80) - 10 - 14))
 end
 
 -- Fills a bar from the game's numbers (secret values are passed straight to the bar).
@@ -650,7 +782,7 @@ local function Mark(advice, profile)
 		if icon.options then
 			icon.rank = rank[icon.options[1]]
 			icon.off = icon.rank == nil
-			icon:SetCount(icon.rank and icon.rank ~= i and icon.rank or nil)
+			icon.rankText:SetText(icon.rank and icon.rank ~= i and icon.rank or "")
 		end
 	end
 	local want = {}
@@ -674,6 +806,7 @@ local function RefreshTotems(glows)
 	local ranked = {}
 	for _, icon in ipairs(tiles.totems) do
 		if icon.element and icon.frame:IsShown() then
+			Draw(icon, icon.off and OFF_SCALE or 1)
 			if icon.off then
 				icon:EndFlagMode()
 				icon.frame:SetAlpha(OFF_ALPHA)
@@ -722,6 +855,7 @@ local function RefreshOffense(glows)
 	for _, icon in ipairs(tiles.offense) do
 		if icon.spell and icon.frame:IsShown() then
 			icon.frame:SetAlpha(icon.off and OFF_ALPHA or 1)
+			Draw(icon, icon.off and OFF_SCALE or 1)
 			if icon.off then
 				icon:Glow(false)
 			elseif icon.spell == "Earth Shock" then
@@ -750,6 +884,7 @@ local function RefreshSurvival(glows)
 	for _, icon in ipairs(tiles.survival) do
 		if icon.trinketSlot and icon.frame:IsShown() then
 			local on = cc and not icon.icon:IsDesaturated() and glows < MAX_GLOWS
+			icon.frame:SetAlpha(on and 1 or 0.55) -- quiet until you need it
 			icon:Glow(on)
 			glows = glows + (on and 1 or 0)
 		end
@@ -762,7 +897,7 @@ function HUD.RefreshCooldowns()
 	if not hud or not hud:IsShown() then
 		return
 	end
-	for _, row in ipairs({ "offense", "fire" }) do
+	for _, row in ipairs({ "offense", "fire", "survival" }) do
 		for _, icon in ipairs(tiles[row]) do
 			if icon.frame:IsShown() then
 				RefreshCooldown(icon)

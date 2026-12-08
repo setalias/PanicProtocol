@@ -31,7 +31,7 @@ Spells.NATURE = { earthShock = true, lightningBolt = true, chainLightning = true
 local function Info(name)
 	local S = C_Spell
 	if type(S) == "table" and type(S.GetSpellInfo) == "function" then
-		local ok, info = pcall(S.GetSpellInfo, name)
+		local ok, info = pcall(S.GetSpellInfo, ns.Loc(name))
 		if ok and type(info) == "table" then
 			return info
 		end
@@ -68,7 +68,7 @@ end
 -- The localized-as-typed name for key.
 function Spells.Name(key)
 	local entry = Spells.LIST[key]
-	return entry and entry.name or key
+	return entry and ns.Loc(entry.name) or key
 end
 
 -- The key whose spell matches a cast spell ID or name (both readable), or nil.
@@ -86,6 +86,7 @@ function Spells.KeyForCast(spellID)
 	if type(S) == "table" and type(S.GetSpellName) == "function" then
 		local ok, name = pcall(S.GetSpellName, spellID)
 		if ok and type(name) == "string" and not ns.IsSecret(name) then
+			name = ns.Eng(name)
 			for key, entry in pairs(Spells.LIST) do
 				if entry.name == name then
 					return key
