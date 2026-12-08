@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.2
+
+- Uploads to CurseForge.
+
 ## 0.0.1
 
 First release. Enhancement Shaman.
