@@ -22,8 +22,8 @@ Icon.__index = Icon
 ns.icons = {} -- every icon built, for the global cooldown sweep
 
 -- Starts the faint global cooldown sweep on every showing icon that is a button you press and
--- is not on its own cooldown. The game's own timer is used where it can be handed over
--- (secret-safe), else 1.5 s from now. Called on your casts.
+-- is not on its own cooldown, timed by the game's own global cooldown where readable, else 1.5 s.
+-- Called on your casts.
 local GCD_SPELL, GCD_LENGTH = 61304, 1.5
 local gcdUntil = 0
 function ns.SweepGCD()
@@ -34,19 +34,33 @@ function ns.SweepGCD()
 	if now < gcdUntil - 0.2 then
 		return -- already sweeping (a cast's start and its success both land here)
 	end
-	gcdUntil = now + GCD_LENGTH
-	local dur
-	if C_Spell and type(C_Spell.GetSpellCooldownDuration) == "function" then
-		local ok, d = pcall(C_Spell.GetSpellCooldownDuration, GCD_SPELL)
-		dur = ok and d or nil
+	-- Only when the game says the global cooldown really started: procs and passive effects
+	-- also report as your casts, and they must not sweep anything.
+	local start, length = now, GCD_LENGTH
+	local info
+	if C_Spell and type(C_Spell.GetSpellCooldown) == "function" then
+		local ok, i = pcall(C_Spell.GetSpellCooldown, GCD_SPELL)
+		info = ok and type(i) == "table" and i or nil
 	end
+	if not info then
+		return
+	end
+	local s, d, active = info.startTime, info.duration, info.isActive
+	if not ns.IsSecret(s) and not ns.IsSecret(d) and type(s) == "number" and type(d) == "number" then
+		if d <= 0 or s <= 0 or s + d <= now then
+			return
+		end
+		start, length = s, d
+	elseif ns.IsSecret(active) or active ~= true then
+		return
+	end
+	gcdUntil = start + length
 	for _, icon in ipairs(ns.icons) do
 		if not icon.noGCD and icon.frame:IsShown() then
 			if icon.busy then
 				icon.gcd:Clear()
-			elseif not (dur ~= nil and type(icon.gcd.SetCooldownFromDurationObject) == "function"
-				and pcall(icon.gcd.SetCooldownFromDurationObject, icon.gcd, dur)) then
-				icon.gcd:SetCooldown(now, GCD_LENGTH)
+			else
+				icon.gcd:SetCooldown(start, length)
 			end
 		end
 	end
