@@ -655,6 +655,7 @@ local function Layout(profile, advice, armed)
 			icon.rank, icon.off = nil, nil
 			icon.rankText:SetText("")
 			icon.pip:Hide()
+			icon.wantPip = nil
 		end
 	end
 	-- Your totems, most important on the left.
@@ -677,6 +678,7 @@ local function Layout(profile, advice, armed)
 			local c = ELEMENT_COLOR[element]
 			icon.pip:SetColorTexture(c[1], c[2], c[3], 0.85)
 			icon.pip:Show()
+			icon.wantPip = true
 		end
 	end
 	-- The soft plate reaches further right when the fight grid needs more room than usual
@@ -1077,10 +1079,24 @@ function HUD.UpdateTimes()
 					icon.timeShown = text
 					icon.timeText:SetText(text)
 				end
+				-- The element's color moves into the number while the strip is up, so the color
+				-- line never runs through the text.
+				local c = icon.element and ELEMENT_COLOR[icon.element]
+				local tint = c and icon.element or "plain"
+				if icon.timeTint ~= tint then
+					icon.timeTint = tint
+					if c then
+						icon.timeText:SetTextColor(c[1] * 0.6 + 0.4, c[2] * 0.6 + 0.4, c[3] * 0.6 + 0.4)
+					else
+						icon.timeText:SetTextColor(0.95, 0.95, 0.95)
+					end
+				end
 				icon.strip:Show()
+				icon.pip:Hide()
 			elseif icon.strip then
 				icon.timeShown = nil
 				icon.strip:Hide()
+				icon.pip:SetShown(icon.wantPip and icon.frame:IsShown() or false)
 			end
 			-- The strip carries the number, so the game's own countdown stays off the art.
 			if icon.numbersOff ~= on then
