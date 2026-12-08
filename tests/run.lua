@@ -382,7 +382,7 @@ SlashCmdList.PANICPROTOCOL("options")
 Check("settings window opens", _G.PanicProtocolSettings ~= nil)
 -- The fight grid: spots hold, advice follows the group.
 local function Has(n) return state.known[n] end
-for _, n in ipairs({ "Tremor Totem", "Grounding Totem", "Windfury Totem", "Searing Totem", "Healing Stream Totem" }) do
+for _, n in ipairs({ "Tremor Totem", "Grounding Totem", "Windfury Totem", "Grace of Air Totem", "Searing Totem", "Healing Stream Totem" }) do
 	state.known[n] = true
 end
 function UnitIsPlayer() return true end
