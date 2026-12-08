@@ -120,15 +120,31 @@ Matchup.PROFILES = {
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
-	-- Monsters, or a player whose class the game keeps hidden.
+	-- Melee monsters, or a player whose class the game keeps hidden. Most monster fights are
+	-- short, so the damage totem goes first; Strength of Earth helps your hits; Mana Spring only
+	-- pays off over a long fight; Grace of Air is the weakest drop for one monster.
 	FIGHT = {
 		plan = "Stormstrike, then Earth Shock",
-		totems = { "Strength of Earth Totem", "Grace of Air Totem", "Searing Totem", "Mana Spring Totem" },
+		totems = { "Searing Totem", "Strength of Earth Totem", "Mana Spring Totem", "Grace of Air Totem" },
 		priority = { "Stormstrike", "Earth Shock" },
 		offense = { "Stormstrike", "Earth Shock", "Flame Shock" },
 		survival = SURVIVE,
 	},
+	-- Caster monsters (the game gives monsters a class: Mage and the like cast). Grounding eats
+	-- a spell; Earth Shock is kept for their casts (the interrupt cue).
+	CASTER = {
+		plan = "Interrupt  |  Ground a spell  |  Stay in melee",
+		totems = { "Searing Totem", "Grounding Totem", "Strength of Earth Totem", "Mana Spring Totem" },
+		priority = { "Stormstrike", "Flame Shock" },
+		offense = { "Stormstrike", "Earth Shock", "Flame Shock" },
+		survival = SURVIVE,
+	},
 }
+
+-- The monster matchups (not player classes).
+Matchup.MONSTER = { FIGHT = true, CASTER = true }
+-- Monster classes that cast (classic monsters are Warrior, Paladin, Rogue or Mage).
+local CASTER_CLASS = { MAGE = true, PRIEST = true, WARLOCK = true, SHAMAN = true, DRUID = true }
 
 -- The fire row under offense, in every matchup (sandy 2026-12-08). Fire Nova is a totem on some
 -- clients and a plain spell on others: whichever you know.
@@ -388,7 +404,7 @@ function Matchup.Advice(key, known)
 	end
 	if next(weights) == nil then
 		weights[key] = 1
-	elseif key ~= "FIGHT" then
+	elseif not Matchup.MONSTER[key] then
 		weights[key] = (weights[key] or 0) + 0.25 -- who you are on right now breaks ties
 	end
 	local score, first = {}, {}
@@ -454,6 +470,7 @@ function Matchup.TotemKit(known)
 		keys[#keys + 1] = class
 	end
 	keys[#keys + 1] = "FIGHT"
+	keys[#keys + 1] = "CASTER"
 	for _, class in ipairs(keys) do
 		for _, pick in ipairs(Matchup.Profile(class).totems) do
 			local name = Matchup.Pick(pick, known)
@@ -469,7 +486,7 @@ end
 -- Every offense spell any matchup uses, in a steady order.
 function Matchup.OffenseKit()
 	local seen, list = {}, {}
-	local keys = { "FIGHT" }
+	local keys = { "FIGHT", "CASTER" }
 	for _, class in ipairs(Matchup.CLASSES) do
 		keys[#keys + 1] = class
 	end
@@ -533,7 +550,7 @@ function Matchup.ReadTarget()
 end
 
 -- The profile for the current engagement: profile, key, target.
--- key is a class file, or "FIGHT" for monsters and unknown classes.
+-- key is a class file, "CASTER" for caster monsters, or "FIGHT" for other monsters and unknown classes.
 function Matchup.Current()
 	local t = Matchup.ReadTarget()
 	local pinned = ns.versus -- pinned for this session only
@@ -543,7 +560,8 @@ function Matchup.Current()
 	if t.player and t.class and Matchup.PROFILES[t.class] then
 		return Matchup.Profile(t.class), t.class, t
 	end
-	return Matchup.Profile("FIGHT"), "FIGHT", t
+	local key = (t.exists and not t.player and CASTER_CLASS[t.class or ""]) and "CASTER" or "FIGHT"
+	return Matchup.Profile(key), key, t
 end
 
 -- Element of a totem by name (or spell ID), or nil when it is not a totem.

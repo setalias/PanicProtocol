@@ -850,7 +850,7 @@ end
 -- Header text and art for the matchup.
 local function RefreshHeader(key, profile, target)
 	local icon = parts.classIcon
-	if key ~= "FIGHT" and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[key] then
+	if not Matchup.MONSTER[key] and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[key] then
 		if not pcall(icon.SetAtlas, icon, "classicon-" .. key:lower()) or not icon:GetAtlas() then
 			local c = _G.CLASS_ICON_TCOORDS[key]
 			icon:SetTexture(CLASS_ICONS)
@@ -908,7 +908,7 @@ local function RefreshBars(key)
 	FillBar(parts.health, "player")
 	FillBar(parts.mana, "player", true)
 	FillBar(parts.target, "target")
-	if key ~= "FIGHT" then
+	if not Matchup.MONSTER[key] then
 		parts.target:SetStatusBarColor(ClassColor(key))
 	else
 		parts.target:SetStatusBarColor(0.8, 0.2, 0.2)
