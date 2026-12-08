@@ -12,12 +12,14 @@ ns.DEFAULTS = {
 	enabled = true,
 	scale = 1,
 	minimapHide = false,
+	reminderScale = 1, -- weapon and totem popups, on top of scale
 	locked = true,
 	shield = {
 		enabled = true,
 		which = "auto", -- auto (last one you cast), water, lightning
 		outOfCombat = false, -- also remind when out of combat
 		hideCDM = true, -- hide Blizzard's buff icons once your shield is tracked there
+		scale = 1, -- on top of the overall scale
 		size = 56, -- close to the game's own 64 px icon art (minus its 4 px edge), so it stays sharp
 		point = nil, -- saved spot { point, relativePoint, x, y }
 	},
@@ -27,6 +29,7 @@ ns.DEFAULTS = {
 		ids = {}, -- Stormstrike debuff IDs learned on this client
 		estimate = true, -- fall back to your own casts when the aura container is not available
 		label = "Shock now",
+		scale = 1,
 		size = 48,
 		point = nil,
 	},
@@ -44,6 +47,7 @@ ns.DEFAULTS = {
 		enabled = true, -- the matchup panel below your character
 		showOnTarget = true, -- also out of combat while you target an enemy player
 		keybinds = true, -- your key on every icon
+		scale = 1,
 		clickable = true, -- click an icon to cast it (layout holds for the whole fight)
 		size = 36,
 		point = nil,
@@ -177,3 +181,13 @@ function ns.InCombat()
 end
 
 ns.Now = Kit.Now
+
+-- Scale for one piece ("hud", "shield", "storm" or "reminders"): the overall size times its own.
+function ns.Scale(key)
+	local db = ns.db
+	if not db then
+		return 1
+	end
+	local own = key == "reminders" and db.reminderScale or (db[key] and db[key].scale)
+	return (db.scale or 1) * (own or 1)
+end

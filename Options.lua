@@ -27,6 +27,29 @@ end
 
 -- ----------------------------------------------------------------- pages
 
+-- 1.234 -> 1.23
+local function Round(v)
+	return math.floor(v * 100 + 0.5) / 100
+end
+
+-- 1.25 -> "125%"
+local function Percent(v)
+	return ("%d%%"):format(math.floor(v * 100 + 0.5))
+end
+
+-- A size slider for one piece. where() returns its table and key (key defaults to "scale").
+-- Changes show right away, nothing to reload.
+local function SizeSlider(page, label, note, where)
+	page:Slider(label, note, 0.5, 2.5, 0.05, function()
+		local t, key = where()
+		return t[key or "scale"] or 1
+	end, function(v)
+		local t, key = where()
+		t[key or "scale"] = Round(v)
+		ns.Display.ApplyScales()
+	end, Percent)
+end
+
 local function BuildGeneral(page)
 	page:Buttons({
 		{ "Test the cues", 120, function()
@@ -45,13 +68,31 @@ local function BuildGeneral(page)
 	})
 	page:Section("Panic Protocol")
 	page:Toggle("enabled", "Turned on", "Everything Panic Protocol shows. Off hides it all.", Apply)
-	page:Slider("Size", "Scales the HUD and every cue together.", 0.5, 2.5, 0.05, function()
+	page:Section("Sizes")
+	page:Slider("Everything", "Scales the HUD and every cue together.", 0.5, 2.5, 0.05, function()
 		return ns.db.scale or 1
 	end, function(v)
-		ns.Display.SetScale(math.floor(v * 100 + 0.5) / 100)
-	end, function(v)
-		return ("%.2f"):format(v)
+		ns.Display.SetScale(Round(v))
+	end, Percent)
+	SizeSlider(page, "Matchup HUD", nil, function()
+		return ns.db.hud
 	end)
+	SizeSlider(page, "Shield popup", nil, function()
+		return ns.db.shield
+	end)
+	SizeSlider(page, "Stormstrike cue", nil, function()
+		return ns.db.storm
+	end)
+	SizeSlider(page, "Weapon and totem popups", nil, function()
+		return ns.db, "reminderScale"
+	end)
+	page:Buttons({
+		{ "Reset sizes", 110, function()
+			ns.db.scale, ns.db.hud.scale, ns.db.shield.scale, ns.db.storm.scale, ns.db.reminderScale = 1, 1, 1, 1, 1
+			ns.Display.ApplyScales()
+			Options.Refresh()
+		end },
+	})
 	page:Section("Minimap")
 	page:Check("Minimap button", "Left click opens this window.", function()
 		return not ns.db.minimapHide
@@ -95,12 +136,8 @@ local function BuildHUD(page)
 		end
 		Apply()
 	end)
-	page:Slider("Icon size", "Takes effect after /reload.", 24, 56, 1, function()
-		return ns.db.hud.size
-	end, function(v)
-		ns.db.hud.size = math.floor(v + 0.5)
-	end, function(v)
-		return ("%d"):format(v)
+	SizeSlider(page, "Size", "Also on the General page.", function()
+		return ns.db.hud
 	end)
 end
 
@@ -108,6 +145,9 @@ local function BuildCues(page)
 	page:Section("Shield")
 	page:Toggle("enabled", "Shield popup", "Your Water or Lightning Shield glows when it drops in combat.", Apply)
 	page:Toggle("outOfCombat", "Also out of combat", nil, Apply)
+	SizeSlider(page, "Size", nil, function()
+		return ns.db.shield
+	end)
 	page:Dropdown("Which shield", "Auto uses the last one you cast.", function()
 		return { { "auto", "Auto" }, { "lightning", "Lightning Shield" }, { "water", "Water Shield" } }
 	end, function()
@@ -131,6 +171,9 @@ local function BuildStorm(page)
 			Apply()
 		end)
 	page:Toggle("estimate", "Guess from your casts", "Used only when the game can't draw the cue itself.", Apply)
+	SizeSlider(page, "Size", nil, function()
+		return ns.db.storm
+	end)
 	page:Edit("Words under it", nil, function()
 		return ns.db.storm.label or ""
 	end, function(text)

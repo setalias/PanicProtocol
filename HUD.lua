@@ -364,12 +364,13 @@ HUD.Build = Build
 
 -- Where the Stormstrike cue sits by default while the HUD is on: left of the offense row.
 -- Returns point args for the cue's frame, or nil when the HUD is off.
-function HUD.StormSpot()
+function HUD.StormSpot(cueScale)
 	if not (hud and ns.db.hud.enabled) then
 		return nil
 	end
 	local size = ns.db.hud.size
-	return "CENTER", hud, "TOPLEFT", -48, -ROWS_TOP - (size + ROW_GAP) - size / 2
+	local k = ns.Scale("hud") / (cueScale or 1) -- offsets are in the cue's own scale
+	return "CENTER", hud, "TOPLEFT", -48 * k, (-ROWS_TOP - (size + ROW_GAP) - size / 2) * k
 end
 
 -- Puts the panel at its saved spot (or the default) and scale.
@@ -381,7 +382,7 @@ function HUD.Place()
 		hud:ClearAllPoints()
 		hud:SetPoint(DEFAULT_POINT[1], UIParent, DEFAULT_POINT[2], DEFAULT_POINT[3], DEFAULT_POINT[4])
 	end
-	hud:SetScale(ns.db.scale or 1)
+	hud:SetScale(ns.Scale("hud"))
 	if HUD.ApplyClicks then
 		HUD.ApplyClicks()
 	end
