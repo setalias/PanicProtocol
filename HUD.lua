@@ -150,6 +150,40 @@ local function ShowKey(icon, name)
 end
 
 -- Cooldown sweep and dimming for a spell tile (or the trinket tile).
+-- Real cooldowns (not the 1.5 s global cooldown). In combat the game says isActive=true for every
+-- spell during the GCD, isOnGCD is missing and the times are secret, so a spell counts as on
+-- cooldown only until its own cooldown would end, timed from your cast (readable in combat).
+-- Lengths are learned out of combat, where the numbers are readable. Shocks share a cooldown.
+local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] = 6, ["Stormstrike"] = 8 }
+local SHOCKS = { ["Earth Shock"] = true, ["Flame Shock"] = true, ["Frost Shock"] = true }
+local cdUntil = {} -- spell name -> GetTime when its cooldown ends (from your casts)
+
+-- How long a spell's own cooldown is, in seconds, or nil when it has none worth showing.
+local function CooldownLength(name)
+	local learned = ns.db.cooldowns and ns.db.cooldowns[name]
+	return learned or CD_DEFAULT[name]
+end
+
+-- True while the spell is on its own cooldown. Also returns the cooldown info table.
+local function Busy(name)
+	local info = Get(C_Spell.GetSpellCooldown, name)
+	if type(info) ~= "table" then
+		return false, info
+	end
+	local active, duration = info.isActive, info.duration
+	if ns.IsSecret(active) or not active then
+		return false, info
+	end
+	if not ns.IsSecret(duration) and type(duration) == "number" then
+		if duration > 1.5 then
+			ns.db.cooldowns = ns.db.cooldowns or {}
+			ns.db.cooldowns[name] = math.floor(duration + 0.5)
+		end
+		return duration > 1.5 and info.isOnGCD ~= true, info
+	end
+	return ns.Now() < (cdUntil[name] or 0), info
+end
+
 local function RefreshCooldown(icon)
 	if icon.trinketSlot then
 		local start, duration = Get(GetInventoryItemCooldown, "player", icon.trinketSlot)
@@ -163,14 +197,8 @@ local function RefreshCooldown(icon)
 	if not (name and C_Spell) then
 		return
 	end
-	local info = Get(C_Spell.GetSpellCooldown, name)
-	local busy = false
-	if type(info) == "table" then
-		local active, gcd = info.isActive, info.isOnGCD
-		if not ns.IsSecret(active) and not ns.IsSecret(gcd) then
-			busy = active and not gcd or false
-		end
-	end
+	local busy, info = Busy(name)
+	icon.busy = busy
 	if busy then
 		local dur = Get(C_Spell.GetSpellCooldownDuration, name)
 		if not icon:SetDuration(dur) and type(info) == "table" then
@@ -183,6 +211,38 @@ local function RefreshCooldown(icon)
 		icon.cooldown:Clear()
 	end
 	icon.icon:SetDesaturated(busy)
+end
+
+-- Your casts start the cooldown timers (shocks start all three).
+ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
+	if unit ~= "player" or ns.IsSecret(spellID) or not (C_Spell and C_Spell.GetSpellName) then
+		return
+	end
+	local name = Get(C_Spell.GetSpellName, spellID)
+	if type(name) ~= "string" or ns.IsSecret(name) then
+		return
+	end
+	local length = CooldownLength(name)
+	if length then
+		local untilAt = ns.Now() + length
+		if SHOCKS[name] then
+			for shock in pairs(SHOCKS) do
+				cdUntil[shock] = untilAt
+			end
+		else
+			cdUntil[name] = untilAt
+		end
+	end
+end)
+
+-- Re-checks gray/color each tick: redraws a tile only when it changed (a cooldown ending fires
+-- no event of its own).
+local function RefreshBusy()
+	for _, icon in ipairs(tiles.offense) do
+		if icon.spell and icon.frame:IsShown() and Busy(icon.spell) ~= icon.busy then
+			RefreshCooldown(icon)
+		end
+	end
 end
 
 -- -------------------------------------------------------------------- building
@@ -702,6 +762,7 @@ function HUD.Refresh(combat)
 	RefreshHeader(key, profile, target)
 	RefreshBars(key)
 	local glows = RefreshSurvival(0)
+	RefreshBusy()
 	glows = RefreshTotems(glows)
 	RefreshOffense(glows)
 end
