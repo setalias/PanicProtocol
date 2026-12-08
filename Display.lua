@@ -233,6 +233,112 @@ function Display.ApplyScales()
 	end
 end
 
+-- -------------------------------------------------------------------- click to cast
+
+-- Secure buttons over the shield and weapon popups. Addons may not show, hide or move them in
+-- combat, so out of combat a button is up only while its popup shows, and when a fight starts
+-- every popup that could appear gets its button, so a shield lost mid-fight is still one click.
+local popClicks = {} -- key -> secure button
+local popSig = {} -- key -> what the button was last set to
+
+-- True while addons may not touch secure frames.
+local function Locked()
+	return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
+end
+
+-- The secure button for a popup key, made on first use.
+local function PopClick(key, icon)
+	local b = popClicks[key]
+	if b then
+		return b
+	end
+	b = CreateFrame("Button", "PanicProtocolClick_" .. key, UIParent, "SecureActionButtonTemplate")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b:SetFrameStrata("HIGH")
+	b:SetFrameLevel(icon.frame:GetFrameLevel() + 20)
+	local hl = b:CreateTexture(nil, "HIGHLIGHT")
+	hl:SetAllPoints()
+	hl:SetColorTexture(1, 0.9, 0.7, 0.12)
+	b:Hide()
+	popClicks[key] = b
+	return b
+end
+
+-- Attributes for a popup's button (a list of name, value), or nil when it can cast nothing.
+local function PopAction(key)
+	if key == "shield" then
+		local list = {}
+		if Spells.Known("water") then
+			list[#list + 1] = { "type1", "spell" }
+			list[#list + 1] = { "spell1", Spells.LIST.water.name }
+		end
+		if Spells.Known("lightning") then
+			list[#list + 1] = { "type2", "spell" }
+			list[#list + 1] = { "spell2", Spells.LIST.lightning.name }
+		end
+		return #list > 0 and list or nil
+	end
+	local name = ns.Reminders.ImbueName()
+	return name and { { "type", "spell" }, { "spell", name } } or nil
+end
+
+-- True when a popup may have a click button now. fighting: a fight is starting.
+local function PopWanted(key, icon, fighting)
+	if mode ~= "live" or not ns.db.enabled or not icon then
+		return false
+	end
+	if key == "shield" then
+		if not (ns.db.shield.enabled and ns.db.shield.clickable) then
+			return false
+		end
+	elseif not (ns.db.weapon.clickable and ns.Reminders.HandUsable(key == "main" and 1 or 2)) then
+		return false
+	end
+	return fighting or icon.frame:IsShown()
+end
+
+-- Puts every popup's click button up or down to match. fighting: arm all for the fight.
+-- Does nothing in combat (the buttons hold from the fight's start).
+function Display.SyncClicks(fighting)
+	if Locked() or not shieldIcon then
+		return
+	end
+	local list = { shield = shieldIcon, main = ns.Reminders.Icon("main"), off = ns.Reminders.Icon("off") }
+	local uiScale = UIParent:GetEffectiveScale() or 1
+	for key, icon in pairs(list) do
+		local attrs = PopWanted(key, icon, fighting) and PopAction(key)
+		local f = icon and icon.frame
+		local x, y
+		if f then
+			x, y = f:GetCenter()
+		end
+		if attrs and x and y then
+			local b = PopClick(key, icon)
+			local k = (f:GetEffectiveScale() or 1) / uiScale
+			local parts = { x * k, y * k, (f:GetWidth() or 0) * k }
+			for _, a in ipairs(attrs) do
+				parts[#parts + 1] = a[1] .. "=" .. a[2]
+			end
+			local sig = table.concat(parts, " ")
+			if popSig[key] ~= sig then
+				popSig[key] = sig
+				b:ClearAllPoints()
+				b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
+				b:SetSize(parts[3], parts[3])
+				for _, name in ipairs({ "type", "spell", "type1", "spell1", "type2", "spell2" }) do
+					b:SetAttribute(name, nil)
+				end
+				for _, a in ipairs(attrs) do
+					b:SetAttribute(a[1], a[2])
+				end
+			end
+			b:Show()
+		elseif popClicks[key] then
+			popClicks[key]:Hide()
+		end
+	end
+end
+
 ns.On("PLAYER_LOGIN", function()
 	if not ns.db then
 		return
@@ -247,6 +353,9 @@ ns.On("PLAYER_LOGIN", function()
 		if elapsed >= 0.15 then
 			elapsed = 0
 			local ok, err = pcall(Display.Refresh)
+			if ok then
+				ok, err = pcall(Display.SyncClicks, false)
+			end
 			if not ok then
 				ns.Log("Error in refresh: " .. tostring(err))
 			end
@@ -258,5 +367,6 @@ local REFRESH_EVENTS = { "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYE
 for _, event in ipairs(REFRESH_EVENTS) do
 	ns.On(event, function()
 		Display.Refresh()
+		Display.SyncClicks(event == "PLAYER_REGEN_DISABLED")
 	end)
 end

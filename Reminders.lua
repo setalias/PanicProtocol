@@ -176,6 +176,30 @@ local function ImbueIcon(hand)
 	return IMBUE_ICON[name or "Windfury Weapon"]
 end
 
+-- The popup icon for a key (main, off, fire, ...), or nil before Build.
+function Reminders.Icon(key)
+	return icons[key]
+end
+
+-- The imbue a click on a hand's popup casts: the last one you cast, else the first you know.
+function Reminders.ImbueName()
+	if memory.imbue then
+		return memory.imbue
+	end
+	for _, n in ipairs(IMBUES) do
+		local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, n)
+		if ok and type(info) == "table" then
+			return n
+		end
+	end
+	return nil
+end
+
+-- True when a hand's popup can show at all (popup on, imbue known, a weapon in that hand).
+function Reminders.HandUsable(hand)
+	return ns.db.weapon.enabled and KnowsImbue() and (hand == 1 or OffHandWeapon()) and true or false
+end
+
 -- Shows or hides one hand's popup.
 local function RefreshHand(hand, key, combat)
 	local icon = icons[key]

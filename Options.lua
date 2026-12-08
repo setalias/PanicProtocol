@@ -145,6 +145,7 @@ local function BuildCues(page)
 	page:Section("Shield")
 	page:Toggle("enabled", "Shield popup", "Your Water or Lightning Shield glows when it drops in combat.", Apply)
 	page:Toggle("outOfCombat", "Also out of combat", nil, Apply)
+	page:Toggle("clickable", "Click to cast", "Left click Water Shield, right click Lightning Shield.", Apply)
 	SizeSlider(page, "Size", nil, function()
 		return ns.db.shield
 	end)
@@ -187,6 +188,7 @@ local function BuildReminders(page)
 	page:Toggle("enabled", "Weapon buff popup", "When your Windfury, Flametongue, Frostbrand or Rockbiter is gone.",
 		Apply)
 	page:Toggle("outOfCombat", "Also out of combat", nil, Apply)
+	page:Toggle("clickable", "Click to cast", "Casts the imbue you used last.", Apply)
 end
 
 local function BuildTotems(page)
