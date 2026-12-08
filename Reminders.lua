@@ -30,13 +30,12 @@ local TOTEMS = {
 local SPOTS = {
 	main = { -54, 0 },
 	off = { -101, 0 },
-	fire = { -105, -92 },
-	earth = { -35, -92 },
-	water = { 35, -92 },
-	air = { 105, -92 },
+	fire = { -72, -70 },
+	earth = { -24, -70 },
+	water = { 24, -70 },
+	air = { 72, -70 },
 }
-local SMALL = 52
-local WEAPON_SIZE = 39 -- 75% of SMALL, to sit with the 42 shield (sandy)
+local SMALL = 39 -- 75% of the old 52, to sit with the 42 shield (sandy)
 
 local icons = {}
 
@@ -49,7 +48,7 @@ Reminders.memory = memory
 
 -- One popup icon at its fixed spot next to the shield popup.
 local function Make(key)
-	local icon = ns.NewIcon("PanicProtocolReminder_" .. key, (key == "main" or key == "off") and WEAPON_SIZE or SMALL)
+	local icon = ns.NewIcon("PanicProtocolReminder_" .. key, SMALL)
 	local anchor = _G.PanicProtocolShield
 	local spot = SPOTS[key]
 	icon.frame:ClearAllPoints()
