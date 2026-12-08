@@ -282,10 +282,10 @@ targetClass = SECRET
 local _, key2 = ns.Matchup.Current()
 Check("hidden class -> basic fight profile", key2 == "FIGHT")
 targetClass = "ROGUE"
-ns.db.hud.versus = "MAGE"
+ns.versus = "MAGE"
 local _, key3 = ns.Matchup.Current()
 Check("pinned profile wins", key3 == "MAGE")
-ns.db.hud.versus = nil
+ns.versus = nil
 ns.Refresh()
 Check("clickable on: layout holds for the fight", _G.PanicProtocolHUD_totems1 == nil
 	or not _G.PanicProtocolHUD_totems1.shown)

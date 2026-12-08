@@ -59,11 +59,11 @@ end
 COMMANDS.vs = function(arg)
 	local key = arg and arg:upper()
 	if not arg or arg == "auto" then
-		ns.db.hud.versus = nil
+		ns.versus = nil
 		Say("HUD follows your target's class.")
 	elseif ns.Matchup.PROFILES[key] and key ~= "FIGHT" then
-		ns.db.hud.versus = key
-		Say("HUD pinned to " .. arg .. ". /panic vs auto to follow your target again.")
+		ns.versus = key
+		Say("HUD pinned to " .. arg .. " until /panic vs auto or your next /reload.")
 		ns.HUD.Preview(5, key)
 	else
 		Say("classes: " .. table.concat(ns.Matchup.CLASSES, ", "):lower() .. ", or auto.")

@@ -45,7 +45,6 @@ ns.DEFAULTS = {
 		showOnTarget = true, -- also out of combat while you target an enemy player
 		keybinds = true, -- your key on every icon
 		clickable = true, -- click an icon to cast it (layout holds for the whole fight)
-		versus = nil, -- a class file pinned with /panic vs; nil = by target
 		size = 36,
 		point = nil,
 	},
@@ -144,6 +143,9 @@ ns.On("ADDON_LOADED", function(_, name)
 	FillDefaults(PanicProtocolDB, ns.DEFAULTS)
 	ns.db = PanicProtocolDB
 	-- Old test builds saved bigger icon sizes as defaults: move them to the sharper sizes once.
+	-- A pinned matchup (/panic vs) lasts only until logout or /reload, so it can't be forgotten.
+	ns.db.hud.versus = nil
+	ns.versus = nil
 	if not ns.db.sizesV2 then
 		ns.db.sizesV2 = true
 		if ns.db.shield.size == 72 then
