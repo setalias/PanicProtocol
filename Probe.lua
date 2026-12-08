@@ -289,6 +289,10 @@ local function HudFacts(lines)
 		Add(lines, "LossOfControl data 1", Res(okL, data))
 	end
 	Call(lines, "LossOfControl duration 1", LoC and LoC.GetActiveLossOfControlDuration, 1)
+	-- Range: could the HUD tell that you are out of melee and need to close in?
+	Call(lines, "IsSpellInRange(Stormstrike)", C_Spell and C_Spell.IsSpellInRange, ns.Loc("Stormstrike"), "target")
+	Call(lines, "IsSpellInRange(Earth Shock)", C_Spell and C_Spell.IsSpellInRange, ns.Loc("Earth Shock"), "target")
+	Call(lines, "CheckInteractDistance(target,3)", _G.CheckInteractDistance, "target", 3)
 	-- The target's cast bar frame: could an "interrupt now" cue read it?
 	local bar = _G.TargetFrameSpellBar or (_G.TargetFrame and _G.TargetFrame.spellbar)
 	if type(bar) == "table" then

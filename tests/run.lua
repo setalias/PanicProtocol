@@ -427,7 +427,34 @@ state.now = state.now + 6.5
 Check("shocks back, burn still on -> Earth Shock", Next() == "Earth Shock")
 state.now = state.now + 6
 Check("burn ran out -> Flame Shock again", Next() == "Flame Shock")
+-- The target starts a cast: Earth Shock (the interrupt) jumps the queue until it stops.
+Fire("UNIT_SPELLCAST_CHANNEL_START", "target", "cast-x", SECRET)
+Check("target casting -> Earth Shock to interrupt", Next() == "Earth Shock" and ns.HUD.NextUp().interrupt == true)
+Fire("UNIT_SPELLCAST_CHANNEL_STOP", "target", "cast-x", SECRET)
+Check("cast over -> back to the order", Next() == "Flame Shock")
+Fire("UNIT_SPELLCAST_START", "nameplate3", "cast-y", SECRET)
+Check("someone else's cast is not a cue", Next() == "Flame Shock")
+Fire("UNIT_SPELLCAST_START", "target", "cast-z", SECRET)
+state.now = state.now + 4
+Check("the cue gives up after a few seconds", Next() == "Flame Shock")
+ns.db.hud.interrupt = false
+Fire("UNIT_SPELLCAST_START", "target", "cast-z2", SECRET)
+Check("interrupt cue can be turned off", Next() == "Flame Shock")
+ns.db.hud.interrupt = true
+Fire("UNIT_SPELLCAST_STOP", "target", "cast-z2", SECRET)
 C_Spell.GetSpellCooldown = realCD
+-- An enemy player's nameplate joins the roster without being targeted.
+do
+	local e, g, c = UnitExists, UnitGUID, UnitClass
+	function UnitExists(u) return u == "nameplate2" or e(u) end
+	function UnitGUID(u) if u == "nameplate2" then return "Player-P" end return g(u) end
+	function UnitClass(u) if u == "nameplate2" then return "Priest", "PRIEST" end return c(u) end
+	state.now = state.now + 1
+	ns.Refresh()
+	Check("a nameplate enemy joins the roster", M.RosterClasses().PRIEST == 1)
+	UnitExists, UnitGUID, UnitClass = e, g, c
+	M.roster["Player-P"] = nil
+end
 targetClass, state.targetGUID = "WARLOCK", "Player-W"
 ns.Refresh()
 Check("swap to a warlock mid-fight: nothing moves", Shown(T[1]) == "Earthbind Totem")
