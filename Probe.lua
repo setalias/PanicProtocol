@@ -292,7 +292,7 @@ local function HudFacts(lines)
 	-- Range: could the HUD tell that you are out of melee and need to close in?
 	Call(lines, "IsSpellInRange(Stormstrike)", C_Spell and C_Spell.IsSpellInRange, ns.Loc("Stormstrike"), "target")
 	Call(lines, "IsSpellInRange(Earth Shock)", C_Spell and C_Spell.IsSpellInRange, ns.Loc("Earth Shock"), "target")
-	Call(lines, "CheckInteractDistance(target,3)", _G.CheckInteractDistance, "target", 3)
+	-- (CheckInteractDistance is protected in combat on Forever: ADDON_ACTION_BLOCKED. Never call it.)
 	-- The target's cast bar frame: could an "interrupt now" cue read it?
 	local bar = _G.TargetFrameSpellBar or (_G.TargetFrame and _G.TargetFrame.spellbar)
 	if type(bar) == "table" then
