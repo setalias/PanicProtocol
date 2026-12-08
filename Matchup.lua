@@ -59,14 +59,14 @@ local SURVIVE = { "Lesser Healing Wave", "trinket" }
 Matchup.PROFILES = {
 	ROGUE = {
 		plan = "Control melee  |  Stop resets  |  Heal",
-		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windfury Totem", "Searing Totem" },
+		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Grace of Air Totem", "Searing Totem" },
 		priority = { "Flame Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Flame Shock", "Stormstrike", "Earth Shock", "Frost Shock" },
 		survival = SURVIVE,
 	},
 	WARRIOR = {
 		plan = "Slow them  |  Heal at range  |  Hit and step out",
-		totems = { "Earthbind Totem", "Windfury Totem", "Healing Stream Totem", "Searing Totem" },
+		totems = { "Earthbind Totem", "Grace of Air Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "totem1", "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
@@ -94,7 +94,7 @@ Matchup.PROFILES = {
 	},
 	HUNTER = {
 		plan = "Close in  |  Shrug off slows",
-		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windfury Totem", "Searing Totem" },
+		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Grace of Air Totem", "Searing Totem" },
 		priority = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Purge", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
@@ -123,7 +123,7 @@ Matchup.PROFILES = {
 	-- Monsters, or a player whose class the game keeps hidden.
 	FIGHT = {
 		plan = "Stormstrike, then Earth Shock",
-		totems = { "Windfury Totem", "Strength of Earth Totem", "Searing Totem", "Mana Spring Totem" },
+		totems = { "Strength of Earth Totem", "Grace of Air Totem", "Searing Totem", "Mana Spring Totem" },
 		priority = { "Stormstrike", "Earth Shock" },
 		offense = { "Stormstrike", "Earth Shock", "Flame Shock" },
 		survival = SURVIVE,
@@ -141,6 +141,8 @@ Matchup.CLASSES = { "ROGUE", "WARRIOR", "MAGE", "WARLOCK", "PRIEST", "HUNTER", "
 -- ns.db.matchups[key] = { totems = { [1..4] = name or false (none) }, plan = text }. A missing
 -- entry means the built-in pick.
 
+-- Windfury Totem is never a default pick: it does nothing for a weapon that already carries
+-- your own Windfury Weapon (sandy caught this 2026-12-08). Grace of Air is the air pick instead.
 -- A totem you have not learned yet stands in for one you have (low levels).
 local STAND_IN = {
 	["Windfury Totem"] = { "Grace of Air Totem" },
