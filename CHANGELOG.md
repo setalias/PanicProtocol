@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Totem range dot beside a standing totem's time: green while its buff is on you, red when you are out of it. Each totem is learned the first time you stand in it out of combat.
+- Totem range warning: walk out of a totem you dropped and its tile greys and its time turns red. Where your position is hidden (dungeons, battlegrounds) a green or red dot shows instead.
 - The HUD comes up when you start casting an attack spell at an enemy out of combat (Matchup HUD page to turn off).
 - Fixed a blocked-action error in combat from the data probe.
 - Time strip under the HUD tiles: a totem's time standing, a spell's cooldown, the trinket's cooldown (Matchup HUD page to turn off).

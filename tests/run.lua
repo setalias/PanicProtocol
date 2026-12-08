@@ -600,6 +600,26 @@ do
 	ns.db.hud.range = true
 	state.playerAuras["Grace of Air"] = nil
 end
+-- Totem range by distance: drop a totem, walk away.
+do
+	local px, py = 100, 100
+	function UnitPosition() return py, px, 0, 0 end
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	ns.Refresh()
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-r1", 8166) -- Poison Cleansing Totem
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-r2", 2484) -- Earthbind Totem
+	Check("standing on your totem -> in range", ns.TotemRange.Far("water", "Poison Cleansing Totem") == false)
+	px = 130
+	Check("30 yards off -> out of range", ns.TotemRange.Far("water", "Poison Cleansing Totem") == true)
+	Check("a totem that works on enemies has no range mark", ns.TotemRange.Far("earth", "Earthbind Totem") == nil)
+	Check("distance wins over the buff dot", not ns.TotemRange.Tracks("Grace of Air Totem"))
+	UnitPosition = nil
+	Check("position hidden -> cannot tell", ns.TotemRange.Far("water", "Poison Cleansing Totem") == nil)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	ns.Refresh()
+end
 -- Early weapon reminder: out of combat, inside the chosen minutes.
 do
 	local mh2 = _G.PanicProtocolReminder_main

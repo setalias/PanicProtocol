@@ -161,7 +161,7 @@ local function NewTile(row, index)
 	far:Hide()
 	icon.farDot = far
 	strip:Hide()
-	icon.strip, icon.timeText = strip, time
+	icon.strip, icon.timeText, icon.plate = strip, time, plate
 	icon.row = row
 	icon:SetTip(function()
 		return icon.spell or (icon.options and icon.options[1]), icon.trinketSlot
@@ -982,9 +982,10 @@ local function RefreshTotems(glows)
 			icon:Glow(canGlow)
 			glows = glows + (canGlow and 1 or 0)
 		elseif filled then
-			-- Standing: dim but in color, so it reads apart from the grey tiles that sit out.
+			-- Standing: dim but in color, so it reads apart from the grey tiles that sit out
+			-- (grey when you have walked out of its range).
 			icon.frame:SetAlpha(0.45)
-			icon.icon:SetDesaturated(false)
+			icon.icon:SetDesaturated(icon.far == true)
 			icon:Glow(false)
 		else
 			icon.frame:SetAlpha(1)
@@ -1094,9 +1095,22 @@ function HUD.UpdateTimes()
 				-- line never runs through the text.
 				local c = icon.element and ELEMENT_COLOR[icon.element]
 				local tint = c and icon.element or "plain"
+				-- Walked out of your own totem: red number on a red plate, and the tile greys.
+				local far = icon.element and ns.TotemRange
+					and ns.TotemRange.Far(icon.element, icon.options and icon.options[1]) == true or false
+				if far then
+					tint = "far"
+				end
+				if icon.far ~= far then
+					icon.far = far
+					icon.icon:SetDesaturated(far)
+					icon.plate:SetColorTexture(far and 0.4 or 0.05, 0.04, far and 0.04 or 0.1, far and 0.9 or 0.78)
+				end
 				if icon.timeTint ~= tint then
 					icon.timeTint = tint
-					if c then
+					if far then
+						icon.timeText:SetTextColor(1, 0.35, 0.3)
+					elseif c then
 						icon.timeText:SetTextColor(c[1] * 0.6 + 0.4, c[2] * 0.6 + 0.4, c[3] * 0.6 + 0.4)
 					else
 						icon.timeText:SetTextColor(0.95, 0.95, 0.95)
@@ -1108,6 +1122,7 @@ function HUD.UpdateTimes()
 					and ns.TotemRange.Tracks(icon.options and icon.options[1]) or false)
 			elseif icon.strip then
 				icon.timeShown = nil
+				icon.far = nil
 				icon.strip:Hide()
 				icon.pip:SetShown(icon.wantPip and icon.frame:IsShown() or false)
 			end
