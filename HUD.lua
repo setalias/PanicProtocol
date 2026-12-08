@@ -859,8 +859,8 @@ function HUD.Refresh(combat)
 	RefreshBars(key)
 	local glows = RefreshSurvival(0)
 	RefreshBusy()
-	glows = RefreshTotems(glows)
-	RefreshOffense(glows)
+	glows = RefreshOffense(glows) -- the shock cue first: missing totems must not use up its glow
+	RefreshTotems(glows)
 end
 
 -- True while the panel is up and showing a totem row (the loose totem popups step aside then).
@@ -920,8 +920,8 @@ function HUD.Preview(seconds, classFile)
 	RefreshHeader(key, profile, { exists = false })
 	RefreshBars(key)
 	local glows = RefreshSurvival(0)
-	glows = RefreshTotems(glows)
-	RefreshOffense(glows)
+	glows = RefreshOffense(glows) -- the shock cue first: missing totems must not use up its glow
+	RefreshTotems(glows)
 	HUD.ApplyClicks() -- no clicks on a timed preview; a held one (/panic vs) clicks like live
 end
 
