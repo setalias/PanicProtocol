@@ -541,6 +541,28 @@ Check("Test again closes a held preview", not ns.HUD.Held())
 SlashCmdList.PANICPROTOCOL("vs mage")
 SlashCmdList.PANICPROTOCOL("clear")
 Check("/panic clear closes it and unpins", not ns.HUD.Held() and ns.versus == nil)
+-- Time strips under the tiles.
+Check("strip clock: seconds, then m:ss", ns.HUD.Clock(26.2) == "27" and ns.HUD.Clock(280) == "4:40")
+do
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	ns.Refresh()
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-t1", 2484)
+	ns.Refresh()
+	ns.HUD.UpdateTimes()
+	local tile
+	for _, icon in ipairs(ns.HUD.tiles.totems) do
+		if icon.options and icon.options[1] == "Earthbind Totem" then tile = icon end
+	end
+	Check("a standing totem shows its time left", tile and tile.strip.shown and tile.timeShown == "45")
+	ns.db.hud.times = false
+	ns.HUD.UpdateTimes()
+	Check("time strips can be turned off", not tile.strip.shown)
+	ns.db.hud.times = true
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	ns.Refresh()
+end
 -- Early weapon reminder: out of combat, inside the chosen minutes.
 do
 	local mh2 = _G.PanicProtocolReminder_main
