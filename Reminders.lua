@@ -41,7 +41,7 @@ local icons = {}
 
 -- The names of the totem reminder keys, for commands.
 Reminders.TOTEM_KEYS = { fire = true, earth = true, water = true, air = true }
-local memory = { imbue = nil, handIcon = {}, totemIcon = {} }
+local memory = { imbue = nil, totemIcon = {} }
 Reminders.memory = memory
 
 -- -------------------------------------------------------------------- building
@@ -106,8 +106,28 @@ end
 
 -- -------------------------------------------------------------------- weapon
 
--- The temporary imbue on a hand (1 main, 2 off): a table with timeLeft (seconds) and icon, or nil.
+-- The temporary imbue on a hand (1 main, 2 off): a table with timeLeft (seconds), or false when
+-- there is none, or nil when it cannot be read. The old GetWeaponEnchantInfo comes first: it
+-- reports the shaman imbue itself, in milliseconds, readable in combat (probe 2026-12-08). The
+-- newer C_Item list also holds other entries (its first entry said "no enchant" while an imbue
+-- was up, and another entry read as 9 minutes), so it is only a fallback.
 local function Imbue(hand)
+	if type(GetWeaponEnchantInfo) == "function" then
+		local ok, mh, mhLeft, _, _, oh, ohLeft = pcall(GetWeaponEnchantInfo)
+		if ok then
+			local has, left = mh, mhLeft
+			if hand == 2 then
+				has, left = oh, ohLeft
+			end
+			if not ns.IsSecret(has) then
+				if has then
+					left = ns.Num(left)
+					return { timeLeft = left and left / 1000 or 1 }
+				end
+				return false
+			end
+		end
+	end
 	local I = C_Item
 	if type(I) == "table" and type(I.GetWeaponEnchantInfo) == "function" and Enum and Enum.WeaponSlot then
 		local slot = hand == 1 and Enum.WeaponSlot.MainHand or Enum.WeaponSlot.OffHand
@@ -120,8 +140,7 @@ local function Imbue(hand)
 						return nil
 					end
 					if has then
-						local left = ns.Num(info.timeLeft)
-						return { timeLeft = left and left / 1000 or 1, icon = ns.Num(info.enchantIconID) }
+						return { timeLeft = 1 } -- present; its time is not trusted
 					end
 				end
 				return false
@@ -129,26 +148,7 @@ local function Imbue(hand)
 			if okLoop then
 				return result
 			end
-			return nil
 		end
-	end
-	if type(GetWeaponEnchantInfo) == "function" then
-		local ok, mh, mhLeft, _, _, oh, ohLeft = pcall(GetWeaponEnchantInfo)
-		if not ok then
-			return nil
-		end
-		local has, left = mh, mhLeft
-		if hand == 2 then
-			has, left = oh, ohLeft
-		end
-		if ns.IsSecret(has) then
-			return nil
-		end
-		if has then
-			left = ns.Num(left)
-			return { timeLeft = left and left / 1000 or 1 }
-		end
-		return false
 	end
 	return nil
 end
@@ -178,12 +178,9 @@ local function KnowsImbue()
 	return false
 end
 
--- The icon to show for a hand: the imbue that hand had, else the last one you cast, else
+-- The icon to show: the imbue you cast last, else
 -- the first one you know.
-local function ImbueIcon(hand)
-	if memory.handIcon[hand] then
-		return memory.handIcon[hand]
-	end
+local function ImbueIcon()
 	local name = memory.imbue
 	if not name then
 		for _, n in ipairs(IMBUES) do
@@ -234,9 +231,6 @@ local function RefreshHand(hand, key, combat)
 	if wanted then
 		local imbue = Imbue(hand)
 		if imbue then
-			if imbue.icon then
-				memory.handIcon[hand] = imbue.icon
-			end
 			-- Running out soon: remind ahead of time, but never mid-fight (not a priority there).
 			local lead = db.early ~= false and (tonumber(db.earlyMinutes) or 5) * 60
 			if lead and not combat and imbue.timeLeft > 1 and imbue.timeLeft <= lead then
@@ -249,7 +243,7 @@ local function RefreshHand(hand, key, combat)
 		end
 	end
 	if wanted then
-		icon:SetIcon(ImbueIcon(hand))
+		icon:SetIcon(ImbueIcon())
 		icon:SetLabel(nil)
 		icon:SetCount(early and (early .. "m") or nil)
 		icon:Glow(not early and ns.UpkeepGlow())
@@ -339,7 +333,7 @@ function Reminders.Preview(labels)
 			icon:HideNow() -- no off hand weapon: that HUD slot belongs to the trinket
 		else
 			if key == "main" or key == "off" then
-				icon:SetIcon(ImbueIcon(key == "main" and 1 or 2))
+				icon:SetIcon(ImbueIcon())
 			else
 				for _, t in ipairs(TOTEMS) do
 					if t.key == key then
@@ -371,7 +365,6 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	name = ok and type(name) == "string" and not ns.IsSecret(name) and ns.Eng(name) or nil
 	if name and IMBUE_ICON[name] then
 		memory.imbue = name
-		memory.handIcon = {}
 	end
 end)
 
