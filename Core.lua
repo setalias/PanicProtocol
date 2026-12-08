@@ -49,6 +49,7 @@ ns.DEFAULTS = {
 		point = nil,
 	},
 	totemDurations = {}, -- totem name -> seconds, learned out of combat
+	cooldowns = {}, -- spell name -> cooldown seconds, learned out of combat
 	probe = {
 		enabled = true, -- records what the game lets addons read, in and out of combat
 		reports = {}, -- newest last
