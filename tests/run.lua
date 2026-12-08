@@ -244,6 +244,9 @@ C_Item = { GetWeaponEnchantInfo = function(slot)
 	if slot == 0 and imbued then return { { hasEnchant = true, timeLeft = imbueLeft, enchantIconID = 136018 } } end
 	return {}
 end }
+function GetWeaponEnchantInfo()
+	return imbued, imbued and imbueLeft or nil, 0, imbued and 284 or nil, false, nil, nil, nil
+end
 function GetInventoryItemID() return nil end
 local totemSecret = SECRET
 function GetTotemInfo(slot)
