@@ -424,6 +424,15 @@ Check("an enemy not targeted for 30 s leaves the roster", M.RosterClasses().WARL
 state.combat = false
 Fire("PLAYER_REGEN_ENABLED")
 ns.Refresh()
+local realStorm = ns.Detect.Storm
+ns.Detect.Storm = function() return { state = "on" } end
+ns.Refresh()
+ns.Detect.Storm = realStorm
+local es
+for _, icon in ipairs(ns.HUD.tiles.offense) do
+	if icon.spell == "Earth Shock" then es = icon end
+end
+Check("Earth Shock cue glows even with four totems missing", es and es.glowFrame.shown == true)
 Check("fight over: back to your four", Shown(T[4]) and not Shown(T[5]))
 state.combat = false
 SlashCmdList.PANICPROTOCOL("vs mage")
