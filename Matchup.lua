@@ -4,7 +4,7 @@
 --
 -- Profiles are counterplay notes for an Enhancement Shaman, per opposing class:
 --   plan      the short game plan shown under the class name
---   totems    element -> totem names; any one of them counts (Earthbind OR Stoneskin)
+--   totems    your four totems, most important first (one per element; players can change them)
 --   offense   spells, in a fixed order
 --   survival  spells (and "trinket", your on-use trinket)
 
@@ -44,62 +44,62 @@ local SURVIVE = { "Lesser Healing Wave", "trinket" }
 Matchup.PROFILES = {
 	ROGUE = {
 		plan = "Control melee  |  Stop resets  |  Heal",
-		totems = { water = { "Poison Cleansing Totem" }, earth = { "Earthbind Totem", "Stoneskin Totem" } },
+		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windfury Totem", "Searing Totem" },
 		offense = { "Flame Shock", "Stormstrike", "Earth Shock", "Frost Shock" },
 		survival = SURVIVE,
 	},
 	WARRIOR = {
 		plan = "Make distance  |  Dodge the burst",
-		totems = { earth = { "Earthbind Totem", "Stoneskin Totem" } },
+		totems = { "Earthbind Totem", "Windfury Totem", "Healing Stream Totem", "Searing Totem" },
 		offense = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
 	},
 	MAGE = {
 		plan = "Interrupt  |  Purge  |  Keep pressure",
-		totems = { air = { "Grounding Totem" }, earth = { "Earthbind Totem" } },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
 		offense = { "Purge", "Earth Shock", "Frost Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	WARLOCK = {
 		plan = "Beat fear  |  Interrupt  |  Sustain",
-		totems = { earth = { "Tremor Totem" }, air = { "Grounding Totem" } },
+		totems = { "Tremor Totem", "Grounding Totem", "Healing Stream Totem", "Searing Totem" },
 		offense = { "Earth Shock", "Purge", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	PRIEST = {
 		plan = "Beat fear  |  Purge shields  |  Interrupt",
-		totems = { earth = { "Tremor Totem" }, air = { "Grounding Totem" } },
+		totems = { "Tremor Totem", "Grounding Totem", "Healing Stream Totem", "Searing Totem" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	HUNTER = {
 		plan = "Close in  |  Shrug off slows",
-		totems = { water = { "Poison Cleansing Totem" }, earth = { "Earthbind Totem" } },
+		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windfury Totem", "Searing Totem" },
 		offense = { "Frost Shock", "Purge", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
 	},
 	PALADIN = {
 		plan = "Purge  |  Interrupt heals",
-		totems = { air = { "Grounding Totem" }, earth = { "Earthbind Totem" } },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	SHAMAN = {
 		plan = "Purge  |  Kill their totems",
-		totems = { air = { "Grounding Totem" }, earth = { "Tremor Totem" } },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	DRUID = {
 		plan = "Purge HoTs  |  Interrupt heals",
-		totems = { air = { "Grounding Totem" }, earth = { "Earthbind Totem" } },
+		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	-- Monsters, or a player whose class the game keeps hidden.
 	FIGHT = {
 		plan = "Stormstrike, then Earth Shock",
-		totems = {},
+		totems = { "Windfury Totem", "Strength of Earth Totem", "Searing Totem", "Mana Spring Totem" },
 		offense = { "Stormstrike", "Earth Shock", "Flame Shock" },
 		survival = SURVIVE,
 	},
@@ -111,6 +111,130 @@ Matchup.FIRE_ROW = { "Searing Totem", "Magma Totem", { "Fire Nova Totem", "Fire 
 
 -- Class files in the order /panic vs lists them.
 Matchup.CLASSES = { "ROGUE", "WARRIOR", "MAGE", "WARLOCK", "PRIEST", "HUNTER", "PALADIN", "SHAMAN", "DRUID" }
+
+-- -------------------------------------------------------------------- your own picks
+-- ns.db.matchups[key] = { totems = { [1..4] = name or false (none) }, plan = text }. A missing
+-- entry means the built-in pick.
+
+-- A totem you have not learned yet stands in for one you have (low levels).
+local STAND_IN = {
+	["Windfury Totem"] = { "Grace of Air Totem" },
+	["Poison Cleansing Totem"] = { "Healing Stream Totem" },
+	["Mana Spring Totem"] = { "Healing Stream Totem" },
+	["Tremor Totem"] = { "Earthbind Totem", "Stoneskin Totem" },
+	["Earthbind Totem"] = { "Stoneskin Totem" },
+	["Strength of Earth Totem"] = { "Stoneskin Totem" },
+}
+
+-- The totem to show for a pick: the pick when known(name) says yes, else a known stand-in, else nil.
+function Matchup.Pick(name, known)
+	if known(name) then
+		return name
+	end
+	for _, other in ipairs(STAND_IN[name] or {}) do
+		if known(other) then
+			return other
+		end
+	end
+	return nil
+end
+
+local merged = {} -- key -> profile with the player's picks laid over it
+
+-- The player's saved picks for a key, or nil.
+local function Custom(key)
+	local all = ns.db and ns.db.matchups
+	local c = type(all) == "table" and all[key]
+	return type(c) == "table" and c or nil
+end
+
+-- The profile for a key (class file or FIGHT) with the player's picks, or nil.
+function Matchup.Profile(key)
+	local base = Matchup.PROFILES[key]
+	if not base then
+		return nil
+	end
+	if merged[key] then
+		return merged[key]
+	end
+	local c = Custom(key)
+	local p = base
+	if c then
+		p = setmetatable({}, { __index = base })
+		if type(c.plan) == "string" and c.plan ~= "" then
+			p.plan = c.plan
+		end
+		local totems = {}
+		for i = 1, 4 do
+			local name = base.totems[i]
+			if type(c.totems) == "table" and c.totems[i] ~= nil then
+				name = c.totems[i]
+			end
+			if name then
+				totems[#totems + 1] = name
+			end
+		end
+		p.totems = totems
+	end
+	merged[key] = p
+	return p
+end
+
+-- The pick at a priority (1-4) for a key: name, or false for none.
+function Matchup.TotemAt(key, i)
+	local c = Custom(key)
+	if c and type(c.totems) == "table" and c.totems[i] ~= nil then
+		return c.totems[i]
+	end
+	return Matchup.PROFILES[key].totems[i] or false
+end
+
+-- The game plan line for a key.
+function Matchup.PlanOf(key)
+	return Matchup.Profile(key).plan
+end
+
+-- Saves a change for a key (field "plan", or a priority number for a totem) and redraws.
+function Matchup.Set(key, field, value)
+	ns.db.matchups = type(ns.db.matchups) == "table" and ns.db.matchups or {}
+	local c = ns.db.matchups[key] or {}
+	ns.db.matchups[key] = c
+	if field == "plan" then
+		c.plan = value
+	else
+		c.totems = c.totems or {}
+		c.totems[field] = value
+	end
+	merged = {}
+	if ns.HUD and ns.HUD.Relayout then
+		ns.HUD.Relayout()
+	end
+end
+
+-- Back to the built-in picks for a key.
+function Matchup.Reset(key)
+	if type(ns.db.matchups) == "table" then
+		ns.db.matchups[key] = nil
+	end
+	merged = {}
+	if ns.HUD and ns.HUD.Relayout then
+		ns.HUD.Relayout()
+	end
+end
+
+-- Every totem by element, for pickers: { { element, { names } } } in element order.
+function Matchup.AllTotems()
+	local by = { earth = {}, fire = {}, water = {}, air = {} }
+	for name, element in pairs(TOTEM_ELEMENT) do
+		table.insert(by[element], name)
+	end
+	local out = {}
+	for _, element in ipairs({ "earth", "fire", "water", "air" }) do
+		table.sort(by[element])
+		out[#out + 1] = { element, by[element] }
+	end
+	return out
+end
 
 -- Calls fn safely and returns its first result only when it is a plain (not secret) value.
 local function Plain(fn, ...)
@@ -152,12 +276,12 @@ function Matchup.Current()
 	local t = Matchup.ReadTarget()
 	local pinned = ns.versus -- pinned for this session only
 	if pinned and Matchup.PROFILES[pinned] then
-		return Matchup.PROFILES[pinned], pinned, t
+		return Matchup.Profile(pinned), pinned, t
 	end
 	if t.player and t.class and Matchup.PROFILES[t.class] then
-		return Matchup.PROFILES[t.class], t.class, t
+		return Matchup.Profile(t.class), t.class, t
 	end
-	return Matchup.PROFILES.FIGHT, "FIGHT", t
+	return Matchup.Profile("FIGHT"), "FIGHT", t
 end
 
 -- Element of a totem by name (or spell ID), or nil when it is not a totem.
