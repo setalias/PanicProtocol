@@ -23,6 +23,7 @@ Reminders.lua
 Matchup.lua
 Keybinds.lua
 HUD.lua
+TotemRange.lua
 Display.lua
 StormAura.lua
 Options.lua

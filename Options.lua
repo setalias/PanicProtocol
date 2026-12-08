@@ -131,6 +131,11 @@ local function BuildHUD(page)
 		"A small strip with the seconds left: a totem's time standing, a spell's cooldown.", function()
 			ns.HUD.Relayout()
 		end)
+	page:Toggle("range", "Totem range dot",
+		"Beside a standing totem's time: green while its buff is on you, red when you have walked out of it."
+			.. " Each totem is learned the first time you stand in it out of combat.", function()
+			ns.HUD.Relayout()
+		end)
 	page:Toggle("gcd", "Global cooldown sweep",
 		"A faint quick sweep on the tiles after each cast, so you can see when the next press will land.")
 	page:Toggle("interrupt", "Interrupt cue",
