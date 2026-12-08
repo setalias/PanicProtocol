@@ -6,6 +6,7 @@
 ## Category: Combat
 ## IconTexture: Interface\Icons\Spell_Nature_EarthShock
 ## SavedVariables: PanicProtocolDB
+## X-Curse-Project-ID: 1857876
 
 Libs\LibStub\LibStub.lua
 Libs\ForeverKit\Kit.lua
