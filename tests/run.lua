@@ -258,6 +258,16 @@ imbued = false
 ns.Refresh()
 Check("weapon imbue gone in combat -> popup", mh.shown)
 Check("off hand without weapon -> no popup", not _G.PanicProtocolReminder_off.shown)
+state.combat = false
+ns.Refresh()
+Check("weapon imbue gone out of combat -> popup (default)", mh.shown)
+ns.db.weapon.outOfCombat = false
+ns.Reminders.HideAll()
+ns.Refresh()
+Check("weapon popup out of combat turned off -> hidden", not mh.shown)
+ns.db.weapon.outOfCombat = true
+state.combat = true
+ns.Refresh()
 local fire = _G.PanicProtocolReminder_fire
 Check("HUD up in combat -> loose totem popups step aside", not fire.shown and _G.PanicProtocolHUD.shown)
 ns.db.hud.enabled = false

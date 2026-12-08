@@ -3,7 +3,7 @@
 --   totems        one per element (fire, earth, water, air) while that slot is empty in combat;
 --                 the game hides totem data in combat, so the popup's visibility is handed the
 --                 game's own secret yes/no (SetAlphaFromBoolean) and we never read it.
--- All of them show in combat only, like the shield popup.
+-- They show in combat; the weapon popup also out of combat unless turned off.
 
 local _, ns = ...
 
@@ -180,7 +180,7 @@ end
 local function RefreshHand(hand, key, combat)
 	local icon = icons[key]
 	local db = ns.db.weapon
-	local wanted = db.enabled and combat and KnowsImbue() and (hand == 1 or OffHandWeapon())
+	local wanted = db.enabled and (combat or db.outOfCombat) and KnowsImbue() and (hand == 1 or OffHandWeapon())
 	if wanted then
 		local imbue = Imbue(hand)
 		if imbue then

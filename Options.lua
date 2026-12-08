@@ -186,6 +186,7 @@ local function BuildReminders(page)
 	page:Section("Weapon")
 	page:Toggle("enabled", "Weapon buff popup", "When your Windfury, Flametongue, Frostbrand or Rockbiter is gone.",
 		Apply)
+	page:Toggle("outOfCombat", "Also out of combat", nil, Apply)
 end
 
 local function BuildTotems(page)
@@ -221,7 +222,7 @@ local PAGES = {
 		db = DB("shield") },
 	{ key = "storm", label = "Stormstrike", subtitle = "The cue that says shock now.", build = BuildStorm,
 		db = DB("storm") },
-	{ key = "weapon", label = "Weapon buff", subtitle = "Imbue gone in combat.", build = BuildReminders,
+	{ key = "weapon", label = "Weapon buff", subtitle = "Imbue gone.", build = BuildReminders,
 		db = DB("weapon") },
 	{ key = "totems", label = "Totem popups", subtitle = "Empty totem slots in combat.", build = BuildTotems,
 		db = DB("totems") },

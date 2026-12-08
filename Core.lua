@@ -35,6 +35,7 @@ ns.DEFAULTS = {
 	},
 	weapon = {
 		enabled = true, -- popup when a weapon imbue is gone in combat
+		outOfCombat = true, -- also when out of combat (sandy expected it there, 2026-12-08)
 	},
 	totems = {
 		enabled = true, -- popup per element while that totem slot is empty in combat
