@@ -244,7 +244,7 @@ local function RefreshHand(hand, key, combat)
 	if wanted then
 		icon:SetIcon(ImbueIcon(hand))
 		icon:SetLabel(nil)
-		icon:Glow(true)
+		icon:Glow(ns.UpkeepGlow())
 		icon:Appear()
 	elseif icon:IsShown() then
 		icon:Vanish()

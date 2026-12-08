@@ -402,6 +402,27 @@ for _, icon in ipairs(T) do
 	if Shown(icon) == "Tremor Totem" then tremor = icon end
 end
 Check("Tremor has a spot but sits out against a rogue", tremor and tremor.off == true)
+-- One glow in a fight: the next thing to press.
+local realCD = C_Spell.GetSpellCooldown
+C_Spell.GetSpellCooldown = function() return { startTime = SECRET, duration = SECRET, isActive = true } end
+local function Next() ns.Refresh(); local n = ns.HUD.NextUp(); return n and n.name end
+Check("rogue: Flame Shock first", Next() == "Flame Shock")
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-20", 10447)
+Check("burn is on them -> Stormstrike", Next() == "Stormstrike")
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-21", 17364)
+Check("everything on cooldown -> the top totem", Next() == "Earthbind Totem")
+local glowing = 0
+for _, row in ipairs({ "totems", "offense", "fire" }) do
+	for _, icon in ipairs(ns.HUD.tiles[row]) do
+		if icon.frame.shown and icon.glowFrame.shown then glowing = glowing + 1 end
+	end
+end
+Check("exactly one tile glows in a fight", glowing == 1)
+state.now = state.now + 6.5
+Check("shocks back, burn still on -> Earth Shock", Next() == "Earth Shock")
+state.now = state.now + 6
+Check("burn ran out -> Flame Shock again", Next() == "Flame Shock")
+C_Spell.GetSpellCooldown = realCD
 targetClass, state.targetGUID = "WARLOCK", "Player-W"
 ns.Refresh()
 Check("swap to a warlock mid-fight: nothing moves", Shown(T[1]) == "Earthbind Totem")
