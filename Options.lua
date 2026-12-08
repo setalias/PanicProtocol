@@ -53,7 +53,7 @@ end
 local function BuildGeneral(page)
 	page:Buttons({
 		{ "Test the cues", 120, function()
-			ns.Display.Test(8)
+			ns.Display.Test()
 		end },
 		{ "Move cues", 100, function()
 			ns.Display.SetUnlocked(ns.db.locked ~= false)
@@ -118,6 +118,18 @@ local function BuildHUD(page)
 			ns.Keybinds.Scan()
 			ns.HUD.Relayout()
 		end)
+	page:Toggle("bars", "Health and mana bars", "Yours and your target's, under the class name.", function()
+		ns.HUD.Relayout()
+	end)
+	page:Toggle("dock", "Shield and weapon buff inside the HUD",
+		"They appear in fixed slots at the right of the bottom row. Off: separate popups you can drag.", function()
+			ns.Display.ApplyScales()
+			ns.HUD.Relayout()
+		end)
+	page:Toggle("trinket", "Trinket slot", "Your on-use trinket. It glows while you are stunned or feared.",
+		function()
+			ns.HUD.Relayout()
+		end)
 	page:Toggle("showOnTarget", "Show when targeting an enemy player",
 		"Out of combat too, so you can drop the right totems before the fight.", Apply)
 	page:Dropdown("Matchup", "Auto follows your target's class. A pick lasts until your next /reload.", function()
@@ -151,7 +163,7 @@ end
 
 -- A spell's icon as text markup, or "" when unknown.
 local function IconMarkup(name)
-	local ok, tex = ns.Try(C_Spell and C_Spell.GetSpellTexture, name)
+	local ok, tex = ns.Try(C_Spell and C_Spell.GetSpellTexture, ns.Loc(name))
 	if ok and tex and not ns.IsSecret(tex) then
 		return "|T" .. tex .. ":16:16:0:0:64:64:4:60:4:60|t "
 	end
@@ -213,6 +225,25 @@ end
 
 local function BuildCues(page)
 	page:Section("Shield")
+	-- Says plainly whether the in-fight read is set up (it needs one step in the game's own UI).
+	local status = page:Text("", 11)
+	status.refresh = function()
+		local tracked = ns.CDM.Tracked()
+		local missing = {}
+		for _, key in ipairs({ "lightning", "water" }) do
+			if ns.Spells.Known(key) and not tracked[key] then
+				missing[#missing + 1] = ns.Spells.LIST[key].name
+			end
+		end
+		if #missing == 0 then
+			status.fs:SetText("|cff66cc66In-fight tracking is set up.|r")
+		else
+			status.fs:SetText("|cffffcc33One setup step is missing.|r Type /cdm, open Tracked Buffs and add "
+				.. table.concat(missing, " and ") .. ". Without it the popup can only guess from your"
+				.. " own casts during a fight.")
+		end
+	end
+	status.refresh()
 	page:Toggle("enabled", "Shield popup", "Your Water or Lightning Shield glows when it drops in combat.", Apply)
 	page:Toggle("outOfCombat", "Also out of combat", nil, Apply)
 	page:Toggle("clickable", "Click to cast", "Left click Water Shield, right click Lightning Shield.", Apply)
@@ -273,7 +304,7 @@ end
 local function BuildCommands(page)
 	page:Table({
 		{ "/panic options", "This window" },
-		{ "/panic test", "Shows the HUD and every cue for a few seconds" },
+		{ "/panic test", "Shows the HUD and every cue, again to close" },
 		{ "/panic unlock", "Drag everything, /panic lock when done" },
 		{ "/panic vs rogue", "Show and pin a matchup until Test or /panic clear" },
 		{ "/panic clear", "Close the preview, follow your target again" },
@@ -320,7 +351,7 @@ local function Window()
 			texWidth = 1024, texHeight = 512, margin = 4, x = 8, fadeFrom = 0.7 },
 		pages = PAGES,
 		footer = { { "Test", 80, function()
-			ns.Display.Test(8)
+			ns.Display.Test()
 		end } },
 		onError = ns.Log,
 	})

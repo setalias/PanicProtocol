@@ -72,10 +72,29 @@ function Reminders.Build()
 	Reminders.SetScale(ns.Scale("reminders"))
 end
 
+local DOCK_SLOT = { main = 2, off = 3 } -- upkeep slots in the HUD, counted from the right
+
 -- Same scale as the other cues. Spots scale with it because they hang off the shield popup.
+-- While the popups live inside the HUD, the weapon popups take its upkeep slots instead.
 function Reminders.SetScale(scale)
-	for _, icon in pairs(icons) do
-		icon.frame:SetScale(scale)
+	local docked = ns.HUD and ns.HUD.Docked()
+	local anchor = _G.PanicProtocolShield
+	for key, icon in pairs(icons) do
+		local f = icon.frame
+		local spot = SPOTS[key]
+		f:ClearAllPoints()
+		if docked and DOCK_SLOT[key] then
+			local s = ns.HUD.DockScale(SMALL)
+			f:SetScale(s)
+			f:SetPoint(ns.HUD.DockSpot(DOCK_SLOT[key], s))
+		else
+			f:SetScale(scale)
+			if anchor and not docked then
+				f:SetPoint("CENTER", anchor, "CENTER", spot[1], spot[2])
+			else
+				f:SetPoint("CENTER", UIParent, "CENTER", spot[1], 190 + spot[2])
+			end
+		end
 	end
 end
 
@@ -145,7 +164,7 @@ end
 -- True when you know at least one weapon imbue.
 local function KnowsImbue()
 	for _, name in ipairs(IMBUES) do
-		local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, name)
+		local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, ns.Loc(name))
 		if ok and type(info) == "table" then
 			return true
 		end
@@ -162,14 +181,14 @@ local function ImbueIcon(hand)
 	local name = memory.imbue
 	if not name then
 		for _, n in ipairs(IMBUES) do
-			local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, n)
+			local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, ns.Loc(n))
 			if ok and type(info) == "table" then
 				name = n
 				break
 			end
 		end
 	end
-	local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, name or "")
+	local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, ns.Loc(name or ""))
 	if ok and type(info) == "table" and info.iconID and not ns.IsSecret(info.iconID) then
 		return info.iconID
 	end
@@ -187,7 +206,7 @@ function Reminders.ImbueName()
 		return memory.imbue
 	end
 	for _, n in ipairs(IMBUES) do
-		local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, n)
+		local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, ns.Loc(n))
 		if ok and type(info) == "table" then
 			return n
 		end
@@ -299,8 +318,11 @@ function Reminders.Preview(labels)
 	local hudHasTotems = ns.db.hud and ns.db.hud.enabled
 	for key, icon in pairs(icons) do
 		icon:EndFlagMode()
+		local docked = ns.HUD and ns.HUD.Docked()
 		if hudHasTotems and Reminders.TOTEM_KEYS[key] then
 			icon:HideNow() -- the HUD's totem row shows these
+		elseif docked and key == "off" and not Reminders.HandUsable(2) then
+			icon:HideNow() -- no off hand weapon: that HUD slot belongs to the trinket
 		else
 			if key == "main" or key == "off" then
 				icon:SetIcon(ImbueIcon(key == "main" and 1 or 2))
@@ -311,7 +333,7 @@ function Reminders.Preview(labels)
 					end
 				end
 			end
-			icon:SetLabel(labels and key or nil)
+			icon:SetLabel(labels and not docked and key or nil) -- (no room for words in the HUD)
 			icon:Glow(true)
 			icon:Appear()
 		end
@@ -332,7 +354,8 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 		return
 	end
 	local ok, name = ns.Try(C_Spell and C_Spell.GetSpellName, spellID)
-	if ok and type(name) == "string" and not ns.IsSecret(name) and IMBUE_ICON[name] then
+	name = ok and type(name) == "string" and not ns.IsSecret(name) and ns.Eng(name) or nil
+	if name and IMBUE_ICON[name] then
 		memory.imbue = name
 		memory.handIcon = {}
 	end

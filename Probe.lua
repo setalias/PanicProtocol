@@ -289,6 +289,19 @@ local function HudFacts(lines)
 		Add(lines, "LossOfControl data 1", Res(okL, data))
 	end
 	Call(lines, "LossOfControl duration 1", LoC and LoC.GetActiveLossOfControlDuration, 1)
+	-- The target's cast bar frame: could an "interrupt now" cue read it?
+	local bar = _G.TargetFrameSpellBar or (_G.TargetFrame and _G.TargetFrame.spellbar)
+	if type(bar) == "table" then
+		Call(lines, "target cast bar IsShown", bar.IsShown, bar)
+		for _, field in ipairs({ "casting", "channeling", "notInterruptible", "barType", "spellID" }) do
+			local ok, v = pcall(function()
+				return bar[field]
+			end)
+			Add(lines, "target cast bar ." .. field, Res(ok, v))
+		end
+	else
+		lines[#lines + 1] = "  target cast bar = (no frame)"
+	end
 	-- Enemy nameplates: could the fight roster count enemies you have not targeted?
 	local plates = 0
 	for i = 1, 40 do
@@ -463,6 +476,9 @@ end
 -- addon raises ADDON_ACTION_FORBIDDEN (test2, 2026-12-07), and pcall does not stop that popup.
 local TALLY_EVENTS = {
 	"UNIT_SPELLCAST_SUCCEEDED",
+	"UNIT_SPELLCAST_START", -- (for an "interrupt now" cue: does the target's cast reach addons?)
+	"UNIT_SPELLCAST_CHANNEL_START",
+	"UNIT_SPELLCAST_STOP",
 	"UNIT_AURA",
 	"PLAYER_TOTEM_UPDATE",
 	"SPELL_UPDATE_COOLDOWN",
@@ -508,7 +524,7 @@ ns.OnReady(function()
 			if unit == "player" or unit == "target" then
 				Note(event, unit .. ": " .. AuraInfo(info))
 			end
-		elseif event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_HEALTH" then
+		elseif event:find("^UNIT_SPELLCAST") or event == "UNIT_HEALTH" then
 			local unit = ...
 			if unit == "player" or unit == "target" then
 				Note(event, Args(...))

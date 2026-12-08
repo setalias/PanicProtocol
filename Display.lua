@@ -25,6 +25,14 @@ local testUntil = 0
 local function Place(icon, key)
 	local f = icon.frame
 	local db = ns.db[key]
+	if key == "shield" and ns.HUD and ns.HUD.Docked() then
+		-- Inside the HUD: the first upkeep slot, drawn as big as a HUD tile.
+		local scale = ns.HUD.DockScale(db.size)
+		f:ClearAllPoints()
+		f:SetScale(scale)
+		f:SetPoint(ns.HUD.DockSpot(1, scale))
+		return
+	end
 	if not Kit.RestorePoint(db, f, "point") then
 		if key == "storm" and ns.HUD and ns.HUD.StormSpot(ns.Scale("storm")) then
 			f:ClearAllPoints()
@@ -58,7 +66,7 @@ local function ShowShield(s, preview)
 	shieldIcon:SetIcon(Spells.Icon(s.key or "water"))
 	shieldIcon:SetCount(nil)
 	shieldIcon:ClearTimer()
-	shieldIcon:SetLabel(preview and "Shield popup" or nil)
+	shieldIcon:SetLabel(preview and not ns.HUD.Docked() and "Shield popup" or nil)
 	shieldIcon:SetEstimated(false)
 	shieldIcon:Glow(true)
 	shieldIcon:Appear()
@@ -148,20 +156,36 @@ function Display.RefreshStorm()
 end
 ns.Refresh = Display.Refresh
 
--- Shows both cues as they look in a fight, for a few seconds.
-function Display.Test(seconds)
+-- True while the test (or a held matchup preview) is up.
+function Display.Testing()
+	return mode == "test" or ns.HUD.Held()
+end
+
+-- Closes the test and any held matchup preview; back to live.
+function Display.EndTest()
+	if mode == "test" then
+		testUntil = 0
+	end
+	ns.HUD.EndPreview()
+	Display.Refresh()
+end
+
+-- Shows the HUD and every cue as they look in a fight. It stays up, and clicks work, until
+-- Test again, /panic clear, or a fight starts. Returns true when it went up, false when it closed.
+function Display.Test()
 	Build()
-	if ns.HUD.Held() then
-		ns.HUD.EndPreview() -- Test again closes a held matchup preview
-		return
+	if Display.Testing() then
+		Display.EndTest()
+		return false
 	end
 	mode = "test"
-	testUntil = ns.Now() + (seconds or 8)
+	testUntil = ns.Now() + 1e9
 	Display.Suppress(true)
 	ns.Reminders.Preview(true)
-	ns.HUD.Preview(seconds or 8)
+	ns.HUD.Preview(nil)
 	ShowShield({ key = Detect.ShieldKey() or "water" }, true)
 	ShowStorm({ count = 2, start = ns.Now(), length = Spells.LIST.stormstrike.duration, source = "aura" }, true)
+	return true
 end
 
 -- Unlocks (true) both cues so they can be dragged, or locks them back (false).
@@ -175,7 +199,7 @@ function Display.SetUnlocked(unlocked)
 		ShowStorm({ count = 2, source = "aura" }, true)
 		ns.Reminders.Preview(false)
 		ns.HUD.SetUnlocked(true)
-		shieldIcon:SetLabel("Drag me (shield)")
+		shieldIcon:SetLabel(ns.HUD.Docked() and "Shield" or "Drag me (shield)")
 		stormIcon:SetLabel("Drag me (Stormstrike)")
 	else
 		mode = "live"
@@ -184,7 +208,7 @@ function Display.SetUnlocked(unlocked)
 		ns.Reminders.HideAll()
 		ns.HUD.SetUnlocked(false)
 	end
-	shieldIcon:SetMovable(unlocked, function(f)
+	shieldIcon:SetMovable(unlocked and not ns.HUD.Docked(), function(f)
 		Kit.SavePoint(ns.db.shield, f, "point")
 	end)
 	stormIcon:SetMovable(unlocked, function(f)
@@ -225,6 +249,19 @@ function Display.SetScale(scale)
 end
 
 -- Applies every piece's scale (after the overall size or one piece's size changed).
+-- Puts the shield and weapon popups in their HUD slots (or back out). The HUD calls this
+-- whenever its rows move.
+function Display.Dock()
+	if shieldIcon then
+		Place(shieldIcon, "shield")
+		Place(stormIcon, "storm") -- its default spot hangs off the offense row
+		ns.Reminders.SetScale(ns.Scale("reminders"))
+		if ns.StormAura and not (type(InCombatLockdown) == "function" and InCombatLockdown()) then
+			ns.StormAura.Place()
+		end
+	end
+end
+
 function Display.ApplyScales()
 	if shieldIcon then
 		Place(shieldIcon, "shield")
@@ -274,11 +311,11 @@ local function PopAction(key)
 		local list = {}
 		if Spells.Known("water") then
 			list[#list + 1] = { "type1", "spell" }
-			list[#list + 1] = { "spell1", Spells.LIST.water.name }
+			list[#list + 1] = { "spell1", ns.Loc(Spells.LIST.water.name) }
 		end
 		if Spells.Known("lightning") then
 			list[#list + 1] = { "type2", "spell" }
-			list[#list + 1] = { "spell2", Spells.LIST.lightning.name }
+			list[#list + 1] = { "spell2", ns.Loc(Spells.LIST.lightning.name) }
 		end
 		return #list > 0 and list or nil
 	end
@@ -288,13 +325,13 @@ local function PopAction(key)
 	else
 		name = ns.Matchup.TotemFor(key)
 	end
-	return name and { { "type", "spell" }, { "spell", name } } or nil
+	return name and { { "type", "spell" }, { "spell", ns.Loc(name) } } or nil
 end
 
 -- True when a popup may have a click button now. fighting: a fight is starting.
 local function PopWanted(key, icon, fighting)
-	if mode ~= "live" or not ns.db.enabled or not icon then
-		return false
+	if mode == "unlocked" or not ns.db.enabled or not icon then
+		return false -- (the test keeps its clicks, so you can try them)
 	end
 	if key == "shield" then
 		if not (ns.db.shield.enabled and ns.db.shield.clickable) then
@@ -385,6 +422,9 @@ end)
 local REFRESH_EVENTS = { "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" }
 for _, event in ipairs(REFRESH_EVENTS) do
 	ns.On(event, function()
+		if event == "PLAYER_REGEN_DISABLED" and mode == "test" then
+			testUntil = 0 -- a fight ends the test: the live cues take over
+		end
 		Display.Refresh()
 		Display.SyncClicks(event == "PLAYER_REGEN_DISABLED")
 	end)

@@ -74,7 +74,7 @@ local function SlotSpell(slot)
 	if type(spellID) == "number" and C_Spell and type(C_Spell.GetSpellName) == "function" then
 		local okN, name = pcall(C_Spell.GetSpellName, spellID)
 		if okN and type(name) == "string" and not ns.IsSecret(name) then
-			return name
+			return ns.Eng(name)
 		end
 	end
 	return nil

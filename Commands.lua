@@ -13,7 +13,7 @@ end
 
 local HELP = {
 	"/panic options  opens the settings window",
-	"/panic test  shows the HUD and every cue for a few seconds",
+	"/panic test  shows the HUD and every cue until you run it again (or /panic clear)",
 	"/panic hud  turns the matchup HUD on or off",
 	"/panic vs <class>  shows and pins a matchup (rogue, mage, ...) until Test or /panic clear",
 	"/panic clear  closes that preview, the HUD follows your target's class again",
@@ -50,12 +50,16 @@ end
 local COMMANDS = {}
 
 COMMANDS.test = function()
-	Display.Test(8)
+	if Display.Test() then
+		Say("Test is up. /panic test again or /panic clear closes it.")
+	else
+		Say("Test closed.")
+	end
 end
 
 COMMANDS.clear = function()
 	ns.versus = nil
-	ns.HUD.EndPreview()
+	Display.EndTest()
 	ns.HUD.Relayout()
 	Display.Refresh()
 	Say("Preview closed. HUD follows your target's class.")

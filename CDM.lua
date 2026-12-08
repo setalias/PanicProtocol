@@ -54,7 +54,7 @@ local function SpellName(id)
 	end
 	local ok, name = ns.Try(C_Spell and C_Spell.GetSpellName, id)
 	if ok and type(name) == "string" and not ns.IsSecret(name) then
-		return name
+		return ns.Eng(name)
 	end
 	return nil
 end
@@ -142,6 +142,20 @@ local function FindShieldFrames()
 		end
 	end
 	return found
+end
+
+-- Which shields the Cooldown Manager tracks right now: { water = true, lightning = true } (either
+-- may be missing). Out of combat this looks afresh; in combat it reports the last look.
+function CDM.Tracked()
+	if not ns.InCombat() then
+		cache.frames = FindShieldFrames()
+		cache.at = ns.Now()
+	end
+	local out = {}
+	for key in pairs(cache.frames or {}) do
+		out[key] = true
+	end
+	return out
 end
 
 -- Hides Blizzard's own buff icons (alpha 0) when db.shield.hideCDM is on, so you only ever see

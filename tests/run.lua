@@ -395,6 +395,8 @@ state.combat = true
 ns.Refresh()
 Check("fight starts: every totem gets a spot", Shown(T[1]) == "Earthbind Totem" and Shown(T[5]) ~= nil
 	and T[1].rank == 1 and T[5].off == true)
+Check("fight starts: every spot has its click button", _G.PanicProtocolHUD_totems1Click.shown
+	and _G.PanicProtocolHUD_totems5Click and _G.PanicProtocolHUD_totems5Click.shown)
 local tremor
 for _, icon in ipairs(T) do
 	if Shown(icon) == "Tremor Totem" then tremor = icon end
@@ -434,6 +436,20 @@ for _, icon in ipairs(ns.HUD.tiles.offense) do
 end
 Check("Earth Shock cue glows even with four totems missing", es and es.glowFrame.shown == true)
 Check("fight over: back to your four", Shown(T[4]) and not Shown(T[5]))
+-- The test stays up and clicks until Test again; the popups live in the HUD's dock.
+Check("popups are docked in the HUD by default", ns.HUD.Docked() and (ns.HUD.DockSpot(1, 1)) == "CENTER")
+Check("test goes up", ns.Display.Test() == true)
+state.now = state.now + 600
+ns.Refresh()
+ns.Display.SyncClicks(false)
+Check("test stays up", ns.Display.Testing() and _G.PanicProtocolHUD.shown)
+Check("test: HUD tiles click", _G.PanicProtocolHUD_totems1Click.shown and _G.PanicProtocolHUD_offense1Click.shown)
+Check("test: shield popup clicks", _G.PanicProtocolClick_shield.shown)
+Check("test again closes it", ns.Display.Test() == false and not ns.Display.Testing())
+ns.Display.Test()
+Fire("PLAYER_REGEN_DISABLED")
+Check("a fight ends the test", not ns.Display.Testing())
+Fire("PLAYER_REGEN_ENABLED")
 state.combat = false
 SlashCmdList.PANICPROTOCOL("vs mage")
 state.now = state.now + 60
