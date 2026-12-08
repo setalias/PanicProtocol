@@ -58,6 +58,12 @@ local function Make(key)
 		icon.frame:SetPoint("CENTER", UIParent, "CENTER", spot[1], 190 + spot[2])
 	end
 	icons[key] = icon
+	icon:SetTip(function()
+		if key == "main" or key == "off" then
+			return Reminders.ImbueName()
+		end
+		return ns.Matchup.TotemFor(key)
+	end)
 	return icon
 end
 

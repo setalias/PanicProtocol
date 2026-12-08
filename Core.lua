@@ -12,6 +12,7 @@ ns.DEFAULTS = {
 	enabled = true,
 	scale = 1,
 	minimapHide = false,
+	tooltips = true, -- the game's spell tooltip when you hover an icon
 	reminderScale = 1, -- weapon and totem popups, on top of scale
 	locked = true,
 	shield = {
@@ -253,6 +254,44 @@ function ns.Eng(name)
 		BuildNames()
 	end
 	return toEnglish[name] or name
+end
+
+-- -------------------------------------------------------------------- tooltips
+
+-- Shows the game's own tooltip at owner for one of our (English) spell names, or for an
+-- equipped item slot. Nothing when tooltips are off.
+function ns.ShowTip(owner, spell, slot)
+	local tip = _G.GameTooltip
+	if not (ns.db and ns.db.tooltips ~= false and tip and (spell or slot)) then
+		return
+	end
+	tip:SetOwner(owner, "ANCHOR_RIGHT")
+	local ok = false
+	if slot then
+		ok = pcall(tip.SetInventoryItem, tip, "player", slot)
+	else
+		local okInfo, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, ns.Loc(spell))
+		local id = okInfo and type(info) == "table" and info.spellID
+		if type(id) == "number" and not ns.IsSecret(id) then
+			ok = pcall(tip.SetSpellByID, tip, id)
+		end
+		if not ok then
+			ok = pcall(tip.SetText, tip, ns.Loc(spell)) -- a spell you have not learned: its name
+		end
+	end
+	if ok then
+		tip:Show()
+	else
+		tip:Hide()
+	end
+end
+
+-- Hides the tooltip if owner is showing it.
+function ns.HideTip(owner)
+	local tip = _G.GameTooltip
+	if tip and tip:GetOwner() == owner then
+		tip:Hide()
+	end
 end
 
 -- Scale for one piece ("hud", "shield", "storm" or "reminders"): the overall size times its own.

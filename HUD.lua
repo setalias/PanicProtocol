@@ -135,6 +135,9 @@ local function NewTile(row, index)
 	pip:Hide()
 	icon.pip = pip
 	icon.row = row
+	icon:SetTip(function()
+		return icon.spell or (icon.options and icon.options[1]), icon.trinketSlot
+	end)
 	return icon
 end
 
@@ -639,6 +642,10 @@ local function ClickButton(icon)
 	local hl = b:CreateTexture(nil, "HIGHLIGHT")
 	hl:SetAllPoints()
 	hl:SetColorTexture(1, 0.9, 0.7, 0.12)
+	b:SetScript("OnEnter", function(self)
+		ns.ShowTip(self, icon.tip())
+	end)
+	b:SetScript("OnLeave", ns.HideTip)
 	b:Hide()
 	clicks[icon] = b
 	return b

@@ -435,6 +435,18 @@ for _, icon in ipairs(ns.HUD.tiles.offense) do
 	if icon.spell == "Earth Shock" then es = icon end
 end
 Check("Earth Shock cue glows even with four totems missing", es and es.glowFrame.shown == true)
+local tipShown
+GameTooltip = { SetOwner = function() end, SetSpellByID = function() end, SetInventoryItem = function() end,
+	SetText = function(_, t) tipShown = t end, Show = function() tipShown = tipShown or true end,
+	Hide = function() tipShown = nil end, GetOwner = function() end }
+ns.ShowTip({}, "Earth Shock")
+Check("tooltip shows for an icon", tipShown ~= nil)
+tipShown = nil
+ns.db.tooltips = false
+ns.ShowTip({}, "Earth Shock")
+Check("tooltips off -> nothing", tipShown == nil)
+ns.db.tooltips = true
+Check("the row under the shocks is just Fire Nova", #M.FIRE_ROW == 1)
 Check("fight over: back to your four", Shown(T[4]) and not Shown(T[5]))
 -- The test stays up and clicks until Test again; the popups live in the HUD's dock.
 Check("popups are docked in the HUD by default", ns.HUD.Docked() and (ns.HUD.DockSpot(1, 1)) == "CENTER")
