@@ -295,6 +295,20 @@ targetClass = "ROGUE"
 ns.versus = "MAGE"
 local _, key3 = ns.Matchup.Current()
 Check("pinned profile wins", key3 == "MAGE")
+local M = ns.Matchup
+Check("four totems per matchup", #M.Profile("ROGUE").totems == 4 and M.TotemAt("ROGUE", 1) == "Earthbind Totem")
+M.Set("ROGUE", 1, "Tremor Totem")
+M.Set("ROGUE", 4, false)
+M.Set("ROGUE", "plan", "Mine")
+local mine = M.Profile("ROGUE")
+Check("custom picks: order, none, plan", mine.totems[1] == "Tremor Totem" and #mine.totems == 3
+	and mine.plan == "Mine" and mine.offense[1] == "Flame Shock")
+M.Reset("ROGUE")
+Check("reset -> built-in picks", M.Profile("ROGUE").totems[1] == "Earthbind Totem"
+	and M.Profile("ROGUE").plan ~= "Mine")
+Check("stand-in when the pick is unknown", M.Pick("Windfury Totem", function(n)
+	return n == "Grace of Air Totem"
+end) == "Grace of Air Totem")
 ns.versus = nil
 ns.Refresh()
 Check("clickable on: layout holds for the fight", _G.PanicProtocolHUD_totems1 == nil

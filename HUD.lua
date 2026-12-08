@@ -393,25 +393,21 @@ local function Layout(profile)
 			icon.spell, icon.element, icon.options, icon.trinketSlot = nil, nil, nil, nil
 		end
 	end
-	-- Totems, in element order (earth, water, air, fire).
+	-- Your four totems, most important on the left (a stand-in when you lack the pick).
 	local n = 0
-	for _, element in ipairs(Matchup.ELEMENT_ORDER) do
-		local options = profile.totems[element]
-		if options then
-			local known = {}
-			for _, name in ipairs(options) do
-				if SpellTexture(name) or mode ~= "live" then
-					known[#known + 1] = name
-				end
-			end
-			if #known > 0 then
-				n = n + 1
-				local icon = Tile("totems", n)
-				Plain(icon)
-				icon.element, icon.options = element, known
-				icon:SetIcon(SpellTexture(known[1]) or "Interface\\Icons\\Spell_Nature_StoneSkinTotem")
-				ShowKey(icon, known[1])
-			end
+	local function Known(name)
+		return SpellTexture(name) ~= nil or mode ~= "live"
+	end
+	for _, pick in ipairs(profile.totems) do
+		local name = Matchup.Pick(pick, Known)
+		local element = name and Matchup.TOTEM_ELEMENT[name]
+		if element then
+			n = n + 1
+			local icon = Tile("totems", n)
+			Plain(icon)
+			icon.element, icon.options = element, { name }
+			icon:SetIcon(SpellTexture(name) or "Interface\\Icons\\Spell_Nature_StoneSkinTotem")
+			ShowKey(icon, name)
 		end
 	end
 	-- Offense, then the fire totems (the same in every matchup).
@@ -794,7 +790,10 @@ function HUD.Preview(seconds, classFile)
 	mode = "test"
 	testUntil = ns.Now() + (seconds or 8)
 	local key = classFile or ns.versus or "ROGUE"
-	local profile = Matchup.PROFILES[key] or Matchup.PROFILES.ROGUE
+	if not Matchup.PROFILES[key] then
+		key = "ROGUE"
+	end
+	local profile = Matchup.Profile(key)
 	current.key, current.profile = key, profile
 	Layout(profile)
 	parts.fadeOut:Stop()

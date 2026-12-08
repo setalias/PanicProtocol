@@ -141,6 +141,76 @@ local function BuildHUD(page)
 	end)
 end
 
+-- A class file as a name ("ROGUE" -> "Rogue"; FIGHT reads as monsters).
+local function ClassLabel(key)
+	if key == "FIGHT" then
+		return "Monsters (PvE)"
+	end
+	return key:sub(1, 1) .. key:sub(2):lower()
+end
+
+-- A spell's icon as text markup, or "" when unknown.
+local function IconMarkup(name)
+	local ok, tex = ns.Try(C_Spell and C_Spell.GetSpellTexture, name)
+	if ok and tex and not ns.IsSecret(tex) then
+		return "|T" .. tex .. ":16:16:0:0:64:64:4:60:4:60|t "
+	end
+	return ""
+end
+
+local editing = "ROGUE" -- the class the Matchups page shows
+
+local function BuildMatchups(page)
+	page:Section("Matchups")
+	page:Text("Your four totems for each fight, most important first. The HUD shows them left to right"
+		.. " and glows the ones that are not down yet.", 11)
+	page:Dropdown("Class", nil, function()
+		local list = {}
+		for _, class in ipairs(ns.Matchup.CLASSES) do
+			list[#list + 1] = { class, ClassLabel(class) }
+		end
+		list[#list + 1] = { "FIGHT", ClassLabel("FIGHT") }
+		return list
+	end, function()
+		return editing
+	end, function(v)
+		editing = v
+		page:Refresh()
+	end)
+	local ORDINAL = { "1st", "2nd", "3rd", "4th" }
+	for i = 1, 4 do
+		page:Dropdown(ORDINAL[i], i == 1 and "Most important." or nil, function()
+			local list = { { "none", "None" } }
+			for _, group in ipairs(ns.Matchup.AllTotems()) do
+				local element = group[1]
+				for _, name in ipairs(group[2]) do
+					list[#list + 1] = { name, IconMarkup(name) .. name:gsub(" Totem$", "") .. "  |cff888888"
+						.. element .. "|r" }
+				end
+			end
+			return list
+		end, function()
+			return ns.Matchup.TotemAt(editing, i) or "none"
+		end, function(v)
+			ns.Matchup.Set(editing, i, v ~= "none" and v or false)
+		end)
+	end
+	page:Edit("Plan", "The short line under the class name.", function()
+		return ns.Matchup.PlanOf(editing)
+	end, function(text)
+		ns.Matchup.Set(editing, "plan", text)
+	end)
+	page:Buttons({
+		{ "Show on HUD", 110, function()
+			ns.HUD.Preview(5, editing)
+		end },
+		{ "Reset this class", 130, function()
+			ns.Matchup.Reset(editing)
+			page:Refresh()
+		end },
+	})
+end
+
 local function BuildCues(page)
 	page:Section("Shield")
 	page:Toggle("enabled", "Shield popup", "Your Water or Lightning Shield glows when it drops in combat.", Apply)
@@ -220,6 +290,7 @@ local PAGES = {
 	{ key = "general", label = "General", subtitle = "On, size, spots.", build = BuildGeneral },
 	{ key = "hud", label = "Matchup HUD", subtitle = "The panel that changes with who you fight.", build = BuildHUD,
 		db = DB("hud") },
+	{ key = "matchups", label = "Matchups", subtitle = "Your totems for each class, in order.", build = BuildMatchups },
 	{ key = "shield", label = "Shield", subtitle = "Water or Lightning Shield missing in combat.", build = BuildCues,
 		db = DB("shield") },
 	{ key = "storm", label = "Stormstrike", subtitle = "The cue that says shock now.", build = BuildStorm,
