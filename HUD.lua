@@ -3,6 +3,7 @@
 --   header    the target's class (icon, name in class color) and the game plan against it
 --   bars      your health and mana, the target's health (the game draws hidden values itself)
 --   totems    the totems this matchup wants; bright and glowing while missing, dim once down
+--   fire      Searing, Magma and Fire Nova totems, the same in every matchup
 --   offense   your attack spells in a fixed order, cooldown sweeps, keybinds; Earth Shock
 --             glows while Stormstrike is on the target
 --
@@ -26,8 +27,8 @@ local MAX_GLOWS = 3
 local WIDTH = 330
 local ROW_X = 70 -- tiles start here (row labels sit left of it)
 local GAP = 7
-local ROWS = { "totems", "offense" } -- survive row dropped (sandy 2026-12-08)
-local ROW_LABEL = { totems = "totems", offense = "offense", survival = "survive" }
+local ROWS = { "totems", "offense", "fire" } -- survive row dropped, fire totems added (sandy 2026-12-08)
+local ROW_LABEL = { totems = "totems", offense = "offense", fire = "fire", survival = "survive" }
 local DEFAULT_POINT = { "TOP", "CENTER", 0, -140 }
 local ROWS_TOP = 76 -- first row starts this far below the top
 local ROW_GAP = 8
@@ -35,7 +36,7 @@ local ROW_GAP = 8
 local hud -- the frame
 local parts = {}
 HUD.parts = parts -- (tests look inside)
-local tiles = { totems = {}, offense = {}, survival = {} }
+local tiles = { totems = {}, offense = {}, fire = {}, survival = {} }
 local current = {} -- key, profile
 local mode = "live" -- live, test, unlocked
 local testUntil = 0
@@ -154,7 +155,8 @@ end
 -- spell during the GCD, isOnGCD is missing and the times are secret, so a spell counts as on
 -- cooldown only until its own cooldown would end, timed from your cast (readable in combat).
 -- Lengths are learned out of combat, where the numbers are readable. Shocks share a cooldown.
-local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] = 6, ["Stormstrike"] = 8 }
+local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] = 6, ["Stormstrike"] = 8,
+	["Fire Nova Totem"] = 15, ["Fire Nova"] = 10 }
 local SHOCKS = { ["Earth Shock"] = true, ["Flame Shock"] = true, ["Frost Shock"] = true }
 local cdUntil = {} -- spell name -> GetTime when its cooldown ends (from your casts)
 
@@ -238,9 +240,11 @@ end)
 -- Re-checks gray/color each tick: redraws a tile only when it changed (a cooldown ending fires
 -- no event of its own).
 local function RefreshBusy()
-	for _, icon in ipairs(tiles.offense) do
-		if icon.spell and icon.frame:IsShown() and Busy(icon.spell) ~= icon.busy then
-			RefreshCooldown(icon)
+	for _, row in ipairs({ "offense", "fire" }) do
+		for _, icon in ipairs(tiles[row]) do
+			if icon.spell and icon.frame:IsShown() and Busy(icon.spell) ~= icon.busy then
+				RefreshCooldown(icon)
+			end
 		end
 	end
 end
@@ -418,10 +422,21 @@ local function Layout(profile)
 		end
 	end
 	parts.rows.totems.label:SetShown(n > 0)
-	-- Offense.
-	for _, row in ipairs({ "offense" }) do
+	-- Offense, then the fire totems (the same in every matchup).
+	for _, row in ipairs({ "offense", "fire" }) do
 		local i = 0
-		for _, name in ipairs(profile[row]) do
+		for _, entry in ipairs(profile[row] or Matchup.FIRE_ROW) do
+			-- An entry may list alternatives ({ "Fire Nova Totem", "Fire Nova" }): the first one you know.
+			local name = entry
+			if type(entry) == "table" then
+				name = entry[1]
+				for _, alt in ipairs(entry) do
+					if SpellTexture(alt) then
+						name = alt
+						break
+					end
+				end
+			end
 			if name == "trinket" then
 				local slot, _, tex, itemName = Trinket()
 				if slot then
@@ -685,7 +700,7 @@ function HUD.RefreshCooldowns()
 	if not hud or not hud:IsShown() then
 		return
 	end
-	for _, row in ipairs({ "offense" }) do
+	for _, row in ipairs({ "offense", "fire" }) do
 		for _, icon in ipairs(tiles[row]) do
 			if icon.frame:IsShown() then
 				RefreshCooldown(icon)
