@@ -41,6 +41,7 @@ ns.DEFAULTS = {
 	},
 	totems = {
 		enabled = true, -- popup per element while that totem slot is empty in combat
+		clickable = true, -- click a popup to drop that element's totem for the matchup
 		fire = true,
 		earth = true,
 		water = true,

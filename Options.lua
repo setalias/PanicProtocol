@@ -132,7 +132,7 @@ local function BuildHUD(page)
 		ns.versus = v ~= "auto" and v or nil
 		ns.HUD.Relayout()
 		if v ~= "auto" then
-			ns.HUD.Preview(5, v)
+			ns.HUD.Preview(nil, v)
 		end
 		Apply()
 	end)
@@ -202,7 +202,7 @@ local function BuildMatchups(page)
 	end)
 	page:Buttons({
 		{ "Show on HUD", 110, function()
-			ns.HUD.Preview(5, editing)
+			ns.HUD.Preview(nil, editing)
 		end },
 		{ "Reset this class", 130, function()
 			ns.Matchup.Reset(editing)
@@ -267,6 +267,7 @@ local function BuildTotems(page)
 		"One per element in combat. They step aside while the HUD shows its own totem row.", Apply)
 	page:ToggleRow("Elements", nil, { { "earth", "Earth" }, { "water", "Water" }, { "air", "Air" },
 		{ "fire", "Fire" } })
+	page:Toggle("clickable", "Click to cast", "Drops that element's totem from your Matchups picks.", Apply)
 end
 
 local function BuildCommands(page)
@@ -274,7 +275,8 @@ local function BuildCommands(page)
 		{ "/panic options", "This window" },
 		{ "/panic test", "Shows the HUD and every cue for a few seconds" },
 		{ "/panic unlock", "Drag everything, /panic lock when done" },
-		{ "/panic vs rogue", "Pin a matchup, /panic vs auto to follow your target" },
+		{ "/panic vs rogue", "Show and pin a matchup until Test or /panic clear" },
+		{ "/panic clear", "Close the preview, follow your target again" },
 		false,
 		{ "/panic hud", "HUD on or off" },
 		{ "/panic keys", "Keybinds on icons on or off" },
