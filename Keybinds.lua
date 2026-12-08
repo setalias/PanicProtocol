@@ -52,12 +52,47 @@ function Keybinds.Short(key)
 	return key
 end
 
+-- The spell named on a macro's first /cast or /use line, conditions like [@mouseover,harm]
+-- and rank text stripped, or nil.
+function Keybinds.MacroSpell(body)
+	if type(body) ~= "string" or ns.IsSecret(body) then
+		return nil
+	end
+	for line in body:gmatch("[^\r\n]+") do
+		local rest = line:match("^%s*/cast%s+(.+)") or line:match("^%s*/use%s+(.+)")
+			or line:match("^%s*#showtooltip%s+(.+)")
+		if rest then
+			rest = rest:gsub("%b[]", ""):match("^([^;]+)") or ""
+			rest = rest:gsub("%(.-%)", ""):gsub("^[%s!]+", ""):gsub("%s+$", "")
+			if rest ~= "" then
+				return ns.Eng(rest)
+			end
+		end
+	end
+	return nil
+end
+
+-- Reads the body of the macro in an action slot (by macro number, else by the slot's label).
+local function MacroCast(slot, id)
+	if type(GetMacroBody) ~= "function" then
+		return nil
+	end
+	local ok, body = pcall(GetMacroBody, id)
+	if not (ok and type(body) == "string") and type(GetActionText) == "function" then
+		local okT, label = pcall(GetActionText, slot)
+		if okT and type(label) == "string" and not ns.IsSecret(label) then
+			ok, body = pcall(GetMacroBody, label)
+		end
+	end
+	return ok and Keybinds.MacroSpell(body) or nil
+end
+
 -- Spell (or item) name an action slot casts (spells, items and macros), or nil.
 local function SlotSpell(slot)
 	if type(GetActionInfo) ~= "function" then
 		return nil
 	end
-	local ok, kind, id = pcall(GetActionInfo, slot)
+	local ok, kind, id, sub = pcall(GetActionInfo, slot)
 	if not ok or ns.IsSecret(kind) or ns.IsSecret(id) then
 		return nil
 	end
@@ -67,9 +102,21 @@ local function SlotSpell(slot)
 	elseif kind == "item" and C_Item and type(C_Item.GetItemNameByID) == "function" then
 		local okI, itemName = pcall(C_Item.GetItemNameByID, id)
 		return okI and type(itemName) == "string" and not ns.IsSecret(itemName) and itemName or nil
-	elseif kind == "macro" and type(GetMacroSpell) == "function" then
-		local okM, sid = pcall(GetMacroSpell, id)
-		spellID = okM and not ns.IsSecret(sid) and sid or nil
+	elseif kind == "macro" then
+		-- Newer clients hand back the spell itself for a macro slot (sub "spell"); older ones the
+		-- macro's number. Failing both, read the macro's first /cast line (mouseover macros).
+		if not ns.IsSecret(sub) and sub == "spell" then
+			spellID = id
+		elseif type(GetMacroSpell) == "function" then
+			local okM, sid = pcall(GetMacroSpell, id)
+			spellID = okM and not ns.IsSecret(sid) and sid or nil
+		end
+		if type(spellID) ~= "number" then
+			local name = MacroCast(slot, id)
+			if name then
+				return name
+			end
+		end
 	end
 	if type(spellID) == "number" and C_Spell and type(C_Spell.GetSpellName) == "function" then
 		local okN, name = pcall(C_Spell.GetSpellName, spellID)
