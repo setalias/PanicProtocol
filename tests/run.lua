@@ -1,4 +1,4 @@
--- Loads Panic Protocol against a tiny stand-in client and checks the decisions.
+-- Loads PanicProtocol against a tiny stand-in client and checks the decisions.
 -- Run from the repo root: lua5.1 tests/run.lua
 
 local SECRET = setmetatable({}, { __tostring = function() return "<secret>" end })

@@ -1,6 +1,6 @@
-# Panic Protocol
+# PanicProtocol
 
-Mid-fight, the important stuff gets lost. Panic Protocol starts with Shamans and puts two things where you can't miss them: your shield icon pops up the moment Water Shield or Lightning Shield drops in combat, and a glowing Stormstrike cue tells you it's on your target, so the next button is Earth Shock, not another Stormstrike.
+Mid-fight, the important stuff gets lost. PanicProtocol starts with Shamans and puts two things where you can't miss them: your shield icon pops up the moment Water Shield or Lightning Shield drops in combat, and a glowing Stormstrike cue tells you it's on your target, so the next button is Earth Shock, not another Stormstrike.
 
 Built for WoW: Forever.
 

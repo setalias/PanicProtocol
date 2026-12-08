@@ -1,11 +1,11 @@
--- Panic Protocol core: saved settings, the event hub, the log and secret-value helpers.
+-- PanicProtocol core: saved settings, the event hub, the log and secret-value helpers.
 -- Nothing here prints to chat; chat only answers typed /panic commands (Commands.lua).
 
 local ADDON, ns = ...
 local Kit = LibStub("ForeverKit-1")
 ns.Kit = Kit
 ns.ADDON = ADDON
-ns.TITLE = "Panic Protocol"
+ns.TITLE = "PanicProtocol"
 
 -- Settings and their first values. Missing keys are filled from here on every login.
 ns.DEFAULTS = {

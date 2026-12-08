@@ -8,7 +8,7 @@ local window = Kit.NewTextWindow("PanicProtocolTextWindow")
 
 -- Prints one answer line in chat, with the addon's name in front.
 local function Say(text)
-	print("|cff7fd4ffPanic Protocol|r: " .. text)
+	print("|cff7fd4ffPanicProtocol|r: " .. text)
 end
 
 local HELP = {
