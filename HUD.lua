@@ -198,6 +198,9 @@ local cdUntil = {} -- spell name -> GetTime when its cooldown ends (from your ca
 -- Shocks that leave an effect on the enemy: no point pressing them again while it lasts.
 local DOT = { ["Flame Shock"] = 12, ["Frost Shock"] = 8 }
 local applied = {} -- enemy guid -> { spell name -> GetTime when your effect on them ends }
+-- Your target is casting or channeling until this time (0 = not). The game tells addons that
+-- a cast began and on whom, not which spell (probe, priest fight 2026-12-08).
+local castingTill = 0
 local nextUp -- in a fight: { kind, name } to press now, or false for nothing; nil outside fights
 HUD.NextUp = function()
 	return nextUp
@@ -225,6 +228,16 @@ local function Busy(name)
 			ns.db.cooldowns[name] = math.floor(duration + 0.5)
 		end
 		return duration > 1.5 and info.isOnGCD ~= true, info
+	end
+	-- In a fight the times are hidden, but the game still says whether this is only the global
+	-- cooldown (true) or the spell's own (false); when it says neither, your casts keep time.
+	local gcd = info.isOnGCD
+	if not ns.IsSecret(gcd) then
+		if gcd == true then
+			return false, info
+		elseif gcd == false then
+			return true, info
+		end
 	end
 	return ns.Now() < (cdUntil[name] or 0), info
 end
@@ -301,6 +314,11 @@ local function Priority(profile, advice, target)
 		return element and not (Matchup.dropped[element] == name and Matchup.SlotFilled(element) == true)
 	end
 	local enemy = target.exists and target.hostile
+	-- They are casting: Earth Shock stops it, ahead of everything else.
+	if enemy and ns.db.hud.interrupt ~= false and ns.Now() < castingTill
+		and Get(C_Spell.GetSpellTexture, ns.Loc("Earth Shock")) ~= nil and not Busy("Earth Shock") then
+		return { kind = "spell", name = "Earth Shock", interrupt = true }
+	end
 	for _, step in ipairs(profile.priority or profile.offense) do
 		local nth = type(step) == "string" and tonumber(step:match("^totem(%d)$"))
 		if nth then
@@ -323,6 +341,25 @@ local function Priority(profile, advice, target)
 	end
 	return false
 end
+
+-- Cast events for your target: a start opens the interrupt window, a stop closes it. The
+-- window also closes by itself (the stop can be missed), and on a new target.
+local CAST_WINDOW = 3.5
+local function TargetCast(open)
+	return function(_, unit)
+		if unit == "target" and not ns.IsSecret(unit) then
+			castingTill = open and (ns.Now() + CAST_WINDOW) or 0
+		end
+	end
+end
+ns.On("UNIT_SPELLCAST_START", TargetCast(true))
+ns.On("UNIT_SPELLCAST_CHANNEL_START", TargetCast(true))
+ns.On("UNIT_SPELLCAST_STOP", TargetCast(false))
+ns.On("UNIT_SPELLCAST_CHANNEL_STOP", TargetCast(false))
+ns.On("UNIT_SPELLCAST_INTERRUPTED", TargetCast(false))
+ns.On("PLAYER_TARGET_CHANGED", function()
+	castingTill = 0
+end)
 
 -- Re-checks gray/color each tick: redraws a tile only when it changed (a cooldown ending fires
 -- no event of its own).

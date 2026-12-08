@@ -86,8 +86,8 @@ Matchup.PROFILES = {
 		survival = SURVIVE,
 	},
 	PRIEST = {
-		plan = "Beat fear  |  Purge shields  |  Interrupt",
-		totems = { "Tremor Totem", "Grounding Totem", "Healing Stream Totem", "Searing Totem" },
+		plan = "Interrupt  |  Purge the shield  |  Stay on him",
+		totems = { "Grounding Totem", "Tremor Totem", "Disease Cleansing Totem", "Searing Totem" },
 		priority = { "totem1", "Stormstrike", "totem2" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
@@ -147,6 +147,7 @@ Matchup.CLASSES = { "ROGUE", "WARRIOR", "MAGE", "WARLOCK", "PRIEST", "HUNTER", "
 local STAND_IN = {
 	["Windfury Totem"] = { "Grace of Air Totem" },
 	["Windwall Totem"] = { "Grace of Air Totem" },
+	["Disease Cleansing Totem"] = { "Healing Stream Totem" },
 	["Poison Cleansing Totem"] = { "Healing Stream Totem" },
 	["Mana Spring Totem"] = { "Healing Stream Totem" },
 	["Tremor Totem"] = { "Earthbind Totem", "Stoneskin Totem" },
@@ -314,6 +315,7 @@ end
 
 local ROSTER_KEEP = 30 -- seconds an enemy stays on the roster after you last targeted it
 local roster = {} -- guid -> { class, seen }
+local lastPlates = 0 -- when nameplates were last looked at
 Matchup.roster = roster
 
 -- Notes the current target for the roster. combat: whether you are in combat.
@@ -327,6 +329,26 @@ function Matchup.Note(target, combat)
 		for guid, e in pairs(roster) do
 			if now - e.seen > ROSTER_KEEP then
 				roster[guid] = nil
+			end
+		end
+	end
+	-- Enemy players whose nameplates are up count too (readable in combat, probe 2026-12-08),
+	-- so the roster knows about the ones you never click on.
+	if combat and now - lastPlates > 0.5 then
+		lastPlates = now
+		for i = 1, 40 do
+			local unit = "nameplate" .. i
+			if Plain(UnitExists, unit) and Plain(UnitIsPlayer, unit) and Plain(UnitCanAttack, "player", unit) then
+				local ok, _, class = pcall(UnitClass, unit)
+				local guid = Plain(UnitGUID, unit)
+				if ok and type(class) == "string" and not ns.IsSecret(class) and Matchup.PROFILES[class]
+					and type(guid) == "string" then
+					if Plain(UnitIsDead, unit) then
+						roster[guid] = nil
+					else
+						roster[guid] = { class = class, seen = now }
+					end
+				end
 			end
 		end
 	end
