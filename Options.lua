@@ -177,7 +177,9 @@ end
 -- A class file as a name ("ROGUE" -> "Rogue"; FIGHT reads as monsters).
 local function ClassLabel(key)
 	if key == "FIGHT" then
-		return "Monsters (PvE)"
+		return "Melee monsters (PvE)"
+	elseif key == "CASTER" then
+		return "Caster monsters (PvE)"
 	end
 	return key:sub(1, 1) .. key:sub(2):lower()
 end
@@ -203,6 +205,7 @@ local function BuildMatchups(page)
 			list[#list + 1] = { class, ClassLabel(class) }
 		end
 		list[#list + 1] = { "FIGHT", ClassLabel("FIGHT") }
+		list[#list + 1] = { "CASTER", ClassLabel("CASTER") }
 		return list
 	end, function()
 		return editing

@@ -294,6 +294,17 @@ Check("rogue target -> rogue profile", key == "ROGUE" and p.plan:find("melee"))
 targetClass = SECRET
 local _, key2 = ns.Matchup.Current()
 Check("hidden class -> basic fight profile", key2 == "FIGHT")
+do
+	local wasPlayer = UnitIsPlayer
+	function UnitIsPlayer() return false end
+	targetClass = "WARRIOR"
+	Check("melee monster -> melee monster plan", select(2, ns.Matchup.Current()) == "FIGHT")
+	targetClass = "MAGE"
+	local cp, ck = ns.Matchup.Current()
+	Check("caster monster -> caster plan with Grounding", ck == "CASTER" and cp.totems[2] == "Grounding Totem")
+	Check("monster fights drop the damage totem first", ns.Matchup.Profile("FIGHT").totems[1] == "Searing Totem")
+	UnitIsPlayer = wasPlayer
+end
 targetClass = "ROGUE"
 ns.versus = "MAGE"
 local _, key3 = ns.Matchup.Current()

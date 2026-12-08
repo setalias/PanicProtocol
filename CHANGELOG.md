@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Monster fights split into melee and caster monsters, each with its own totems and press order. Searing goes first against monsters; caster monsters get Grounding.
 - Weapon buff popup reads the imbue with the classic call (the newer one misreported time left) and always shows the imbue's own icon.
 - Magma Totem is the default fire totem against Rogues, Druids, Hunters and Warlocks (reveals stealth, hits pets). Searing stays against the rest and against monsters.
 - Totem range warning: walk out of a totem you dropped and its tile greys and its time turns red. Where your position is hidden (dungeons, battlegrounds) a green or red dot shows instead.

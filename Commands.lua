@@ -74,7 +74,7 @@ COMMANDS.vs = function(arg)
 	if not arg or arg == "auto" then
 		ns.versus = nil
 		Say("HUD follows your target's class.")
-	elseif ns.Matchup.PROFILES[key] and key ~= "FIGHT" then
+	elseif ns.Matchup.PROFILES[key] and not ns.Matchup.MONSTER[key] then
 		ns.versus = key
 		Say("HUD shows " .. arg .. " until Test or /panic clear.")
 		ns.HUD.Preview(nil, key) -- stays up until Test or /panic clear
