@@ -119,7 +119,7 @@ Matchup.PROFILES = {
 
 -- The fire row under offense, in every matchup (sandy 2026-12-08). Fire Nova is a totem on some
 -- clients and a plain spell on others: whichever you know.
-Matchup.FIRE_ROW = { "Searing Totem", "Magma Totem", { "Fire Nova Totem", "Fire Nova" } }
+Matchup.FIRE_ROW = { { "Fire Nova Totem", "Fire Nova" } } -- Searing and Magma taken off (sandy)
 
 -- Class files in the order /panic vs lists them.
 Matchup.CLASSES = { "ROGUE", "WARRIOR", "MAGE", "WARLOCK", "PRIEST", "HUNTER", "PALADIN", "SHAMAN", "DRUID" }

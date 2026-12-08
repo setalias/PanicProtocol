@@ -274,10 +274,30 @@ function Icon:IsShown()
 end
 
 -- Lets the player drag the icon when unlocked; onMoved(frame) saves the spot.
+-- Lets the mouse hover the icon (for its tooltip) while clicks still pass through to the world.
+local function HoverOnly(f)
+	pcall(f.EnableMouseMotion, f, true)
+	pcall(f.SetMouseClickEnabled, f, false)
+end
+
+-- Gives the icon a tooltip: what() returns one of our spell names, or nil and an equipped slot.
+function Icon:SetTip(what)
+	local f = self.frame
+	self.tip = what
+	HoverOnly(f)
+	f:SetScript("OnEnter", function(frame)
+		ns.ShowTip(frame, what())
+	end)
+	f:SetScript("OnLeave", ns.HideTip)
+end
+
 function Icon:SetMovable(movable, onMoved)
 	local f = self.frame
 	f:SetMovable(true)
 	f:EnableMouse(movable)
+	if not movable and self.tip then
+		HoverOnly(f)
+	end
 	if movable then
 		f:RegisterForDrag("LeftButton")
 		f:SetScript("OnDragStart", f.StartMoving)

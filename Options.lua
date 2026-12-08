@@ -93,6 +93,12 @@ local function BuildGeneral(page)
 			Options.Refresh()
 		end },
 	})
+	page:Section("Tooltips")
+	page:Check("Tooltips on icons", "The game's spell tooltip when you hover a HUD icon or popup.", function()
+		return ns.db.tooltips ~= false
+	end, function(v)
+		ns.db.tooltips = v and true or false
+	end)
 	page:Section("Minimap")
 	page:Check("Minimap button", "Left click opens this window.", function()
 		return not ns.db.minimapHide

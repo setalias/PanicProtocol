@@ -59,6 +59,13 @@ local function Build()
 	stormIcon = ns.NewIcon("PanicProtocolStorm", ns.db.storm.size)
 	Place(shieldIcon, "shield")
 	Place(stormIcon, "storm")
+	shieldIcon:SetTip(function()
+		local key = Detect.ShieldKey()
+		return key and Spells.LIST[key].name
+	end)
+	stormIcon:SetTip(function()
+		return Spells.LIST.earthShock.name -- the cue says: shock now
+	end)
 end
 
 -- Shows the shield popup for a state from Detect.Shield().
@@ -300,6 +307,12 @@ local function PopClick(key, icon)
 	local hl = b:CreateTexture(nil, "HIGHLIGHT")
 	hl:SetAllPoints()
 	hl:SetColorTexture(1, 0.9, 0.7, 0.12)
+	b:SetScript("OnEnter", function(self)
+		if icon.tip then
+			ns.ShowTip(self, icon.tip())
+		end
+	end)
+	b:SetScript("OnLeave", ns.HideTip)
 	b:Hide()
 	popClicks[key] = b
 	return b
