@@ -53,6 +53,7 @@ ns.DEFAULTS = {
 	hud = {
 		enabled = true, -- the matchup panel below your character
 		showOnTarget = true, -- also out of combat while you target an enemy player
+		showOnPull = true, -- also when you start an attack spell on any enemy out of combat
 		keybinds = true, -- your key on every icon
 		scale = 1,
 		times = true, -- time strip under the tiles: cooldown or totem time left

@@ -563,6 +563,30 @@ do
 	Fire("PLAYER_REGEN_ENABLED")
 	ns.Refresh()
 end
+-- A pull: an attack cast at a monster brings the panel up before combat.
+do
+	local wasPlayer, wasHarm = UnitIsPlayer, C_Spell.IsSpellHarmful
+	function UnitIsPlayer() return false end
+	C_Spell.IsSpellHarmful = function(id) return id == 403 end
+	state.combat = false
+	state.now = state.now + 20
+	ns.Refresh()
+	Check("monster targeted, no cast -> no pull", not ns.HUD.Pulling())
+	Fire("UNIT_SPELLCAST_START", "player", "cast-p0", 10466)
+	Check("a heal does not count as a pull", not ns.HUD.Pulling())
+	Fire("UNIT_SPELLCAST_START", "player", "cast-p1", 403)
+	Check("attack cast at a monster -> panel up", ns.HUD.Pulling() and _G.PanicProtocolHUD.shown)
+	Fire("UNIT_SPELLCAST_INTERRUPTED", "player", "cast-p1", 403)
+	Check("cast broken -> pull over", not ns.HUD.Pulling())
+	Fire("UNIT_SPELLCAST_START", "player", "cast-p2", 403)
+	Fire("UNIT_SPELLCAST_STOP", "player", "cast-p2", 403)
+	state.now = state.now + 2
+	Check("cast done -> held while the spell flies", ns.HUD.Pulling())
+	state.now = state.now + 2
+	Check("no fight came of it -> pull over", not ns.HUD.Pulling())
+	ns.Refresh()
+	UnitIsPlayer, C_Spell.IsSpellHarmful = wasPlayer, wasHarm
+end
 -- Early weapon reminder: out of combat, inside the chosen minutes.
 do
 	local mh2 = _G.PanicProtocolReminder_main

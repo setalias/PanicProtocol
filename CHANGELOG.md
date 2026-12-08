@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The HUD comes up when you start casting an attack spell at an enemy out of combat (Matchup HUD page to turn off).
 - Fixed a blocked-action error in combat from the data probe.
 - Time strip under the HUD tiles: a totem's time standing, a spell's cooldown, the trinket's cooldown (Matchup HUD page to turn off).
 - Global cooldown shows as a faint quick sweep on the tiles (Matchup HUD page to turn off).
