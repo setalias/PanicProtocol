@@ -19,6 +19,39 @@ Icon.__index = Icon
 
 -- The glow: a soft golden halo that hugs the icon's edge (media/glow.tga, a smooth radial falloff
 -- with a clear center) and breathes slowly. No marching ants, no hard bloom box.
+ns.icons = {} -- every icon built, for the global cooldown sweep
+
+-- Starts the faint global cooldown sweep on every showing icon that is a button you press and
+-- is not on its own cooldown. The game's own timer is used where it can be handed over
+-- (secret-safe), else 1.5 s from now. Called on your casts.
+local GCD_SPELL, GCD_LENGTH = 61304, 1.5
+local gcdUntil = 0
+function ns.SweepGCD()
+	if not ns.db or ns.db.hud.gcd == false then
+		return
+	end
+	local now = ns.Now()
+	if now < gcdUntil - 0.2 then
+		return -- already sweeping (a cast's start and its success both land here)
+	end
+	gcdUntil = now + GCD_LENGTH
+	local dur
+	if C_Spell and type(C_Spell.GetSpellCooldownDuration) == "function" then
+		local ok, d = pcall(C_Spell.GetSpellCooldownDuration, GCD_SPELL)
+		dur = ok and d or nil
+	end
+	for _, icon in ipairs(ns.icons) do
+		if not icon.noGCD and icon.frame:IsShown() then
+			if icon.busy then
+				icon.gcd:Clear()
+			elseif not (dur ~= nil and type(icon.gcd.SetCooldownFromDurationObject) == "function"
+				and pcall(icon.gcd.SetCooldownFromDurationObject, icon.gcd, dur)) then
+				icon.gcd:SetCooldown(now, GCD_LENGTH)
+			end
+		end
+	end
+end
+
 local function AddGlow(self, size)
 	local f = self.frame
 	local glowFrame = CreateFrame("Frame", nil, f)
@@ -106,6 +139,17 @@ function ns.NewIcon(name, size)
 	cd:SetSwipeColor(0, 0, 0, 0.55)
 	cd:SetHideCountdownNumbers(false)
 	self.cooldown = cd
+	-- The global cooldown: a faint quick sweep, no edge, no numbers (ns.SweepGCD starts it).
+	local gcd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
+	gcd:SetAllPoints(icon)
+	gcd:SetFrameLevel(cd:GetFrameLevel())
+	gcd:SetDrawEdge(false)
+	gcd:SetDrawBling(false)
+	gcd:SetReverse(false)
+	gcd:SetSwipeColor(0, 0, 0, 0.4)
+	gcd:SetHideCountdownNumbers(true)
+	self.gcd = gcd
+	ns.icons[#ns.icons + 1] = self
 
 	local text = CreateFrame("Frame", nil, f)
 	text:SetAllPoints()

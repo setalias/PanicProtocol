@@ -39,6 +39,8 @@ ns.DEFAULTS = {
 		enabled = true, -- popup when a weapon imbue is gone in combat
 		outOfCombat = true, -- also when out of combat (sandy expected it there, 2026-12-08)
 		clickable = true, -- click the popup to cast the imbue
+		early = true, -- out of combat, also pop up when the imbue is about to run out
+		earlyMinutes = 5, -- how many minutes ahead (1 to 30)
 	},
 	totems = {
 		enabled = true, -- popup per element while that totem slot is empty in combat
