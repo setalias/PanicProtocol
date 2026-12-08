@@ -25,10 +25,9 @@ local FIGHT_ICON = "Interface\\Icons\\Ability_DualWield"
 local MAX_GLOWS = 3
 
 local WIDTH = 330
-local ROW_X = 70 -- tiles start here (row labels sit left of it)
+local ROW_X = 14 -- tiles start here, lined up with the bars (no row labels, sandy)
 local GAP = 7
 local ROWS = { "totems", "offense", "fire" } -- survive row dropped, fire totems added (sandy 2026-12-08)
-local ROW_LABEL = { totems = "totems", offense = "offense", fire = "", survival = "survive" } -- fire row has no label (sandy)
 local DEFAULT_POINT = { "TOP", "CENTER", 0, -140 }
 local ROWS_TOP = 76 -- first row starts this far below the top
 local ROW_GAP = 8
@@ -324,18 +323,12 @@ local function Build()
 	who:SetTextColor(0.8, 0.8, 0.8)
 	parts.targetName = who
 
-	-- Rows with quiet grey lowercase labels.
+	-- Rows, unlabeled.
 	parts.rows = {}
 	for i, row in ipairs(ROWS) do
 		local holder = CreateFrame("Frame", nil, hud)
 		holder:SetSize(WIDTH, size)
 		holder:SetPoint("TOPLEFT", 0, -ROWS_TOP - (i - 1) * (size + ROW_GAP))
-		local label = holder:CreateFontString(nil, "OVERLAY")
-		label:SetFont(FONT, 10, "")
-		label:SetPoint("RIGHT", holder, "LEFT", ROW_X - 10, 0)
-		label:SetTextColor(0.6, 0.6, 0.6)
-		label:SetText(ROW_LABEL[row])
-		holder.label = label
 		parts.rows[row] = holder
 	end
 
@@ -421,7 +414,6 @@ local function Layout(profile)
 			end
 		end
 	end
-	parts.rows.totems.label:SetShown(n > 0)
 	-- Offense, then the fire totems (the same in every matchup).
 	for _, row in ipairs({ "offense", "fire" }) do
 		local i = 0
@@ -461,7 +453,6 @@ local function Layout(profile)
 				end
 			end
 		end
-		parts.rows[row].label:SetShown(i > 0)
 	end
 end
 
