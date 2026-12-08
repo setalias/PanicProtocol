@@ -5,3 +5,4 @@ ignore:
   - tools
   - .luacheckrc
   - .github
+  - media/art
