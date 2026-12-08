@@ -13,6 +13,18 @@ local _, ns = ...
 local Matchup = {}
 ns.Matchup = Matchup
 
+-- Calls fn safely and returns its first result only when it is a plain (not secret) value.
+local function Plain(fn, ...)
+	if type(fn) ~= "function" then
+		return nil
+	end
+	local ok, v = pcall(fn, ...)
+	if ok and not ns.IsSecret(v) then
+		return v
+	end
+	return nil
+end
+
 -- Which totem slot each totem uses (slot numbers are the game's GetTotemInfo order).
 Matchup.ELEMENT_SLOT = { fire = 1, earth = 2, water = 3, air = 4 }
 Matchup.ELEMENT_ORDER = { "earth", "water", "air", "fire" }
@@ -222,17 +234,173 @@ function Matchup.Reset(key)
 	end
 end
 
--- The totem to drop for an element in the current matchup: your pick for that element, else
--- the one you dropped last there, else nil.
-function Matchup.TotemFor(element)
-	local profile = Matchup.Current()
-	local function Known(name)
-		local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, name)
-		return ok and type(info) == "table"
+-- True when you have learned a spell (by name).
+function Matchup.Known(name)
+	local ok, info = ns.Try(C_Spell and C_Spell.GetSpellInfo, name)
+	return ok and type(info) == "table" or false
+end
+
+-- -------------------------------------------------------------------- the fight's roster
+-- Totems cover the whole fight, not one target. So the advice blends the picks for every enemy
+-- class you have targeted this fight (the only enemies an addon can be sure of in combat).
+-- An enemy leaves the roster when you see it dead or have not targeted it for a while; the
+-- roster empties when the fight ends.
+
+local ROSTER_KEEP = 30 -- seconds an enemy stays on the roster after you last targeted it
+local roster = {} -- guid -> { class, seen }
+Matchup.roster = roster
+
+-- Notes the current target for the roster. combat: whether you are in combat.
+function Matchup.Note(target, combat)
+	local now = ns.Now()
+	if not combat then
+		for guid in pairs(roster) do
+			roster[guid] = nil
+		end
+	else
+		for guid, e in pairs(roster) do
+			if now - e.seen > ROSTER_KEEP then
+				roster[guid] = nil
+			end
+		end
 	end
-	for _, pick in ipairs(profile.totems or {}) do
-		local name = Matchup.Pick(pick, Known)
-		if name and TOTEM_ELEMENT[name] == element then
+	if not (target and target.exists and target.player and target.hostile and target.class
+		and Matchup.PROFILES[target.class] and type(target.guid) == "string") then
+		return
+	end
+	local dead = Plain(UnitIsDead, "target")
+	if dead then
+		roster[target.guid] = nil
+	else
+		roster[target.guid] = { class = target.class, seen = now }
+	end
+end
+
+-- The enemy classes on the roster: class -> how many.
+function Matchup.RosterClasses()
+	local out = {}
+	for _, e in pairs(roster) do
+		out[e.class] = (out[e.class] or 0) + 1
+	end
+	return out
+end
+
+-- Your totems for the fight, most important first (one per element, up to four): the picks of
+-- every class on the roster blended by rank; ties go to the totem already standing, then to
+-- the class you are on. key: the
+-- current matchup. known(name): whether you have a totem (default: learned).
+function Matchup.Advice(key, known)
+	known = known or Matchup.Known
+	local weights = {}
+	if not ns.versus then -- a pinned matchup stands alone
+		for class, n in pairs(Matchup.RosterClasses()) do
+			weights[class] = n
+		end
+	end
+	if next(weights) == nil then
+		weights[key] = 1
+	elseif key ~= "FIGHT" then
+		weights[key] = (weights[key] or 0) + 0.25 -- who you are on right now breaks ties
+	end
+	local score, first = {}, {}
+	local order = 0
+	local function Add(class, weight)
+		local profile = Matchup.Profile(class)
+		for i, pick in ipairs(profile and profile.totems or {}) do
+			local name = Matchup.Pick(pick, known)
+			if name and TOTEM_ELEMENT[name] then
+				score[name] = (score[name] or 0) + (5 - i) * weight
+				if not first[name] then
+					order = order + 1
+					first[name] = order
+				end
+			end
+		end
+	end
+	if weights[key] then
+		Add(key, weights[key]) -- first, so the current matchup's order breaks ties
+	end
+	for _, class in ipairs(Matchup.CLASSES) do
+		if weights[class] and class ~= key then
+			Add(class, weights[class])
+		end
+	end
+	-- A totem that is standing keeps its place unless another is clearly better (no flip-flop
+	-- every time you change target). The bonus only settles which totem an element gets; the
+	-- left-to-right order stays by need.
+	local keep = {}
+	for element, name in pairs(Matchup.dropped or {}) do
+		if score[name] and Matchup.SlotFilled(element) == true then
+			keep[name] = 1.5
+		end
+	end
+	local best = {} -- element -> name
+	for name, s in pairs(score) do
+		local element = TOTEM_ELEMENT[name]
+		local b = best[element]
+		local mine, theirs = s + (keep[name] or 0), b and (score[b] + (keep[b] or 0))
+		if not b or mine > theirs or (mine == theirs and first[name] < first[b]) then
+			best[element] = name
+		end
+	end
+	local list = {}
+	for _, name in pairs(best) do
+		list[#list + 1] = name
+	end
+	table.sort(list, function(a, b)
+		if score[a] ~= score[b] then
+			return score[a] > score[b]
+		end
+		return first[a] < first[b]
+	end)
+	return list
+end
+
+-- Every totem any matchup asks for (your picks included), in a steady order, for the click grid.
+function Matchup.TotemKit(known)
+	known = known or Matchup.Known
+	local seen, list = {}, {}
+	local keys = {}
+	for _, class in ipairs(Matchup.CLASSES) do
+		keys[#keys + 1] = class
+	end
+	keys[#keys + 1] = "FIGHT"
+	for _, class in ipairs(keys) do
+		for _, pick in ipairs(Matchup.Profile(class).totems) do
+			local name = Matchup.Pick(pick, known)
+			if name and TOTEM_ELEMENT[name] and not seen[name] then
+				seen[name] = true
+				list[#list + 1] = name
+			end
+		end
+	end
+	return list
+end
+
+-- Every offense spell any matchup uses, in a steady order.
+function Matchup.OffenseKit()
+	local seen, list = {}, {}
+	local keys = { "FIGHT" }
+	for _, class in ipairs(Matchup.CLASSES) do
+		keys[#keys + 1] = class
+	end
+	for _, class in ipairs(keys) do
+		for _, name in ipairs(Matchup.PROFILES[class].offense) do
+			if type(name) == "string" and not seen[name] then
+				seen[name] = true
+				list[#list + 1] = name
+			end
+		end
+	end
+	return list
+end
+
+-- The totem to drop for an element right now: the fight's advice for that element, else the
+-- one you dropped last there, else nil.
+function Matchup.TotemFor(element)
+	local _, key = Matchup.Current()
+	for _, name in ipairs(Matchup.Advice(key)) do
+		if TOTEM_ELEMENT[name] == element then
 			return name
 		end
 	end
@@ -251,18 +419,6 @@ function Matchup.AllTotems()
 		out[#out + 1] = { element, by[element] }
 	end
 	return out
-end
-
--- Calls fn safely and returns its first result only when it is a plain (not secret) value.
-local function Plain(fn, ...)
-	if type(fn) ~= "function" then
-		return nil
-	end
-	local ok, v = pcall(fn, ...)
-	if ok and not ns.IsSecret(v) then
-		return v
-	end
-	return nil
 end
 
 -- Reads the target: { exists, player, hostile, class, className, name, guid }. Unknown parts stay nil.

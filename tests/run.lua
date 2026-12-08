@@ -375,6 +375,56 @@ SlashCmdList.PANICPROTOCOL("lock")
 SlashCmdList.PANICPROTOCOL("probe")
 SlashCmdList.PANICPROTOCOL("options")
 Check("settings window opens", _G.PanicProtocolSettings ~= nil)
+-- The fight grid: spots hold, advice follows the group.
+local function Has(n) return state.known[n] end
+for _, n in ipairs({ "Tremor Totem", "Grounding Totem", "Windfury Totem", "Searing Totem", "Healing Stream Totem" }) do
+	state.known[n] = true
+end
+function UnitIsPlayer() return true end
+ns.versus = nil
+ns.db.hud.clickable = true
+state.combat = false
+targetClass, state.targetGUID = "ROGUE", "Player-R"
+Fire("PLAYER_REGEN_ENABLED")
+ns.Refresh()
+local T = ns.HUD.tiles.totems
+local function Shown(icon) return icon and icon.frame.shown and icon.options and icon.options[1] end
+Check("out of combat: just your four", Shown(T[1]) == "Earthbind Totem" and Shown(T[4]) and not Shown(T[5]))
+Fire("PLAYER_REGEN_DISABLED")
+state.combat = true
+ns.Refresh()
+Check("fight starts: every totem gets a spot", Shown(T[1]) == "Earthbind Totem" and Shown(T[5]) ~= nil
+	and T[1].rank == 1 and T[5].off == true)
+local tremor
+for _, icon in ipairs(T) do
+	if Shown(icon) == "Tremor Totem" then tremor = icon end
+end
+Check("Tremor has a spot but sits out against a rogue", tremor and tremor.off == true)
+targetClass, state.targetGUID = "WARLOCK", "Player-W"
+ns.Refresh()
+Check("swap to a warlock mid-fight: nothing moves", Shown(T[1]) == "Earthbind Totem")
+Check("Tremor lights up, Earthbind sits out", tremor.off == false and tremor.rank ~= nil and T[1].off == true)
+local classes = M.RosterClasses()
+Check("roster holds both enemies", classes.ROGUE == 1 and classes.WARLOCK == 1)
+local a1 = M.Advice("ROGUE", Has)
+Check("back on the rogue: Earthbind leads again", a1[1] == "Earthbind Totem" and #a1 == 4)
+M.dropped.earth = "Tremor Totem"
+local realFilled = M.SlotFilled
+M.SlotFilled = function(e) return e == "earth" end
+Check("a standing Tremor keeps the earth spot on a tie", (function()
+	for _, n in ipairs(M.Advice("ROGUE", Has)) do
+		if n == "Tremor Totem" then return true end
+	end
+end)())
+M.SlotFilled = realFilled
+state.now = state.now + 31
+targetClass, state.targetGUID = "ROGUE", "Player-R"
+ns.Refresh()
+Check("an enemy not targeted for 30 s leaves the roster", M.RosterClasses().WARLOCK == nil)
+state.combat = false
+Fire("PLAYER_REGEN_ENABLED")
+ns.Refresh()
+Check("fight over: back to your four", Shown(T[4]) and not Shown(T[5]))
 state.combat = false
 SlashCmdList.PANICPROTOCOL("vs mage")
 state.now = state.now + 60

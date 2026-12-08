@@ -36,7 +36,9 @@ local hud -- the frame
 local parts = {}
 HUD.parts = parts -- (tests look inside)
 local tiles = { totems = {}, offense = {}, fire = {}, survival = {} }
-local current = {} -- key, profile
+HUD.tiles = tiles -- (tests look inside)
+local current = {} -- key, profile, sig (what is laid out), armed
+local fighting = false -- between PLAYER_REGEN_DISABLED and PLAYER_REGEN_ENABLED
 local mode = "live" -- live, test, unlocked
 local testUntil = 0
 
@@ -385,22 +387,48 @@ function HUD.Place()
 	end
 end
 
--- Fills the rows for a profile. Spells you do not know are left out; order otherwise fixed.
-local function Layout(profile)
+-- True when you have a totem or spell (always in a preview, so the art shows).
+local function Known(name)
+	return SpellTexture(name) ~= nil or mode ~= "live"
+end
+
+-- A list with the names of extra added after it (no repeats).
+local function With(list, extra)
+	local seen, out = {}, {}
+	for _, source in ipairs({ list, extra }) do
+		for _, name in ipairs(source) do
+			local id = type(name) == "table" and name[1] or name
+			if not seen[id] then
+				seen[id] = true
+				out[#out + 1] = name
+			end
+		end
+	end
+	return out
+end
+
+-- Fills the rows. advice: your totems for the fight, most important first. armed: the click
+-- grid for a fight, where every totem and shock any matchup uses also gets a spot (after the
+-- advised ones), because spots and clicks cannot change until the fight ends.
+-- Spells you do not know are left out; order otherwise fixed.
+local function Layout(profile, advice, armed)
 	for _, row in ipairs(ROWS) do
 		for _, icon in ipairs(tiles[row]) do
 			icon:HideNow()
 			icon.spell, icon.element, icon.options, icon.trinketSlot = nil, nil, nil, nil
+			icon.rank, icon.off = nil, nil
 		end
 	end
-	-- Your four totems, most important on the left (a stand-in when you lack the pick).
-	local n = 0
-	local function Known(name)
-		return SpellTexture(name) ~= nil or mode ~= "live"
+	-- Your totems, most important on the left.
+	local totems = advice
+	local offense = profile.offense
+	if armed then
+		totems = With(advice, Matchup.TotemKit(Known))
+		offense = With(profile.offense, Matchup.OffenseKit())
 	end
-	for _, pick in ipairs(profile.totems) do
-		local name = Matchup.Pick(pick, Known)
-		local element = name and Matchup.TOTEM_ELEMENT[name]
+	local n = 0
+	for _, name in ipairs(totems) do
+		local element = Matchup.TOTEM_ELEMENT[name]
 		if element then
 			n = n + 1
 			local icon = Tile("totems", n)
@@ -410,10 +438,14 @@ local function Layout(profile)
 			ShowKey(icon, name)
 		end
 	end
+	-- The soft plate reaches further right when the fight grid needs more room than usual
+	-- (the panel itself keeps its size and spot).
+	local over = math.max(0, ROW_X + n * (ns.db.hud.size + GAP) + 7 - WIDTH)
+	parts.bg:SetPoint("BOTTOMRIGHT", 60 + over, -30)
 	-- Offense, then the fire totems (the same in every matchup).
 	for _, row in ipairs({ "offense", "fire" }) do
 		local i = 0
-		for _, entry in ipairs(profile[row] or Matchup.FIRE_ROW) do
+		for _, entry in ipairs(row == "offense" and offense or Matchup.FIRE_ROW) do
 			-- An entry may list alternatives ({ "Fire Nova Totem", "Fire Nova" }): the first one you know.
 			local name = entry
 			if type(entry) == "table" then
@@ -605,39 +637,79 @@ local function RefreshBars(key)
 	end
 end
 
--- Totem tiles: needed = bright + glow, standing = dim. Returns how many glows were used.
+-- Marks every tile for the fight's advice: a totem tile gets its rank (1 = most important) or
+-- sits out (off); an offense tile sits out when the current matchup does not use that spell.
+-- A rank shows as a small number only where the spot no longer says it (after a target swap
+-- in a fight, when tiles cannot move).
+local function Mark(advice, profile)
+	local rank = {}
+	for i, name in ipairs(advice) do
+		rank[name] = i
+	end
+	for i, icon in ipairs(tiles.totems) do
+		if icon.options then
+			icon.rank = rank[icon.options[1]]
+			icon.off = icon.rank == nil
+			icon:SetCount(icon.rank and icon.rank ~= i and icon.rank or nil)
+		end
+	end
+	local want = {}
+	for _, name in ipairs(profile.offense) do
+		if type(name) == "string" then
+			want[name] = true
+		end
+	end
+	for _, icon in ipairs(tiles.offense) do
+		if icon.spell then
+			icon.off = not want[icon.spell]
+		end
+	end
+end
+
+local OFF_ALPHA = 0.28 -- a tile the current fight does not ask for (still clickable)
+
+-- Totem tiles: needed = bright + glow, standing = dim, not advised = faint. Glows go out in
+-- rank order. Returns how many glows were used.
 local function RefreshTotems(glows)
+	local ranked = {}
 	for _, icon in ipairs(tiles.totems) do
 		if icon.element and icon.frame:IsShown() then
-			local dropped = Matchup.dropped[icon.element]
-			local mine = false
-			for _, name in ipairs(icon.options) do
-				if name == dropped then
-					mine = true
-				end
-			end
-			icon:SetIcon(SpellTexture(mine and dropped or icon.options[1]) or icon.icon:GetTexture())
-			ShowKey(icon, mine and dropped or icon.options[1])
-			local filled = mine and Matchup.SlotFilled(icon.element) or false
-			local canGlow = glows < MAX_GLOWS
-			if ns.IsSecret(filled) then
-				-- The game decides: dim and no glow while the totem stands.
-				icon.frame:SetAlphaFromBoolean(filled, 0.4, 1)
-				icon.glowFrame:SetAlphaFromBoolean(filled, 0, 1)
-				icon.icon:SetDesaturated(false)
-				icon:Glow(canGlow)
-				glows = glows + (canGlow and 1 or 0)
-			elseif filled then
-				icon.frame:SetAlpha(0.4)
+			if icon.off then
+				icon:EndFlagMode()
+				icon.frame:SetAlpha(OFF_ALPHA)
 				icon.icon:SetDesaturated(true)
 				icon:Glow(false)
 			else
-				icon.frame:SetAlpha(1)
-				icon.glowFrame:SetAlpha(1)
-				icon.icon:SetDesaturated(false)
-				icon:Glow(canGlow)
-				glows = glows + (canGlow and 1 or 0)
+				ranked[#ranked + 1] = icon
 			end
+		end
+	end
+	table.sort(ranked, function(a, b)
+		return (a.rank or 9) < (b.rank or 9)
+	end)
+	for _, icon in ipairs(ranked) do
+		local name = icon.options[1]
+		local mine = Matchup.dropped[icon.element] == name
+		local filled = mine and Matchup.SlotFilled(icon.element) or false
+		local canGlow = glows < MAX_GLOWS
+		if ns.IsSecret(filled) then
+			-- The game decides: dim and no glow while the totem stands.
+			icon.frame:SetAlphaFromBoolean(filled, 0.4, 1)
+			icon.glowFrame:SetAlphaFromBoolean(filled, 0, 1)
+			icon.icon:SetDesaturated(false)
+			icon:Glow(canGlow)
+			glows = glows + (canGlow and 1 or 0)
+		elseif filled then
+			-- Standing: dim but in color, so it reads apart from the grey tiles that sit out.
+			icon.frame:SetAlpha(0.45)
+			icon.icon:SetDesaturated(false)
+			icon:Glow(false)
+		else
+			icon.frame:SetAlpha(1)
+			icon.glowFrame:SetAlpha(1)
+			icon.icon:SetDesaturated(false)
+			icon:Glow(canGlow)
+			glows = glows + (canGlow and 1 or 0)
 		end
 	end
 	return glows
@@ -649,7 +721,10 @@ local function RefreshOffense(glows)
 	local stormOn = storm.state == "on"
 	for _, icon in ipairs(tiles.offense) do
 		if icon.spell and icon.frame:IsShown() then
-			if icon.spell == "Earth Shock" then
+			icon.frame:SetAlpha(icon.off and OFF_ALPHA or 1)
+			if icon.off then
+				icon:Glow(false)
+			elseif icon.spell == "Earth Shock" then
 				-- Only while you can actually press it: on cooldown it stays quiet even if the
 				-- debuff still has its second charge (it lights up again when Earth Shock is back).
 				local ready = not icon.icon:IsDesaturated()
@@ -738,10 +813,11 @@ function HUD.Refresh(combat)
 			return
 		end
 		mode = "live"
-		current.key = nil
+		current.key, current.sig = nil, nil
 		hud:Hide()
 	end
 	local profile, key, target = Matchup.Current()
+	Matchup.Note(target, combat)
 	if not Wanted(combat, target) then
 		FadeOut()
 		if not Locked() then
@@ -749,20 +825,37 @@ function HUD.Refresh(combat)
 		end
 		return
 	end
+	-- Spots and clicks hold for a fight (the game locks clickable buttons in combat); what is
+	-- lit, dimmed and ranked follows the fight. Without clicks the tiles simply re-sort.
+	local advice = Matchup.Advice(key, Known)
+	local armed = ns.db.hud.clickable and (combat or fighting) and true or false
 	local frozen = ns.db.hud.clickable and Locked() and current.key ~= nil
-	if frozen then
-		profile, key = current.profile, current.key -- clickable buttons are locked for the fight
-	elseif key ~= current.key then
-		current.key, current.profile = key, profile
-		Layout(profile)
-		clicksPending = true
+	if not frozen then
+		local sig = key .. (armed and "+" or "-") .. table.concat(advice, ",")
+		if sig ~= current.sig then
+			current.key, current.profile, current.sig, current.armed = key, profile, sig, armed
+			Layout(profile, advice, armed)
+			clicksPending = true
+		end
 	end
+	Mark(advice, profile)
 	local wasShown = hud:IsShown()
 	FadeIn()
 	if clicksPending or not wasShown then
 		HUD.ApplyClicks()
 	end
 	RefreshHeader(key, profile, target)
+	-- "+2": other enemies this fight whose totem needs are counted too.
+	local others = 0
+	for guid in pairs(Matchup.roster) do
+		if guid ~= target.guid then
+			others = others + 1
+		end
+	end
+	local title = parts.title:GetText()
+	if others > 0 and type(title) == "string" and not ns.versus then
+		parts.title:SetText(title .. "  |cff999999+" .. others .. "|r")
+	end
 	RefreshBars(key)
 	local glows = RefreshSurvival(0)
 	RefreshBusy()
@@ -777,8 +870,12 @@ end
 
 -- Re-lays out the current matchup (spells learned, keybinds changed, size changed).
 function HUD.Relayout()
-	if hud and current.profile and not (ns.db.hud.clickable and Locked()) then
-		Layout(current.profile)
+	if hud and current.key and current.profile and not (ns.db.hud.clickable and Locked()) then
+		current.profile = Matchup.Profile(current.key) or current.profile -- picks may have changed
+		local advice = Matchup.Advice(current.key, Known)
+		current.sig = nil -- the next refresh settles the layout for the live fight
+		Layout(current.profile, advice, current.armed)
+		Mark(advice, current.profile)
 		HUD.ApplyClicks()
 	end
 end
@@ -810,8 +907,13 @@ function HUD.Preview(seconds, classFile)
 		key = "ROGUE"
 	end
 	local profile = Matchup.Profile(key)
-	current.key, current.profile = key, profile
-	Layout(profile)
+	current.key, current.profile, current.sig, current.armed = key, profile, nil, false
+	local picks = {}
+	for _, pick in ipairs(profile.totems) do
+		picks[#picks + 1] = Matchup.Pick(pick, Known) -- nil when you lack it and its stand-ins
+	end
+	Layout(profile, picks, false)
+	Mark(picks, profile)
 	parts.fadeOut:Stop()
 	hud:SetAlpha(1)
 	hud:Show()
@@ -839,7 +941,7 @@ function HUD.SetUnlocked(unlocked)
 		end)
 	else
 		mode = "live"
-		current.key = nil
+		current.key, current.sig = nil, nil
 		hud:SetScript("OnDragStart", nil)
 		hud:SetScript("OnDragStop", nil)
 		hud:Hide()
@@ -855,6 +957,7 @@ end
 
 -- A fight is starting: the last moment to set up the click buttons for it.
 ns.On("PLAYER_REGEN_DISABLED", function()
+	fighting = true
 	if ns.db and hud then
 		if HUD.Held() then
 			testUntil = 0 -- a fight ends a held preview: the live HUD takes over
@@ -864,6 +967,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 	end
 end)
 ns.On("PLAYER_REGEN_ENABLED", function()
+	fighting = false
 	if ns.db and hud then
 		HUD.Refresh(false)
 		HUD.ApplyClicks()

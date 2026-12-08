@@ -108,8 +108,8 @@ local function BuildHUD(page)
 	page:Section("Matchup HUD")
 	page:Toggle("enabled", "Show the HUD", "The panel below your character that changes with who you fight.", Apply)
 	page:Toggle("clickable", "Clickable buttons",
-		"Click a HUD icon to cast it. The layout holds for the whole fight while this is on (the game"
-		.. " locks clickable buttons in combat), and follows your new target after the fight.",
+		"Click a HUD icon to cast it. In a fight every totem and shock keeps one spot (the game locks"
+		.. " clickable buttons in combat); what is lit and ranked follows who you are fighting.",
 		function()
 			ns.HUD.ApplyClicks()
 		end)
