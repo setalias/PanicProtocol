@@ -421,6 +421,10 @@ for _, icon in ipairs(T) do
 	if Shown(icon) == "Tremor Totem" then tremor = icon end
 end
 Check("Tremor has a spot but sits out against a rogue", tremor and tremor.off == true)
+Check("spare totems pack small after your four", T[5].spot == 0.5 and T[4].spot == nil
+	and T[6].x == T[5].x and T[6].y == -T[5].y)
+Check("the dock starts right after Fire Nova", (select(4, ns.HUD.DockSpot(1, ns.Scale("hud"))))
+	< 14 + 3 * (ns.db.hud.size + 7))
 -- One glow in a fight: the next thing to press.
 local realCD = C_Spell.GetSpellCooldown
 C_Spell.GetSpellCooldown = function() return { startTime = SECRET, duration = SECRET, isActive = true } end

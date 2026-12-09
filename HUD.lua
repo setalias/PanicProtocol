@@ -33,6 +33,7 @@ local DEFAULT_POINT = { "TOP", "CENTER", 0, -140 }
 local HEADER_H = 36 -- class icon, name and plan on one line
 local BARS_H = 32 -- health, mana and target bars with the target's name (optional)
 local ROW_GAP = 8
+local TITLE_MAX = 130 -- the class or monster name gives the plan room past this
 local STRIP_H = 12 -- the time strip under a tile (cooldown or totem time left)
 -- Space under each row: wider while the time strips are on.
 local function RowGap()
@@ -147,7 +148,7 @@ local function NewTile(row, index)
 	strip:SetHeight(STRIP_H)
 	local plate = strip:CreateTexture(nil, "BACKGROUND")
 	plate:SetAllPoints()
-	plate:SetColorTexture(0.05, 0.04, 0.1, 0.78)
+	plate:SetColorTexture(0.03, 0.02, 0.06, 0.92)
 	local time = strip:CreateFontString(nil, "OVERLAY")
 	time:SetFont(FONT, 10, "OUTLINE")
 	time:SetPoint("CENTER", 0, 0)
@@ -176,10 +177,13 @@ local function Draw(icon, s)
 		return
 	end
 	icon.drawn = s
+	-- A spare tile in the fight grid has a small spot of its own (icon.spot) and keeps it.
+	local k = icon.spot or s
 	local f = icon.frame
-	f:SetScale(s)
+	f:SetScale(k)
 	f:ClearAllPoints()
-	f:SetPoint("CENTER", parts.rows[icon.row], "LEFT", (icon.x + ns.db.hud.size / 2) / s, 0)
+	f:SetPoint("CENTER", parts.rows[icon.row], "LEFT", (icon.x + ns.db.hud.size * (icon.spot or 1) / 2) / k,
+		(icon.y or 0) / k)
 end
 
 -- The tile at row/index, built on first use and placed in its fixed spot.
@@ -190,9 +194,37 @@ local function Tile(row, index)
 	end
 	local icon = list[index]
 	icon.x = ROW_X + (index - 1) * (ns.db.hud.size + GAP)
+	icon.y, icon.spot = nil, nil
 	icon.drawn = nil
 	Draw(icon, 1)
 	return icon
+end
+
+-- Spare tiles in the fight grid (the ones the fight may need if you switch targets): half size,
+-- two to a column, packed after the main tiles so the panel keeps its width.
+local SPARE = 0.5
+local function Spare(row, index, first)
+	local icon = Tile(row, index)
+	local size = ns.db.hud.size
+	local small = size * SPARE
+	local j = index - first -- 0, 1, 2 ...
+	icon.spot = SPARE
+	icon.x = ROW_X + (first - 1) * (size + GAP) + math.floor(j / 2) * (small + 3)
+	icon.y = (j % 2 == 0) and (small / 2 + 1) or -(small / 2 + 1)
+	icon.drawn = nil
+	Draw(icon, 1)
+	return icon
+end
+
+-- Right edge of the last tile shown in a row, from the row's left.
+local function RowRight(row)
+	local right = 0
+	for _, icon in ipairs(tiles[row]) do
+		if icon.frame:IsShown() then
+			right = math.max(right, icon.x + ns.db.hud.size * (icon.spot or 1))
+		end
+	end
+	return right
 end
 
 -- Resets a tile to plain, ready, not glowing, fully visible.
@@ -268,6 +300,15 @@ local function Busy(name)
 		end
 	end
 	return ns.Now() < (cdUntil[name] or 0), info
+end
+
+-- True when a spell you know is off cooldown right now (false while it, or the shock it shares a
+-- cooldown with, is still cooling down).
+function HUD.Ready(name)
+	if Get(C_Spell.GetSpellTexture, ns.Loc(name)) == nil then
+		return false
+	end
+	return not Busy(name)
 end
 
 local function RefreshCooldown(icon)
@@ -564,8 +605,8 @@ function HUD.Place()
 end
 
 -- -------------------------------------------------------------------- the dock
--- The right end of the fire row holds the upkeep slots, counted from the right: shield, main
--- hand buff, off hand buff, then your trinket. The shield and weapon popups move in here
+-- The fire row carries the upkeep slots right after Fire Nova: shield, main hand buff, off hand
+-- buff, then your trinket. The shield and weapon popups move in here
 -- (Display and Reminders place them); the trinket is a HUD tile.
 
 -- True when the popups live inside the panel.
@@ -573,10 +614,10 @@ function HUD.Docked()
 	return hud ~= nil and ns.db.hud.enabled and ns.db.hud.dock ~= false and true or false
 end
 
--- Left edge of dock slot n (1 = rightmost), from the row's left.
+-- Left edge of dock slot n, from the row's left: right after the fire row's tiles, in order.
 local function DockX(n)
 	local size = ns.db.hud.size
-	return WIDTH - 14 - size - (n - 1) * (size + GAP)
+	return ROW_X + ((parts.fireCount or 1) + n - 1) * (size + GAP)
 end
 
 -- The scale that draws a popup of frameSize as big as a HUD tile.
@@ -625,6 +666,7 @@ local function Arrange()
 	end
 	hud:SetHeight(y + 6)
 	local sig = parts.rows.offense.top .. ":" .. parts.rows.fire.top .. ":" .. tostring(HUD.Docked())
+		.. ":" .. tostring(parts.fireCount)
 	if sig ~= parts.arranged and ns.Display and ns.Display.Dock then
 		parts.arranged = sig
 		ns.Display.Dock() -- the docked popups and the Stormstrike cue follow the rows
@@ -674,26 +716,24 @@ local function Layout(profile, advice, armed)
 		offense = With(profile.offense, Matchup.OffenseKit())
 	end
 	local n = 0
+	local main = #advice -- your four keep full spots; the rest of the grid packs small
 	for _, name in ipairs(totems) do
 		local element = Matchup.TOTEM_ELEMENT[name]
 		if element then
 			n = n + 1
-			local icon = Tile("totems", n)
+			local icon = n > main and Spare("totems", n, main + 1) or Tile("totems", n)
 			Plain(icon)
 			icon.element, icon.options = element, { name }
 			icon:SetIcon(SpellTexture(name) or "Interface\\Icons\\Spell_Nature_StoneSkinTotem")
 			ShowKey(icon, name)
 			local c = ELEMENT_COLOR[element]
 			icon.pip:SetColorTexture(c[1], c[2], c[3], 0.85)
-			icon.pip:Show()
-			icon.wantPip = true
+			icon.pip:SetShown(not icon.spot)
+			icon.wantPip = not icon.spot
 		end
 	end
-	-- The soft plate reaches further right when the fight grid needs more room than usual
-	-- (the panel itself keeps its size and spot).
-	local over = math.max(0, ROW_X + n * (ns.db.hud.size + GAP) + 7 - WIDTH)
-	parts.bg:SetPoint("BOTTOMRIGHT", 60 + over, -30)
 	-- Offense, then the fire totems (the same in every matchup).
+	local mainOffense = #profile.offense
 	for _, row in ipairs({ "offense", "fire" }) do
 		local i = 0
 		for _, entry in ipairs(row == "offense" and offense or Matchup.FIRE_ROW) do
@@ -723,7 +763,8 @@ local function Layout(profile, advice, armed)
 				local tex = SpellTexture(name)
 				if tex or mode ~= "live" then
 					i = i + 1
-					local icon = Tile(row, i)
+					local icon = (row == "offense" and i > mainOffense) and Spare(row, i, mainOffense + 1)
+						or Tile(row, i)
 					Plain(icon)
 					icon.spell = name
 					icon:SetIcon(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -731,6 +772,9 @@ local function Layout(profile, advice, armed)
 					RefreshCooldown(icon)
 				end
 			end
+		end
+		if row == "fire" then
+			parts.fireCount = i
 		end
 	end
 	-- Your on-use trinket, in the dock: it glows while you are stunned, feared or otherwise held.
@@ -749,6 +793,10 @@ local function Layout(profile, advice, armed)
 		end
 	end
 	Arrange()
+	-- The soft plate reaches further right when the fight grid needs more room than usual
+	-- (the panel itself keeps its size and spot).
+	local right = math.max(RowRight("totems"), RowRight("offense"), RowRight("fire"), RowRight("survival"))
+	parts.bg:SetPoint("BOTTOMRIGHT", 60 + math.max(0, right + 7 - WIDTH), -30)
 	if ns.TotemRange then
 		ns.TotemRange.Place(tiles.totems)
 	end
@@ -829,7 +877,7 @@ function HUD.ApplyClicks()
 				-- The full spot, whatever size the tile is drawn at right now.
 				local x, y = f:GetCenter()
 				local k = (f:GetEffectiveScale() or 1) / (uiScale or 1)
-				local side = ns.db.hud.size * (hud:GetEffectiveScale() or 1) / (uiScale or 1)
+				local side = ns.db.hud.size * (icon.spot or 1) * (hud:GetEffectiveScale() or 1) / (uiScale or 1)
 				b:ClearAllPoints()
 				if x and y then
 					b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
@@ -868,7 +916,12 @@ local function RefreshHeader(key, profile, target)
 		parts.title:SetTextColor(0.95, 0.85, 0.6)
 	end
 	parts.plan:SetText(profile.plan)
+	parts.title:SetWidth(0)
 	local used = parts.title:GetStringWidth()
+	if type(used) == "number" and used > TITLE_MAX then
+		parts.title:SetWidth(TITLE_MAX) -- a long monster name gives way to the plan
+		used = TITLE_MAX
+	end
 	parts.plan:SetWidth(math.max(40, WIDTH - 14 - 24 - 8 - (type(used) == "number" and used or 80) - 10 - 14))
 end
 
@@ -1084,7 +1137,7 @@ function HUD.UpdateTimes()
 	local on = ns.db.hud.times ~= false and hud:IsShown()
 	for _, row in ipairs(TILE_ROWS) do
 		for _, icon in ipairs(tiles[row]) do
-			local left = on and icon.frame:IsShown() and TimeLeft(icon) or nil
+			local left = on and not icon.spot and icon.frame:IsShown() and TimeLeft(icon) or nil
 			if left and left > 0 then
 				local text = Clock(left)
 				if icon.timeShown ~= text then
@@ -1104,7 +1157,7 @@ function HUD.UpdateTimes()
 				if icon.far ~= far then
 					icon.far = far
 					icon.icon:SetDesaturated(far)
-					icon.plate:SetColorTexture(far and 0.4 or 0.05, 0.04, far and 0.04 or 0.1, far and 0.9 or 0.78)
+					icon.plate:SetColorTexture(far and 0.4 or 0.03, far and 0.04 or 0.02, far and 0.04 or 0.06, 0.92)
 				end
 				if icon.timeTint ~= tint then
 					icon.timeTint = tint
@@ -1247,7 +1300,10 @@ function HUD.Refresh(combat)
 	-- Spots and clicks hold for a fight (the game locks clickable buttons in combat); what is
 	-- lit, dimmed and ranked follows the fight. Without clicks the tiles simply re-sort.
 	local advice = Matchup.Advice(key, Known)
-	local armed = ns.db.hud.clickable and (combat or fighting) and true or false
+	-- The full grid (spare tiles for every totem and shock) only when an enemy player is in the
+	-- fight: against monsters your four totems and your shocks are all you need.
+	local armed = ns.db.hud.clickable and (combat or fighting)
+		and (not Matchup.MONSTER[key] or next(Matchup.RosterClasses()) ~= nil) and true or false
 	local frozen = ns.db.hud.clickable and Locked() and current.key ~= nil
 	if not frozen then
 		local sig = key .. (armed and "+" or "-") .. table.concat(advice, ",")

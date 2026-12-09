@@ -124,7 +124,7 @@ Matchup.PROFILES = {
 	-- short, so the damage totem goes first; Strength of Earth helps your hits; Mana Spring only
 	-- pays off over a long fight; Grace of Air is the weakest drop for one monster.
 	FIGHT = {
-		plan = "Stormstrike, then Earth Shock",
+		plan = "Stormstrike, then shock",
 		totems = { "Searing Totem", "Strength of Earth Totem", "Mana Spring Totem", "Grace of Air Totem" },
 		priority = { "Stormstrike", "Earth Shock" },
 		offense = { "Stormstrike", "Earth Shock", "Flame Shock" },

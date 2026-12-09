@@ -113,20 +113,8 @@ local function Dress(button)
 	count:SetTextColor(1, 0.86, 0.35)
 	pcall(button.SetApplicationCount, button, count)
 
-	local label = ns.db.storm.label
-	if label and label ~= "" then
-		local plate = texts:CreateTexture(nil, "BACKGROUND")
-		plate:SetTexture(MEDIA .. "plate.tga")
-		plate:SetSize(size * 2.6, size * 0.62)
-		plate:SetPoint("TOP", button, "BOTTOM", 0, -size * 0.02)
-		local text = texts:CreateFontString(nil, "OVERLAY")
-		text:SetFont(FONT, math.max(12, math.floor(size * 0.24)), "OUTLINE")
-		text:SetPoint("CENTER", plate, "CENTER")
-		text:SetTextColor(1, 0.92, 0.7)
-		text:SetShadowColor(0, 0, 0, 0.9)
-		text:SetShadowOffset(1, -1)
-		text:SetText(label)
-	end
+	-- No "Shock now" here: the game owns this button once it is dressed, so its text could not be
+	-- hidden while Earth Shock is cooling down. The Earth Shock tile's glow says when to shock.
 end
 
 -- Builds (or rebuilds) the container. Out of combat only; in combat it waits for the end.
