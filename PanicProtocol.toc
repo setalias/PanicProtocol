@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: PanicProtocol
 ## Notes: Combat focus HUD that changes with who you fight. Enhancement Shaman first. /panic
-## Author: setalias
+## Author: rooster
 ## Version: @project-version@
 ## Category: Combat
 ## IconTexture: Interface\Icons\Spell_Nature_EarthShock
