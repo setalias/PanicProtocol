@@ -30,9 +30,6 @@ local HELP = {
 	"/panic storm  turns the Stormstrike cue on or off",
 	"/panic estimate  turns the cast-based Stormstrike guess on or off",
 	"/panic label <text>  the words under the Stormstrike cue",
-	"/panic probe  opens the probe report to copy and paste back",
-	"/panic probe now  takes a snapshot right now",
-	"/panic probe clear | on | off",
 	"/panic log  opens the addon log",
 	"/panic on | off  turns the whole addon on or off",
 }
@@ -182,7 +179,8 @@ COMMANDS.label = function(arg)
 	ns.StormAura.Build()
 end
 
-COMMANDS.probe = function(arg)
+-- Dev builds only: Probe.lua is not packaged, so players never get this command.
+COMMANDS.probe = ns.Probe and function(arg)
 	if arg == "now" then
 		ns.Probe.Take("by hand")
 		Say("snapshot taken.")

@@ -389,7 +389,6 @@ local function BuildCommands(page)
 		{ "/panic scale 1.2", "Size of everything" },
 		{ "/panic reset", "Default spots" },
 		false,
-		{ "/panic probe", "What the game lets addons read (for bug reports)" },
 		{ "/panic log", "The addon log" },
 	})
 end
