@@ -1,4 +1,4 @@
--- ForeverKit: small shared pieces for setalias's WoW: Forever addons (BagsNasty, PackYerBags).
+-- ForeverKit: small shared pieces for these WoW: Forever addons (BagsNasty, PackYerBags).
 -- Each addon ships its own copy in Libs/ForeverKit. LibStub keeps only the newest copy: an
 -- older or equal copy loaded later skips every file, a newer one replaces the functions.
 --
