@@ -321,17 +321,23 @@ function Reminders.Refresh(combat)
 end
 
 -- Shows every reminder as a preview (test and unlock), with its key as the label when asked.
-function Reminders.Preview(labels)
+-- Shows reminder popups as a preview (test and unlock), with its key as the label when asked.
+-- only (optional): which to show ({ main, off, early = minutes }); all when nil. totems: also the
+-- totem popups (they step aside while the HUD has its own totem row).
+function Reminders.Preview(labels, only, totems)
 	Reminders.Build()
 	local hudHasTotems = ns.db.hud and ns.db.hud.enabled
 	for key, icon in pairs(icons) do
 		icon:EndFlagMode()
+		icon:SetCount(nil)
 		local docked = ns.HUD and ns.HUD.Docked()
-		if hudHasTotems and Reminders.TOTEM_KEYS[key] then
+		local isTotem = Reminders.TOTEM_KEYS[key]
+		if (isTotem and (hudHasTotems or (only and not totems))) or (only and not isTotem and not only[key]) then
 			icon:HideNow() -- the HUD's totem row shows these
 		elseif docked and key == "off" and not Reminders.HandUsable(2) then
 			icon:HideNow() -- no off hand weapon: that HUD slot belongs to the trinket
 		else
+			local early = only and only.early and (key == "main" or key == "off") and only.early or nil
 			if key == "main" or key == "off" then
 				icon:SetIcon(ImbueIcon())
 			else
@@ -342,7 +348,8 @@ function Reminders.Preview(labels)
 				end
 			end
 			icon:SetLabel(labels and not docked and key or nil) -- (no room for words in the HUD)
-			icon:Glow(true)
+			icon:SetCount(early and (early .. "m") or nil)
+			icon:Glow(not early)
 			icon:Appear()
 		end
 	end

@@ -13,7 +13,7 @@ end
 
 local HELP = {
 	"/panic options  opens the settings window",
-	"/panic test  shows the HUD and every cue until you run it again (or /panic clear)",
+	"/panic test [situation]  shows the HUD and every cue until you run it again (or /panic clear)",
 	"/panic hud  turns the matchup HUD on or off",
 	"/panic vs <class>  shows and pins a matchup (rogue, mage, ...) until Test or /panic clear",
 	"/panic clear  closes that preview, the HUD follows your target's class again",
@@ -49,11 +49,20 @@ end
 
 local COMMANDS = {}
 
-COMMANDS.test = function()
-	if Display.Test() then
-		Say("Test is up. /panic test again or /panic clear closes it.")
+COMMANDS.test = function(arg)
+	local s = arg and Display.Scene(arg)
+	if arg and not s then
+		local keys = {}
+		for _, scene in ipairs(Display.SCENES) do
+			keys[#keys + 1] = scene.key
+		end
+		Say("No such preview. Try: " .. table.concat(keys, ", "))
+		return
+	end
+	if Display.Show(s and s.key) then
+		Say((s and s.label or "Test") .. " is up. The same command again or /panic clear closes it.")
 	else
-		Say("Test closed.")
+		Say("Preview closed.")
 	end
 end
 

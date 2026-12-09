@@ -652,6 +652,9 @@ end
 -- Is the totem slot for element filled? true or false, from the game when readable, else from
 -- your casts. nil only when nothing is known.
 function Matchup.SlotFilled(element)
+	if Matchup.preview then -- a settings preview stands its totems itself
+		return Matchup.preview[element] ~= nil
+	end
 	local filled = ReadSlot(Matchup.ELEMENT_SLOT[element])
 	if filled ~= nil then
 		return filled
@@ -666,6 +669,10 @@ end
 -- Seconds left on the totem you dropped for an element, if it is the named one and still
 -- standing by your own timing; nil otherwise.
 function Matchup.TimeLeft(element, name)
+	if Matchup.preview then
+		local e = Matchup.preview[element]
+		return e and e.name == name and e.left or nil
+	end
 	local p = placed[element]
 	if not p or p.gone or dropped[element] ~= name then
 		return nil

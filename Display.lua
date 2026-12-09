@@ -183,22 +183,92 @@ function Display.EndTest()
 	Display.Refresh()
 end
 
--- Shows the HUD and every cue as they look in a fight. It stays up, and clicks work, until
--- Test again, /panic clear, or a fight starts. Returns true when it went up, false when it closed.
-function Display.Test()
-	Build()
-	if Display.Testing() then
-		Display.EndTest()
-		return false
+-- Fight situations you can preview from the settings without a fight (sandy 2026-12-09). Each
+-- stays up, clickable, until you pick another, press Test again, type /panic clear, or a fight
+-- starts. Fields: see HUD.Preview, plus shield/weapon (popups shown), early (minutes on the
+-- weapon popup), storm (the Stormstrike cue on).
+Display.SCENES = {
+	{ key = "everything", label = "Everything", note = "Every piece at once.",
+		scene = { key = "ROGUE" }, shield = true, weapon = true, storm = true },
+	{ key = "player", label = "Player fight", note = "A Rogue: the full fight grid, Flame Shock first.",
+		scene = { key = "ROGUE", grid = true, glow = { kind = "spell", name = "Flame Shock" } } },
+	{ key = "group", label = "Group fight", note = "A Rogue and a Priest: totems for both.",
+		scene = { key = "ROGUE", roster = { "ROGUE", "PRIEST" }, grid = true,
+			glow = { kind = "spell", name = "Stormstrike" } } },
+	{ key = "monster", label = "Melee monster", note = "Your four monster totems, the first one to drop.",
+		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = { kind = "totem" } } },
+	{ key = "caster", label = "Caster monster", note = "Grounding in the mix.",
+		scene = { key = "CASTER", name = "Dustbelcher Mystic", glow = { kind = "totem" } } },
+	{ key = "storm", label = "Stormstrike landed", note = "Stormstrike cooling down, Earth Shock next.",
+		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "spell", name = "Earth Shock" },
+			cooling = { Stormstrike = 6 } }, storm = true },
+	{ key = "cooldown", label = "Everything cooling", note = "Shocks and Stormstrike down: a totem next.",
+		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "totem" },
+			cooling = { Stormstrike = 5, ["Earth Shock"] = 3, ["Flame Shock"] = 3, ["Frost Shock"] = 3 } },
+		storm = true },
+	{ key = "casting", label = "Target casting", note = "A Mage mid-cast: Earth Shock to interrupt.",
+		scene = { key = "MAGE", grid = true, glow = { kind = "spell", name = "Earth Shock", interrupt = true } } },
+	{ key = "totems", label = "Totems down", note = "Times under them, one you walked out of.",
+		scene = { key = "FIGHT", name = "Dustbelcher Mauler", standing = { 38, 252, 65 }, far = 2,
+			glow = { kind = "spell", name = "Stormstrike" } } },
+	{ key = "upkeep", label = "Buffs missing", note = "Shield gone, weapon buff running out.",
+		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = {} }, shield = true, weapon = true, early = 4 },
+	{ key = "held", label = "Stunned", note = "A Warrior has you stunned: your trinket lights up.",
+		scene = { key = "WARRIOR", grid = true, cc = true, glow = {} } },
+}
+
+-- The scene with this key, or nil.
+function Display.Scene(key)
+	for _, s in ipairs(Display.SCENES) do
+		if s.key == key then
+			return s
+		end
 	end
+	return nil
+end
+
+local shownScene = nil -- key of the scene up now
+
+-- Shows a preview scene (default: everything). Picking the scene that is up closes it.
+-- Returns true when a scene went up, false when it closed.
+function Display.Show(key)
+	Build()
+	local s = Display.Scene(key or "everything") or Display.SCENES[1]
+	if Display.Testing() then
+		local same = shownScene == s.key
+		Display.EndTest()
+		if same then
+			return false
+		end
+	end
+	shownScene = s.key
 	mode = "test"
 	testUntil = ns.Now() + 1e9
 	Display.Suppress(true)
-	ns.Reminders.Preview(true)
-	ns.HUD.Preview(nil)
-	ShowShield({ key = Detect.ShieldKey() or "water" }, true)
-	ShowStorm({ count = 2, start = ns.Now(), length = Spells.LIST.stormstrike.duration, source = "aura" }, true)
+	ns.Reminders.Preview(true, s.weapon and { main = true, off = true, early = s.early } or {},
+		s.key == "everything")
+	ns.HUD.Preview(nil, nil, s.scene)
+	if s.shield then
+		ShowShield({ key = Detect.ShieldKey() or "water" }, true)
+	else
+		shieldIcon:HideNow()
+	end
+	if s.storm then
+		ShowStorm({ count = 2, start = ns.Now(), length = Spells.LIST.stormstrike.duration, source = "aura" }, true)
+	else
+		stormIcon:HideNow()
+	end
 	return true
+end
+
+-- The key of the scene up now, or nil.
+function Display.ShownScene()
+	return Display.Testing() and shownScene or nil
+end
+
+-- Shows the HUD and every cue as they look in a fight (Test). Same toggling as Display.Show.
+function Display.Test()
+	return Display.Show("everything")
 end
 
 -- Unlocks (true) both cues so they can be dragged, or locks them back (false).
