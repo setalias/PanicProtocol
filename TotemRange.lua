@@ -171,7 +171,7 @@ function Range.Build()
 		if holder then
 			holder:Hide() -- an older container (other buff ID) stays hidden with its old holder
 		end
-		holder = CreateFrame("Frame", nil, UIParent)
+		holder = CreateFrame("Frame", "PanicProtocolRange_" .. name:gsub("%W", ""), UIParent)
 		holder:SetSize(DOT, DOT)
 		holder:Hide()
 		local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
