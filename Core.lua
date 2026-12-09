@@ -178,6 +178,11 @@ ns.On("ADDON_LOADED", function(_, name)
 			ns.db.storm.size = 38
 		end
 	end
+	-- The Stormstrike cue now sits beside the shock row (sandy 2026-12-09): forget a dragged spot once.
+	if not ns.db.stormPinV1 then
+		ns.db.stormPinV1 = true
+		ns.db.storm.point = nil
+	end
 	-- A pinned matchup (/panic vs) lasts only until logout or /reload, so it can't be forgotten.
 	ns.db.hud.versus = nil
 	ns.versus = nil

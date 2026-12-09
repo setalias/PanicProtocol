@@ -87,7 +87,9 @@ local function ShowStorm(t, preview)
 	if not (t.duration and stormIcon:SetDuration(t.duration)) then
 		stormIcon:SetTimer(t.start, t.length)
 	end
-	stormIcon:SetLabel(preview and "Stormstrike cue" or ns.db.storm.label)
+	-- "Shock now" only while Earth Shock is actually ready (shocks share a cooldown).
+	local ready = preview or not (ns.HUD and ns.HUD.Ready) or ns.HUD.Ready("Earth Shock")
+	stormIcon:SetLabel(preview and "Stormstrike cue" or (ready and ns.db.storm.label or nil))
 	stormIcon:SetEstimated(t.source == "cast")
 	stormIcon:Glow(true)
 	stormIcon:Appear()
