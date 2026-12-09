@@ -11,7 +11,6 @@
 - Magma Totem is the default fire totem against Rogues, Druids, Hunters and Warlocks (reveals stealth, hits pets). Searing stays against the rest and against monsters.
 - Totem range warning: walk out of a totem you dropped and its tile greys and its time turns red. Where your position is hidden (dungeons, battlegrounds) a green or red dot shows instead.
 - The HUD comes up when you start casting an attack spell at an enemy out of combat (Matchup HUD page to turn off).
-- Fixed a blocked-action error in combat from the data probe.
 - Time strip under the HUD tiles: a totem's time standing, a spell's cooldown, the trinket's cooldown (Matchup HUD page to turn off).
 - Global cooldown shows as a faint quick sweep on the tiles (Matchup HUD page to turn off).
 - Weapon buff popup can remind you early, out of combat: 5 minutes before it runs out by default, 1 to 30 on the Weapon buff page.
