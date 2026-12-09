@@ -255,6 +255,7 @@ local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] =
 	["Fire Nova Totem"] = 15, ["Fire Nova"] = 10 }
 local SHOCKS = { ["Earth Shock"] = true, ["Flame Shock"] = true, ["Frost Shock"] = true }
 local cdUntil = {} -- spell name -> GetTime when its cooldown ends (from your casts)
+local sceneFakes = nil -- what a settings preview faked (HUD.Preview), to take back
 -- Shocks that leave an effect on the enemy: no point pressing them again while it lasts.
 local DOT = { ["Flame Shock"] = 12, ["Frost Shock"] = 8 }
 local applied = {} -- enemy guid -> { spell name -> GetTime when your effect on them ends }
@@ -274,6 +275,9 @@ end
 
 -- True while the spell is on its own cooldown. Also returns the cooldown info table.
 local function Busy(name)
+	if sceneFakes and sceneFakes.cooling[name] then
+		return ns.Now() < (cdUntil[name] or 0), nil
+	end
 	local info = Get(C_Spell.GetSpellCooldown, ns.Loc(name))
 	if type(info) ~= "table" then
 		return false, info
@@ -1077,7 +1081,11 @@ local function RefreshOffense(glows)
 end
 
 -- True while the game says you are crowd controlled (the count is readable in combat on Forever).
+local previewCC = false -- a preview shows you held (trinket lights up)
 local function CrowdControlled()
+	if previewCC then
+		return true
+	end
 	local LoC = _G.C_LossOfControl
 	local n = LoC and Get(LoC.GetActiveLossOfControlDataCount)
 	return type(n) == "number" and not ns.IsSecret(n) and n > 0
@@ -1370,7 +1378,27 @@ function HUD.Held()
 end
 
 -- Ends a preview now and goes back to the live HUD.
+-- Takes back everything a scene preview faked (standing totems, enemies, cooldowns, being held).
+local function ClearScene()
+	if not sceneFakes then
+		return
+	end
+	Matchup.preview = nil
+	for element, name in pairs(sceneFakes.dropped) do
+		Matchup.dropped[element] = name or nil
+	end
+	for guid in pairs(sceneFakes.roster) do
+		Matchup.roster[guid] = nil
+	end
+	for name in pairs(sceneFakes.cooling) do
+		cdUntil[name] = nil
+	end
+	previewCC = false
+	sceneFakes = nil
+end
+
 function HUD.EndPreview()
+	ClearScene()
 	if mode == "test" then
 		testUntil = 0
 		HUD.Refresh(ns.InCombat())
@@ -1378,32 +1406,85 @@ function HUD.EndPreview()
 end
 
 -- Shows the HUD for a class. seconds: how long, or nil to hold it until HUD.EndPreview.
-function HUD.Preview(seconds, classFile)
+-- Shows the panel as it looks in a fight, without one. classFile: the matchup (default Rogue).
+-- scene (optional, see Display.SCENES): what to fake: grid (the full fight grid), roster (enemy
+-- classes in the fight), name (target name), glow ({ kind, name }: the one thing that glows),
+-- standing (seconds left per totem pick, by rank), far (rank of the totem you walked out of),
+-- cooling (spell -> seconds of cooldown left), cc (you are held). It stays up until ended.
+function HUD.Preview(seconds, classFile, scene)
 	Build()
+	ClearScene()
+	scene = scene or {}
 	mode = "test"
 	testUntil = ns.Now() + (seconds or HELD)
-	local key = classFile or ns.versus or "ROGUE"
+	local key = scene.key or classFile or ns.versus or "ROGUE"
 	if not Matchup.PROFILES[key] then
 		key = "ROGUE"
 	end
-	local profile = Matchup.Profile(key)
-	current.key, current.profile, current.sig, current.armed = key, profile, nil, false
-	local picks = {}
-	for _, pick in ipairs(profile.totems) do
-		picks[#picks + 1] = Matchup.Pick(pick, Known) -- nil when you lack it and its stand-ins
+	sceneFakes = { dropped = {}, roster = {}, cooling = {} }
+	for i, class in ipairs(scene.roster or {}) do
+		local guid = "Preview-" .. i
+		Matchup.roster[guid] = { class = class, seen = ns.Now() + HELD }
+		sceneFakes.roster[guid] = true
 	end
-	Layout(profile, picks, false)
+	local profile = Matchup.Profile(key)
+	local picks
+	if scene.roster or scene.grid then
+		picks = Matchup.Advice(key, Known)
+	else
+		picks = {}
+		for _, pick in ipairs(profile.totems) do
+			picks[#picks + 1] = Matchup.Pick(pick, Known) -- nil when you lack it and its stand-ins
+		end
+	end
+	-- Totems you "dropped": standing, with time left, maybe one you walked out of.
+	if scene.standing then
+		Matchup.preview = {}
+		for rank, left in pairs(scene.standing) do
+			local name = picks[rank]
+			local element = name and Matchup.TOTEM_ELEMENT[name]
+			if element then
+				sceneFakes.dropped[element] = Matchup.dropped[element] or false
+				Matchup.dropped[element] = name
+				Matchup.preview[element] = { name = name, left = left, far = scene.far == rank }
+			end
+		end
+	end
+	previewCC = scene.cc == true
+	current.key, current.profile, current.sig, current.armed = key, profile, nil, scene.grid == true
+	Layout(profile, picks, scene.grid == true)
 	Mark(picks, profile)
 	parts.fadeOut:Stop()
 	hud:SetAlpha(1)
 	hud:Show()
-	RefreshHeader(key, profile, { exists = false })
+	RefreshHeader(key, profile, { exists = scene.name ~= nil, name = scene.name })
 	RefreshBars(key)
 	nextUp = nil
+	if scene.glow then -- a fight: exactly one thing glows
+		nextUp = scene.glow.kind and scene.glow or false
+		if scene.glow.kind == "totem" and not scene.glow.name then
+			nextUp = { kind = "totem", name = picks[1] }
+		end
+	end
 	local glows = RefreshSurvival(0)
 	glows = RefreshOffense(glows) -- the shock cue first: missing totems must not use up its glow
 	RefreshTotems(glows)
-	HUD.ApplyClicks() -- no clicks on a timed preview; a held one (/panic vs) clicks like live
+	-- Cooldowns the scene puts you on.
+	local now = ns.Now()
+	for name, left in pairs(scene.cooling or {}) do
+		cdUntil[name] = now + left
+		sceneFakes.cooling[name] = true
+		for _, icon in ipairs(tiles.offense) do
+			if icon.spell == name and icon.frame:IsShown() then
+				icon.busy = true
+				icon.icon:SetDesaturated(true)
+				icon.cooldown:SetCooldown(now, left)
+				icon:Glow(false)
+			end
+		end
+	end
+	HUD.UpdateTimes()
+	HUD.ApplyClicks() -- no clicks on a timed preview; a held one clicks like live
 end
 
 -- Unlocks the panel for dragging (true) or locks it (false).

@@ -52,9 +52,6 @@ end
 
 local function BuildGeneral(page)
 	page:Buttons({
-		{ "Test the cues", 120, function()
-			ns.Display.Test()
-		end },
 		{ "Move cues", 100, function()
 			ns.Display.SetUnlocked(ns.db.locked ~= false)
 			Options.Refresh()
@@ -354,10 +351,35 @@ local function BuildTotems(page)
 	page:Toggle("clickable", "Click to cast", "Drops that element's totem from your Matchups picks.", Apply)
 end
 
+-- Fight situations to look at without a fight. Click again (or Test, or /panic clear) to close.
+local function BuildPreview(page)
+	page:Section("See it without a fight")
+	page:Text("Each button puts the HUD and cues up as they look in that situation. They stay up and"
+		.. " clickable until you pick another, click the same one again, or a fight starts.", 11)
+	local list = ns.Display.SCENES
+	for i = 1, #list, 2 do
+		local row = {}
+		for j = i, math.min(i + 1, #list) do
+			local s = list[j]
+			row[#row + 1] = { s.label, 170, function()
+				ns.Display.Show(s.key)
+			end }
+		end
+		page:Buttons(row)
+	end
+	page:Section("What each one shows")
+	local rows = {}
+	for _, s in ipairs(list) do
+		rows[#rows + 1] = { s.label, s.note }
+	end
+	page:Table(rows)
+end
+
 local function BuildCommands(page)
 	page:Table({
 		{ "/panic options", "This window" },
 		{ "/panic test", "Shows the HUD and every cue, again to close" },
+		{ "/panic test storm", "One situation (see the Preview page for the list)" },
 		{ "/panic unlock", "Drag everything, /panic lock when done" },
 		{ "/panic vs rogue", "Show and pin a matchup until Test or /panic clear" },
 		{ "/panic clear", "Close the preview, follow your target again" },
@@ -374,6 +396,7 @@ end
 
 local PAGES = {
 	{ key = "general", label = "General", subtitle = "On, size, spots.", build = BuildGeneral },
+	{ key = "preview", label = "Preview", subtitle = "Fight situations, without a fight.", build = BuildPreview },
 	{ key = "hud", label = "Matchup HUD", subtitle = "The panel that changes with who you fight.", build = BuildHUD,
 		db = DB("hud") },
 	{ key = "matchups", label = "Matchups", subtitle = "Your totems for each class, in order.", build = BuildMatchups },

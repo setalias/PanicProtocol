@@ -97,6 +97,11 @@ Range.Radius = Radius
 -- Have you walked out of the totem you dropped for this element? true or false, or nil when it
 -- cannot be told (position hidden, not your totem, or a totem that works on enemies).
 function Range.Far(element, name)
+	local preview = ns.Matchup and ns.Matchup.preview
+	if preview then
+		local e = preview[element]
+		return e and e.name == name and e.far == true or nil
+	end
 	local s = spot[element]
 	if not s or s.name ~= name or ENEMY_TOTEM[name] or ns.db.hud.range == false then
 		return nil

@@ -674,6 +674,38 @@ do
 end
 Check("mouseover macro names its spell", ns.Keybinds.MacroSpell("#showtooltip\n/cast [@mouseover,harm,nodead][] Earth Shock(Rank 7)") == "Earth Shock")
 Check("macro with no cast names nothing", ns.Keybinds.MacroSpell("/say hi") == nil)
+-- Preview scenes: each one goes up and closes cleanly, without a fight.
+do
+	state.combat = false
+	for _, s in ipairs(ns.Display.SCENES) do
+		local up = ns.Display.Show(s.key)
+		Check("preview " .. s.key .. " goes up", up == true and ns.Display.ShownScene() == s.key
+			and _G.PanicProtocolHUD.shown)
+	end
+	ns.Display.Show("storm")
+	Check("Stormstrike landed: Earth Shock is the one glow", ns.HUD.NextUp().name == "Earth Shock")
+	local ss
+	for _, icon in ipairs(ns.HUD.tiles.offense) do
+		if icon.spell == "Stormstrike" then ss = icon end
+	end
+	Check("Stormstrike landed: Stormstrike cooling with its time", ss and ss.busy and ss.timeShown == "6")
+	Check("Stormstrike cue shows in that preview", _G.PanicProtocolStorm.shown)
+	ns.Display.Show("totems")
+	local far
+	for _, icon in ipairs(ns.HUD.tiles.totems) do
+		if icon.far then far = icon end
+	end
+	Check("Totems down: one tile shows you walked out", far ~= nil and far.timeShown ~= nil)
+	ns.Display.Show("group")
+	Check("Group fight: both enemies in the roster", M.RosterClasses().PRIEST == 1)
+	Check("same button again closes it", ns.Display.Show("group") == false and not ns.Display.Testing())
+	Check("closing takes the fake enemies back", M.roster["Preview-1"] == nil and M.roster["Preview-2"] == nil)
+	Check("closing takes the fake totems back", M.preview == nil)
+	SlashCmdList.PANICPROTOCOL("test storm")
+	Check("/panic test storm", ns.Display.ShownScene() == "storm")
+	SlashCmdList.PANICPROTOCOL("clear")
+	Check("/panic clear closes a scene", not ns.Display.Testing())
+end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)
