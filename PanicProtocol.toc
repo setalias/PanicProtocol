@@ -18,7 +18,9 @@ Spells.lua
 Icon.lua
 CDM.lua
 Detect.lua
+#@do-not-package@
 Probe.lua
+#@end-do-not-package@
 Reminders.lua
 Matchup.lua
 Keybinds.lua

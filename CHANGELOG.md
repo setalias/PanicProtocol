@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `/panic probe` is gone: it was a data probe for building the addon and no longer ships.
 - Preview page in settings: see the HUD in 11 fight situations without a fight (player, group, monsters, Stormstrike landed, target casting, totems down, buffs missing, stunned and more). Also /panic test <situation>.
 - Tidier HUD: against monsters only your four totems show; in player fights the spare totems and shocks are half size, two to a column. Upkeep slots and trinket sit right after Fire Nova. Long monster names give way to the plan.
 - The Stormstrike cue sits beside the shock row and no longer says "Shock now" while your shocks are cooling down.
