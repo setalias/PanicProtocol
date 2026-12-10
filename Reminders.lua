@@ -92,7 +92,7 @@ function Reminders.SetScale(scale)
 		if docked and DOCK_SLOT[key] then
 			local s = ns.HUD.DockScale(SMALL)
 			f:SetScale(s)
-			f:SetPoint(ns.HUD.DockSpot(DOCK_SLOT[key], s))
+			f:SetPoint(ns.HUD.DockSpot(ns.HUD.DockSlot(key), s))
 		else
 			f:SetScale(scale)
 			if anchor and not docked then

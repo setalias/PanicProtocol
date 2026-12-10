@@ -290,6 +290,11 @@ local function BuildCues(page)
 	status.refresh()
 	page:Toggle("enabled", "Shield popup", "Your Water or Lightning Shield glows when it drops in combat.", Apply)
 	page:Toggle("outOfCombat", "Also out of combat", nil, Apply)
+	page:Toggle("dock", "Keep it in the HUD",
+		"Off: it pops up above your character, where you are looking. Drag it with /panic unlock.", function()
+			ns.HUD.Relayout()
+			Apply()
+		end)
 	page:Toggle("clickable", "Click to cast", "Left click Water Shield, right click Lightning Shield.", Apply)
 	SizeSlider(page, "Size", nil, function()
 		return ns.db.shield
