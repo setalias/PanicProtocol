@@ -5,12 +5,12 @@
 - `/panic probe` is gone: it was a data probe for building the addon and no longer ships.
 - Preview page in settings: see the HUD in 11 fight situations without a fight (player, group, monsters, Stormstrike landed, target casting, totems down, buffs missing, stunned and more). Also /panic test <situation>.
 - Tidier HUD: against monsters only your four totems show; in player fights the spare totems and shocks are half size, two to a column. Upkeep slots and trinket sit right after Fire Nova. Long monster names give way to the plan.
-- The Stormstrike cue sits right beside the shield popup above your character, so there is one place to look, and no longer says "Shock now" while your shocks are cooling down.
+- The Stormstrike cue sits left of the shield popup above your character, so there is one place to look, and no longer says "Shock now" while your shocks are cooling down.
 - Shield popup pops up above your character again, where you are looking, instead of in the HUD. "Keep it in the HUD" on the Shield page puts it back.
 - Monster fights split into melee and caster monsters, each with its own totems and press order. Searing goes first against monsters; caster monsters get Grounding.
 - Weapon buff popup reads the imbue with the classic call (the newer one misreported time left) and always shows the imbue's own icon.
 - Magma Totem is the default fire totem against Rogues, Druids, Hunters and Warlocks (reveals stealth, hits pets). Searing stays against the rest and against monsters.
-- Totem range warning: walk out of a totem you dropped and its tile greys and its time turns red. A green dot on the strip means its buff is on you.
+- Totem range warning: walk out of a totem you dropped and its tile greys and its time turns red. A green dot on the strip means its buff is on you. In a fight the totem you walked out of also pops up right of the shield popup.
 - Party range dots: a dot in each party member's class color above a totem while they stand in it (Matchup HUD page).
 - The HUD comes up when you start casting an attack spell at an enemy out of combat (Matchup HUD page to turn off).
 - Time strip under the HUD tiles: a totem's time standing, a spell's cooldown, the trinket's cooldown (Matchup HUD page to turn off).

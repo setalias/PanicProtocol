@@ -1,4 +1,4 @@
--- The two on-screen cues:
+-- The on-screen cues (plus the totem range popup, right of the shield popup, in a fight):
 --   Shield popup     your Water/Lightning Shield icon, glowing, when the shield is gone in combat
 --   Stormstrike cue  the Stormstrike icon with charges and time left while it is on your target,
 --                    with "Shock now" under it, so the next button is Earth Shock, not Stormstrike
@@ -14,10 +14,13 @@ ns.Display = Display
 
 local DEFAULT_SPOTS = {
 	shield = { "CENTER", "CENTER", 0, 150 }, -- above your character, where your eyes are
-	storm = { "CENTER", "CENTER", 48, 150 }, -- right beside the shield popup: one place to look (sandy 2026-12-09)
+	-- One place to look, above your character (sandy 2026-12-09): Stormstrike cue, shield popup,
+	-- totem range popup, left to right.
+	storm = { "CENTER", "CENTER", -48, 150 },
+	rangeCue = { "CENTER", "CENTER", 48, 150 },
 }
 
-local shieldIcon, stormIcon
+local shieldIcon, stormIcon, rangeIcon
 local mode = "live" -- live, test (preview for a few seconds), unlocked (drag)
 local testUntil = 0
 
@@ -52,8 +55,14 @@ local function Build()
 	shieldIcon = ns.NewIcon("PanicProtocolShield", ns.db.shield.size)
 	stormIcon = ns.NewIcon("PanicProtocolStorm", ns.db.storm.size)
 	stormIcon.noGCD = true -- a timer on your target, not a button
+	rangeIcon = ns.NewIcon("PanicProtocolRangeCue", ns.db.rangeCue.size)
+	rangeIcon.noGCD = true
 	Place(shieldIcon, "shield")
 	Place(stormIcon, "storm")
+	Place(rangeIcon, "rangeCue")
+	rangeIcon:SetTip(function()
+		return rangeIcon.totem
+	end)
 	shieldIcon:SetTip(function()
 		local key = Detect.ShieldKey()
 		return key and Spells.LIST[key].name
@@ -89,6 +98,48 @@ local function ShowStorm(t, preview)
 	stormIcon:Appear()
 end
 
+-- Shows the range popup for a totem you walked out of.
+local function ShowRange(name, preview)
+	if rangeIcon.totem ~= name then
+		rangeIcon.totem = name
+		local ok, tex = pcall(C_Spell.GetSpellTexture, ns.Loc(name))
+		rangeIcon:SetIcon(ok and not ns.IsSecret(tex) and tex or 136098)
+	end
+	rangeIcon:SetLabel(preview and "Totem range" or "Out of range")
+	rangeIcon:SetEstimated(false)
+	rangeIcon:Glow(preview or ns.UpkeepGlow())
+	rangeIcon:Appear()
+end
+
+local RANGE_ORDER = { "air", "water", "earth", "fire" } -- buffs you feel first
+
+-- The totem of yours you are standing out of right now, or nil. Only in a fight, and only where
+-- your position is readable (TotemRange.Far answers nil elsewhere).
+local function FarTotem()
+	local Matchup, Range = ns.Matchup, ns.TotemRange
+	if not (Matchup and Range and Matchup.dropped) or ns.db.hud.range == false then
+		return nil
+	end
+	for _, element in ipairs(RANGE_ORDER) do
+		local name = Matchup.dropped[element]
+		if name and Matchup.TimeLeft(element, name) and Range.Far(element, name) == true then
+			return name
+		end
+	end
+	return nil
+end
+
+-- Shows or hides the totem range popup.
+function Display.RefreshRange(combat)
+	local name = combat and ns.db.rangeCue.enabled ~= false and FarTotem() or nil
+	Display.rangeTotem = name -- the totem the popup is up for (tests read it)
+	if name then
+		ShowRange(name)
+	elseif rangeIcon:IsShown() then
+		rangeIcon:Vanish()
+	end
+end
+
 -- Re-checks both cues and shows or hides them. Called on events and a short ticker.
 function Display.Refresh()
 	if not ns.db or not shieldIcon then
@@ -104,18 +155,21 @@ function Display.Refresh()
 		mode = "live"
 		shieldIcon:HideNow()
 		stormIcon:HideNow()
+		rangeIcon:HideNow()
 		ns.Reminders.HideAll()
 		Display.Suppress(false)
 	end
 	if not ns.db.enabled then
 		shieldIcon:Vanish()
 		stormIcon:Vanish()
+		rangeIcon:Vanish()
 		ns.Reminders.HideAll()
 		ns.HUD.Refresh(false)
 		return
 	end
 
 	local combat = ns.InCombat()
+	Display.RefreshRange(combat)
 	local s = Detect.Shield()
 	local wantShield = ns.db.shield.enabled and s.state == "missing" and (combat or ns.db.shield.outOfCombat)
 	if ns.db.shield.enabled and s.state == "flag" and combat then
@@ -183,7 +237,7 @@ end
 -- weapon popup), storm (the Stormstrike cue on).
 Display.SCENES = {
 	{ key = "everything", label = "Everything", note = "Every piece at once.",
-		scene = { key = "ROGUE" }, shield = true, weapon = true, storm = true },
+		scene = { key = "ROGUE" }, shield = true, weapon = true, storm = true, range = true },
 	{ key = "player", label = "Player fight", note = "A Rogue: the full fight grid, Flame Shock first.",
 		scene = { key = "ROGUE", grid = true, glow = { kind = "spell", name = "Flame Shock" } } },
 	{ key = "group", label = "Group fight", note = "A Rogue and a Priest: totems for both.",
@@ -204,7 +258,7 @@ Display.SCENES = {
 		scene = { key = "MAGE", grid = true, glow = { kind = "spell", name = "Earth Shock", interrupt = true } } },
 	{ key = "totems", label = "Totems down", note = "Times under them, one you walked out of.",
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", standing = { 38, 252, 65 }, far = 2,
-			glow = { kind = "spell", name = "Stormstrike" } } },
+			glow = { kind = "spell", name = "Stormstrike" } }, range = true },
 	{ key = "upkeep", label = "Buffs missing", note = "Shield gone, weapon buff running out.",
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = {} }, shield = true, weapon = true, early = 4 },
 	{ key = "held", label = "Stunned", note = "A Warrior has you stunned: your trinket lights up.",
@@ -252,6 +306,11 @@ function Display.Show(key)
 	else
 		stormIcon:HideNow()
 	end
+	if s.range then
+		ShowRange("Strength of Earth Totem", true)
+	else
+		rangeIcon:HideNow()
+	end
 	return true
 end
 
@@ -274,6 +333,8 @@ function Display.SetUnlocked(unlocked)
 		mode = "unlocked"
 		ShowShield({ key = Detect.ShieldKey() or "water" }, true)
 		ShowStorm({ count = 2, source = "aura" }, true)
+		ShowRange("Strength of Earth Totem", true)
+		rangeIcon:SetLabel("Drag me (totem range)")
 		ns.Reminders.Preview(false)
 		ns.HUD.SetUnlocked(true)
 		shieldIcon:SetLabel(ns.HUD.ShieldDocked() and "Shield" or "Drag me (shield)")
@@ -282,11 +343,15 @@ function Display.SetUnlocked(unlocked)
 		mode = "live"
 		shieldIcon:HideNow()
 		stormIcon:HideNow()
+		rangeIcon:HideNow()
 		ns.Reminders.HideAll()
 		ns.HUD.SetUnlocked(false)
 	end
 	shieldIcon:SetMovable(unlocked and not ns.HUD.ShieldDocked(), function(f)
 		Kit.SavePoint(ns.db.shield, f, "point")
+	end)
+	rangeIcon:SetMovable(unlocked, function(f)
+		Kit.SavePoint(ns.db.rangeCue, f, "point")
 	end)
 	stormIcon:SetMovable(unlocked, function(f)
 		Kit.SavePoint(ns.db.storm, f, "point")
@@ -301,11 +366,13 @@ end
 function Display.ResetSpots()
 	ns.db.shield.point = nil
 	ns.db.storm.point = nil
+	ns.db.rangeCue.point = nil
 	ns.db.scale = 1
 	ns.HUD.ResetSpot()
 	if shieldIcon then
 		Place(shieldIcon, "shield")
 		Place(stormIcon, "storm")
+		Place(rangeIcon, "rangeCue")
 	end
 	if ns.StormAura then
 		ns.StormAura.Place()
@@ -331,7 +398,8 @@ end
 function Display.Dock()
 	if shieldIcon then
 		Place(shieldIcon, "shield")
-		Place(stormIcon, "storm") -- its default spot hangs off the offense row
+		Place(stormIcon, "storm")
+		Place(rangeIcon, "rangeCue")
 		ns.Reminders.SetScale(ns.Scale("reminders"))
 		if ns.StormAura and not (type(InCombatLockdown) == "function" and InCombatLockdown()) then
 			ns.StormAura.Place()
@@ -343,6 +411,7 @@ function Display.ApplyScales()
 	if shieldIcon then
 		Place(shieldIcon, "shield")
 		Place(stormIcon, "storm")
+		Place(rangeIcon, "rangeCue")
 		ns.Reminders.SetScale(ns.Scale("reminders"))
 	end
 	ns.HUD.Place()
