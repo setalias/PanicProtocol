@@ -292,6 +292,12 @@ local function HudFacts(lines)
 	-- Range: could the HUD tell that you are out of melee and need to close in?
 	Call(lines, "IsSpellInRange(Stormstrike)", C_Spell and C_Spell.IsSpellInRange, ns.Loc("Stormstrike"), "target")
 	Call(lines, "IsSpellInRange(Earth Shock)", C_Spell and C_Spell.IsSpellInRange, ns.Loc("Earth Shock"), "target")
+	-- Totem range: is your own position readable in combat? (else the buff-dot fallback is used)
+	Call(lines, "UnitPosition(player)", UnitPosition, "player")
+	if ns.TotemRange then
+		local x = ns.TotemRange.Here()
+		lines[#lines + 1] = "  totem range by position = " .. tostring(x ~= nil)
+	end
 	-- (CheckInteractDistance is protected in combat on Forever: ADDON_ACTION_BLOCKED. Never call it.)
 	-- The target's cast bar frame: could an "interrupt now" cue read it?
 	local bar = _G.TargetFrameSpellBar or (_G.TargetFrame and _G.TargetFrame.spellbar)
