@@ -58,6 +58,7 @@ ns.DEFAULTS = {
 		scale = 1,
 		times = true, -- time strip under the tiles: cooldown or totem time left
 		range = true, -- red/green dot: are you in range of your standing totem's buff
+		partyRange = true, -- class-colored dots above a totem tile: which party members stand in it
 		gcd = true, -- faint global cooldown sweep on the tiles
 		interrupt = true, -- Earth Shock glows first while your target is casting
 		dock = true, -- shield and weapon buff popups sit in the HUD's upkeep slots

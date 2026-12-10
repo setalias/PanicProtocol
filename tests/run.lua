@@ -619,6 +619,19 @@ do
 	Check("totem buff learned by name", ns.db.totemBuffs["Grace of Air Totem"] == 8836)
 	Check("a totem with no buff seen is not tracked", ns.db.totemBuffs["Earthbind Totem"] == nil)
 	Check("learned buff gets its range dot", ns.TotemRange.Tracks("Grace of Air Totem"))
+	Check("no party -> no party dots", not ns.TotemRange.HasDot("Grace of Air Totem", "party1"))
+	local wasExists, wasClass = UnitExists, UnitClass
+	UnitExists = function(u) return u == "party1" or wasExists(u) end
+	UnitClass = function(u) if u == "party1" then return "Rogue", "ROGUE", 4 end return wasClass(u) end
+	RAID_CLASS_COLORS = { ROGUE = { r = 1, g = 0.96, b = 0.41 } }
+	Fire("GROUP_ROSTER_UPDATE")
+	Check("party member -> their dot on the totem", ns.TotemRange.HasDot("Grace of Air Totem", "party1"))
+	ns.db.hud.partyRange = false
+	ns.TotemRange.Build()
+	Check("party dots can be turned off", not ns.TotemRange.HasDot("Grace of Air Totem", "party1"))
+	ns.db.hud.partyRange = true
+	UnitExists, UnitClass, RAID_CLASS_COLORS = wasExists, wasClass, nil
+	ns.TotemRange.Build()
 	ns.db.hud.range = false
 	Check("range dot can be turned off", not ns.TotemRange.Tracks("Grace of Air Totem"))
 	ns.db.hud.range = true
