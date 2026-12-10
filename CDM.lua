@@ -159,19 +159,93 @@ function CDM.Tracked()
 end
 
 -- Hides Blizzard's own buff icons (alpha 0) when db.shield.hideCDM is on, so you only ever see
--- PanicProtocol's popup. The icons keep working underneath; only out of combat.
-function CDM.ApplyHide()
-	local viewer = cache.viewer
-	if not viewer or ns.InCombat() or type(viewer.SetAlpha) ~= "function" then
+-- PanicProtocol's popup. The icons keep working underneath (we read IsShown, not alpha).
+--
+-- Blizzard sets the viewer's alpha itself (its opacity and "show in combat / when active"
+-- settings, Edit Mode, layout refreshes), and its icons can flash with their own alpha, so a
+-- one-time SetAlpha did not stick: the icon came back now and then (sandy 2026-12-10). So every
+-- buff viewer and every icon in it gets a post-hook on SetAlpha that puts 0 back, in combat too.
+-- These frames are not protected; a frame that ever reports IsProtected is left alone in combat.
+local alphaHooked = setmetatable({}, { __mode = "k" })
+local forcing = false
+
+-- True when hiding is on.
+local function Hiding()
+	return ns.db and ns.db.shield.hideCDM and true or false
+end
+
+-- Puts a frame's alpha to 0 (hiding) or 1 (shown), unless the game would block it.
+local function Force(frame)
+	if forcing or type(frame.SetAlpha) ~= "function" then
 		return
 	end
-	local want = (ns.db and ns.db.shield.hideCDM) and 0 or 1
-	pcall(viewer.SetAlpha, viewer, want)
+	if ns.InCombat() and type(frame.IsProtected) == "function" then
+		local ok, protected = pcall(frame.IsProtected, frame)
+		if not ok or ns.IsSecret(protected) or protected then
+			return
+		end
+	end
+	forcing = true
+	pcall(frame.SetAlpha, frame, Hiding() and 0 or 1)
+	forcing = false
+end
+
+-- Hooks a frame's SetAlpha once: whenever Blizzard changes it while hiding is on, back to 0.
+local function KeepHidden(frame)
+	if alphaHooked[frame] or type(frame.SetAlpha) ~= "function" then
+		return
+	end
+	alphaHooked[frame] = true
+	pcall(hooksecurefunc, frame, "SetAlpha", function(f, a)
+		if not forcing and Hiding() and a ~= 0 then
+			Force(f)
+		end
+	end)
+	-- An icon that flashes its alert may draw over its parent's alpha.
+	if type(frame.SetIgnoreParentAlpha) == "function" then
+		pcall(hooksecurefunc, frame, "SetIgnoreParentAlpha", function(f, ignore)
+			if not forcing and Hiding() and ignore then
+				Force(f)
+			end
+		end)
+	end
+end
+
+-- Applies the hide to every buff viewer and its icons (new icons are picked up on each pass).
+local lastHiding = nil
+function CDM.ApplyHide()
+	local changed = lastHiding ~= Hiding()
+	lastHiding = Hiding()
+	if not lastHiding and not changed then
+		return -- shown: leave Blizzard's own alpha alone
+	end
+	for _, viewerName in ipairs(BUFF_VIEWERS) do
+		local viewer = _G[viewerName]
+		if type(viewer) == "table" then
+			KeepHidden(viewer)
+			Force(viewer)
+			if type(viewer.GetChildren) == "function" then
+				for _, child in ipairs({ viewer:GetChildren() }) do
+					local had = alphaHooked[child]
+					KeepHidden(child)
+					if not had or changed then
+						Force(child)
+					end
+				end
+			end
+		end
+	end
 end
 
 -- Looks again every 2 seconds out of combat; in combat keeps the frame found before the fight.
+local lastHide = 0
 local function Update()
 	if ns.InCombat() then
+		-- Keep the hide on through the fight too (catches alpha set by animations, not SetAlpha).
+		if ns.Now() - lastHide >= 0.5 then
+			lastHide = ns.Now()
+			CDM.ApplyHide()
+		end
 		return
 	end
 	local now = ns.Now()
@@ -212,4 +286,8 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 	if frames then
 		cache.frames = frames
 	end
+	CDM.ApplyHide()
+end)
+ns.On("PLAYER_REGEN_ENABLED", function()
+	CDM.ApplyHide()
 end)
