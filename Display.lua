@@ -14,7 +14,7 @@ ns.Display = Display
 
 local DEFAULT_SPOTS = {
 	shield = { "CENTER", "CENTER", 0, 150 }, -- above your character, where your eyes are
-	storm = { "CENTER", "CENTER", 0, -170 },
+	storm = { "CENTER", "CENTER", 48, 150 }, -- right beside the shield popup: one place to look (sandy 2026-12-09)
 }
 
 local shieldIcon, stormIcon
@@ -34,12 +34,6 @@ local function Place(icon, key)
 		return
 	end
 	if not Kit.RestorePoint(db, f, "point") then
-		if key == "storm" and ns.HUD and ns.HUD.StormSpot(ns.Scale("storm")) then
-			f:ClearAllPoints()
-			f:SetPoint(ns.HUD.StormSpot(ns.Scale("storm")))
-			f:SetScale(ns.Scale("storm"))
-			return
-		end
 		local p = DEFAULT_SPOTS[key]
 		f:ClearAllPoints()
 		f:SetPoint(p[1], UIParent, p[2], p[3], p[4])

@@ -582,17 +582,6 @@ end
 
 HUD.Build = Build
 
--- Where the Stormstrike cue sits by default while the HUD is on: left of the offense row.
--- Returns point args for the cue's frame, or nil when the HUD is off.
-function HUD.StormSpot(cueScale)
-	if not (hud and ns.db.hud.enabled) then
-		return nil
-	end
-	local size = ns.db.hud.size
-	local k = ns.Scale("hud") / (cueScale or 1) -- offsets are in the cue's own scale
-	return "CENTER", hud, "TOPLEFT", -48 * k, (-parts.rows.offense.top - size / 2) * k
-end
-
 -- Puts the panel at its saved spot (or the default) and scale.
 function HUD.Place()
 	if not hud then
