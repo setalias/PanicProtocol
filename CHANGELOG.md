@@ -5,7 +5,7 @@
 - `/panic probe` is gone: it was a data probe for building the addon and no longer ships.
 - Preview page in settings: see the HUD in 11 fight situations without a fight (player, group, monsters, Stormstrike landed, target casting, totems down, buffs missing, stunned and more). Also /panic test <situation>.
 - Tidier HUD: against monsters only your four totems show; in player fights the spare totems and shocks are half size, two to a column. Upkeep slots and trinket sit right after Fire Nova. Long monster names give way to the plan.
-- The Stormstrike cue sits beside the shock row and no longer says "Shock now" while your shocks are cooling down.
+- The Stormstrike cue sits right beside the shield popup above your character, so there is one place to look, and no longer says "Shock now" while your shocks are cooling down.
 - Shield popup pops up above your character again, where you are looking, instead of in the HUD. "Keep it in the HUD" on the Shield page puts it back.
 - Monster fights split into melee and caster monsters, each with its own totems and press order. Searing goes first against monsters; caster monsters get Grounding.
 - Weapon buff popup reads the imbue with the classic call (the newer one misreported time left) and always shows the imbue's own icon.

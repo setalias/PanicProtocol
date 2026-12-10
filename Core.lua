@@ -185,6 +185,11 @@ ns.On("ADDON_LOADED", function(_, name)
 		ns.db.stormPinV1 = true
 		ns.db.storm.point = nil
 	end
+	-- The Stormstrike cue moved beside the shield popup, above your character (sandy 2026-12-09).
+	if not ns.db.stormFaceV1 then
+		ns.db.stormFaceV1 = true
+		ns.db.storm.point = nil
+	end
 	-- The shield popup left the HUD for a spot in front of you (sandy 2026-12-09): forget an old drag once.
 	if not ns.db.shieldFaceV1 then
 		ns.db.shieldFaceV1 = true
