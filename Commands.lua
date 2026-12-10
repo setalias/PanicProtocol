@@ -148,8 +148,7 @@ end
 COMMANDS.cdm = function()
 	ns.db.shield.hideCDM = not ns.db.shield.hideCDM
 	ns.CDM.ApplyHide()
-	Say("Blizzard's buff icons " .. (ns.db.shield.hideCDM and "hidden." or "shown.")
-		.. (ns.InCombat() and " (changes after combat)" or ""))
+	Say("Blizzard's buff icons " .. (ns.db.shield.hideCDM and "hidden." or "shown."))
 end
 
 COMMANDS.weapon = function()
