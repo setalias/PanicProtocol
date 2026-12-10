@@ -650,6 +650,17 @@ do
 	px = 130
 	Check("30 yards off -> out of range", ns.TotemRange.Far("water", "Poison Cleansing Totem") == true)
 	Check("a totem that works on enemies has no range mark", ns.TotemRange.Far("earth", "Earthbind Totem") == nil)
+	ns.Refresh()
+	Check("walked out in a fight -> range popup", _G.PanicProtocolRangeCue.shown == true
+		and ns.Display.rangeTotem == "Poison Cleansing Totem")
+	ns.db.rangeCue.enabled = false
+	ns.Refresh()
+	Check("range popup can be turned off", ns.Display.rangeTotem == nil)
+	ns.db.rangeCue.enabled = true
+	px = 100
+	ns.Refresh()
+	Check("back in range -> popup gone", ns.Display.rangeTotem == nil)
+	px = 130
 	Check("distance wins over the buff dot", not ns.TotemRange.Tracks("Grace of Air Totem"))
 	UnitPosition = nil
 	Check("position hidden -> cannot tell", ns.TotemRange.Far("water", "Poison Cleansing Totem") == nil)

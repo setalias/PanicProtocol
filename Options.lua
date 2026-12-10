@@ -133,6 +133,13 @@ local function BuildHUD(page)
 			.. " A green dot on its strip means its buff is on you.", function()
 			ns.HUD.Relayout()
 		end)
+	page:Check("Out of range popup", "In a fight, the totem you walked out of pops up right of the shield popup.",
+		function()
+			return ns.db.rangeCue.enabled ~= false
+		end, function(v)
+			ns.db.rangeCue.enabled = v
+			Apply()
+		end)
 	page:Toggle("partyRange", "Party range dots",
 		"A dot in each party member's class color above a totem while they stand in it.", function()
 			ns.TotemRange.Build()

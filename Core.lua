@@ -26,6 +26,12 @@ ns.DEFAULTS = {
 		size = 42, -- sandy's pick: 75% of the old 56
 		point = nil, -- saved spot { point, relativePoint, x, y }
 	},
+	rangeCue = {
+		enabled = true, -- in a fight: the totem you walked out of pops up right of the shield popup
+		scale = 1,
+		size = 42, -- same as the shield popup
+		point = nil,
+	},
 	storm = {
 		enabled = true,
 		gameDrawn = true, -- let the game draw the cue from your real debuff (aura container)
@@ -185,9 +191,10 @@ ns.On("ADDON_LOADED", function(_, name)
 		ns.db.stormPinV1 = true
 		ns.db.storm.point = nil
 	end
-	-- The Stormstrike cue moved beside the shield popup, above your character (sandy 2026-12-09).
-	if not ns.db.stormFaceV1 then
-		ns.db.stormFaceV1 = true
+	-- The Stormstrike cue moved beside the shield popup, above your character (sandy 2026-12-09),
+	-- then to its left when the totem range popup took the right.
+	if not ns.db.stormFaceV2 then
+		ns.db.stormFaceV2 = true
 		ns.db.storm.point = nil
 	end
 	-- The shield popup left the HUD for a spot in front of you (sandy 2026-12-09): forget an old drag once.
