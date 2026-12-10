@@ -3,9 +3,10 @@
 --
 -- A totem with an aura puts a buff on you while you are in range (Strength of Earth, Grace of
 -- Air, Mana Spring...). Forever hides buffs from addons in combat, so the game draws the answer
--- itself: a Blizzard aura container on you with one slot per totem buff, each showing a green
--- dot while that buff is up. The HUD draws a red dot in the same place under a standing totem;
--- the green dot covers it while you are in range. The addon never reads the buff in combat.
+-- itself: Blizzard aura containers, one per totem buff and per seat (you and party1-4), each
+-- showing a dot while that buff is up: yours green on the tile's strip (covering a red dot where
+-- position is hidden), the party's in their class color above the tile. The addon never reads
+-- the buff in combat.
 --
 -- The buff's spell ID is learned out of combat, where buffs are readable, the first time you
 -- stand in each totem. Totems with no buff (Earthbind, Searing, Tremor...) get no dot.
@@ -20,11 +21,12 @@ ns.TotemRange = Range
 
 local DOT = 7
 local GREEN = "Interface\\COMMON\\Indicator-Green"
+local WHITE = "Interface\\AddOns\\PanicProtocol\\media\\dot.tga"
 Range.RED = "Interface\\COMMON\\Indicator-Red"
 Range.DOT = DOT
 
-local holders = {} -- totem name -> frame the game-drawn dot hangs on (moved onto the tile's strip)
-local built = {} -- totem name -> buff ID its container watches
+local holders = {} -- "totem|unit" -> frame the game-drawn dot hangs on (moved onto the tile)
+local built = {} -- "totem|unit" -> "buffID:color" its container was built for
 local waiting = false -- a build is owed once combat ends
 
 -- Loads Blizzard's aura container addon when needed. True when it is ready.
@@ -128,99 +130,153 @@ end)
 
 -- ---------------------------------------------------------------- by buff (fallback)
 
--- True when the buff dot is the range mark for this totem: its buff is known, a container
--- watches it, and your position cannot be read (else distance does the job).
+-- True when the red dot is the range mark for this totem: its buff is known, a container
+-- watches it, and your position cannot be read (else distance greys the tile instead).
 function Range.Tracks(name)
-	return name ~= nil and built[name] ~= nil and ns.db.hud.range ~= false and not byMap
+	return name ~= nil and built[name .. "|player"] ~= nil and ns.db.hud.range ~= false and not byMap
 end
 
--- Dresses a slot button: a dark square that hides the red dot under it, and the green dot.
-local function Dress(holder)
+-- Who gets a dot: you (green, on the tile's strip) and each party member (their class color,
+-- in a row above the tile, lit while they stand in your totem).
+local UNITS = { "player", "party1", "party2", "party3", "party4" }
+
+-- The dot color for a unit: green for you, class color for the party, nil for an empty seat.
+local function DotColor(unit)
+	if unit == "player" then
+		return { 0.1, 0.85, 0.1 }
+	end
+	if not UnitExists(unit) then
+		return nil
+	end
+	local _, class = UnitClass(unit)
+	local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+	return c and { c.r, c.g, c.b } or { 0.8, 0.8, 0.8 }
+end
+
+-- Dresses a slot button: your dot gets a dark square that hides the red dot under it; party
+-- dots are a plain round dot in the member's color.
+local function Dress(holder, color, cover)
 	return function(button)
 		button:ClearAllPoints()
 		button:SetAllPoints(holder)
 		pcall(button.SetMouseClickEnabled, button, false)
 		pcall(button.EnableMouseMotion, button, false)
-		local cover = button:CreateTexture(nil, "BACKGROUND")
-		cover:SetAllPoints(button)
-		cover:SetColorTexture(0.04, 0.03, 0.08, 1)
+		if cover then
+			local back = button:CreateTexture(nil, "BACKGROUND")
+			back:SetAllPoints(button)
+			back:SetColorTexture(0.04, 0.03, 0.08, 1)
+		end
 		local dot = button:CreateTexture(nil, "ARTWORK")
 		dot:SetAllPoints(button)
-		dot:SetTexture(GREEN)
+		if cover then
+			dot:SetTexture(GREEN) -- your own dot: the game's green light, as before
+		else
+			dot:SetTexture(WHITE)
+			dot:SetVertexColor(color[1], color[2], color[3])
+		end
 	end
 end
 
--- Builds the container for every learned totem buff that has none yet. Out of combat only.
+-- Builds a container for every learned totem buff and every seat (you, party1-4) that has none
+-- yet, or whose seat changed class. Out of combat only.
 function Range.Build()
 	if not ns.db or ns.InCombat() then
 		waiting = true
 		return
 	end
 	waiting = false
-	local todo = {}
-	for name, id in pairs(ns.db.totemBuffs or {}) do
-		if built[name] ~= id then
-			todo[name] = id
-		end
-	end
-	if next(todo) == nil or not Available() then
+	if not Available() then
 		return
 	end
-	for name, id in pairs(todo) do
-		local holder = holders[name]
-		if holder then
-			holder:Hide() -- an older container (other buff ID) stays hidden with its old holder
-		end
-		holder = CreateFrame("Frame", "PanicProtocolRange_" .. name:gsub("%W", ""), UIParent)
-		holder:SetSize(DOT, DOT)
-		holder:Hide()
-		local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
-		if ok and type(c) == "table" and type(c.AddAuraSlot) == "function" then
-			c:SetPoint("TOPLEFT", holder, "TOPLEFT")
-			c:SetUnit("player")
-			local slotOk, err = pcall(c.AddAuraSlot, c, "range", "HELPFUL", {
-				candidateFilters = { includeSpellIDs = { [id] = true } },
-				initializeFrame = Dress(holder),
-			})
-			if slotOk then
-				holders[name] = holder
-				built[name] = id
-			else
-				ns.Log("Totem range slot failed for " .. name .. ": " .. tostring(err))
+	local changed = false
+	for name, id in pairs(ns.db.totemBuffs or {}) do
+		for _, unit in ipairs(UNITS) do
+			local key = name .. "|" .. unit
+			local color = (unit == "player" or ns.db.hud.partyRange ~= false) and DotColor(unit)
+			local want = color and (id .. ":" .. color[1] .. color[2] .. color[3]) or nil
+			if built[key] ~= want then
+				changed = true
+				if holders[key] then
+					holders[key]:Hide() -- the old container stays hidden with its old holder
+					holders[key] = nil
+				end
+				built[key] = nil
+				if want then
+					local holder = CreateFrame("Frame", "PanicProtocolRange_" .. name:gsub("%W", "") .. "_" .. unit, UIParent)
+					holder:SetSize(DOT, DOT)
+					holder:Hide()
+					local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
+					if not (ok and type(c) == "table" and type(c.AddAuraSlot) == "function") then
+						ns.Log("Totem range: aura container not created: " .. tostring(c))
+						return
+					end
+					c:SetPoint("TOPLEFT", holder, "TOPLEFT")
+					c:SetUnit(unit)
+					local slotOk, err = pcall(c.AddAuraSlot, c, "range", "HELPFUL", {
+						candidateFilters = { includeSpellIDs = { [id] = true } },
+						initializeFrame = Dress(holder, color, unit == "player"),
+					})
+					if slotOk then
+						holders[key] = holder
+						built[key] = want
+					else
+						ns.Log("Totem range slot failed for " .. name .. ": " .. tostring(err))
+					end
+				end
 			end
-		else
-			ns.Log("Totem range: aura container not created: " .. tostring(c))
-			return
 		end
 	end
-	if ns.HUD and ns.HUD.Relayout then
+	if changed and ns.HUD and ns.HUD.Relayout then
 		ns.HUD.Relayout()
 	end
 end
 
--- Hangs each totem's dot on the strip of the tile that shows that totem (HUD calls this after
--- it lays the tiles out). Tiles hold their totem for a whole fight, so this never runs mid-fight
--- with clickable tiles.
+-- Hangs each totem's dots on the tile that shows that totem (HUD calls this after it lays the
+-- tiles out): yours at the strip's left, the party's in a row above the tile. Tiles hold their
+-- totem for a whole fight, so this never runs mid-fight with clickable tiles.
 function Range.Place(tiles)
 	for _, holder in pairs(holders) do
 		holder:Hide()
 	end
 	Range.Here()
-	if not ns.db or ns.db.hud.range == false or ns.db.hud.times == false or byMap then
+	if not ns.db or ns.db.hud.range == false then
 		return
 	end
 	for _, icon in ipairs(tiles or {}) do
 		local name = icon.element and icon.options and icon.options[1]
-		local holder = name and built[name] and holders[name]
-		if holder and icon.strip and icon.frame:IsShown() then
-			holder:SetParent(icon.strip)
-			holder:ClearAllPoints()
-			holder:SetPoint("LEFT", icon.strip, "LEFT", 1, 0)
-			holder:SetFrameLevel(icon.strip:GetFrameLevel() + 2)
-			holder:Show()
+		if name and icon.frame:IsShown() then
+			local mine = holders[name .. "|player"]
+			if mine and icon.strip and ns.db.hud.times ~= false then
+				mine:SetParent(icon.strip)
+				mine:ClearAllPoints()
+				mine:SetPoint("LEFT", icon.strip, "LEFT", 1, 0)
+				mine:SetFrameLevel(icon.strip:GetFrameLevel() + 2)
+				mine:Show()
+			end
+			local seat = 0
+			for i = 2, #UNITS do
+				local holder = holders[name .. "|" .. UNITS[i]]
+				if holder then
+					seat = seat + 1
+					holder:SetParent(icon.frame)
+					holder:ClearAllPoints()
+					holder:SetPoint("BOTTOMLEFT", icon.frame, "TOPLEFT", 2 + (seat - 1) * (DOT + 2), 2)
+					holder:SetFrameLevel(icon.frame:GetFrameLevel() + 5)
+					holder:Show()
+				end
+			end
 		end
 	end
 end
+
+-- True when a game-drawn dot watches this totem's buff on this unit (tests and the probe).
+function Range.HasDot(name, unit)
+	return holders[name .. "|" .. unit] ~= nil
+end
+
+ns.On("GROUP_ROSTER_UPDATE", function()
+	Range.Build()
+end)
 
 -- The buff names a totem might use: "Strength of Earth Totem" gives "Strength of Earth".
 local function BuffNames(totem)

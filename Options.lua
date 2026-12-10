@@ -130,7 +130,12 @@ local function BuildHUD(page)
 		end)
 	page:Toggle("range", "Totem range warning",
 		"When you walk out of a totem you dropped, its tile greys and its time turns red."
-			.. " In dungeons and battlegrounds, where your position is hidden, a green or red dot shows instead.", function()
+			.. " A green dot on its strip means its buff is on you.", function()
+			ns.HUD.Relayout()
+		end)
+	page:Toggle("partyRange", "Party range dots",
+		"A dot in each party member's class color above a totem while they stand in it.", function()
+			ns.TotemRange.Build()
 			ns.HUD.Relayout()
 		end)
 	page:Toggle("gcd", "Global cooldown sweep",
