@@ -20,6 +20,7 @@ ns.DEFAULTS = {
 		which = "auto", -- auto (last one you cast), water, lightning
 		clickable = true, -- click the popup: left Water Shield, right Lightning Shield
 		outOfCombat = false, -- also remind when out of combat
+		dock = false, -- sit in the HUD's upkeep slot (off: its own spot above your character, sandy 2026-12-09)
 		hideCDM = true, -- hide Blizzard's buff icons once your shield is tracked there
 		scale = 1, -- on top of the overall scale
 		size = 42, -- sandy's pick: 75% of the old 56
@@ -183,6 +184,11 @@ ns.On("ADDON_LOADED", function(_, name)
 	if not ns.db.stormPinV1 then
 		ns.db.stormPinV1 = true
 		ns.db.storm.point = nil
+	end
+	-- The shield popup left the HUD for a spot in front of you (sandy 2026-12-09): forget an old drag once.
+	if not ns.db.shieldFaceV1 then
+		ns.db.shieldFaceV1 = true
+		ns.db.shield.point = nil
 	end
 	-- A pinned matchup (/panic vs) lasts only until logout or /reload, so it can't be forgotten.
 	ns.db.hud.versus = nil

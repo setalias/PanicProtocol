@@ -618,6 +618,17 @@ function HUD.Docked()
 	return hud ~= nil and ns.db.hud.enabled and ns.db.hud.dock ~= false and true or false
 end
 
+-- True when the shield popup takes the first upkeep slot (else it has its own spot in front of you).
+function HUD.ShieldDocked()
+	return HUD.Docked() and ns.db.shield.dock == true
+end
+
+-- The dock slot of an upkeep popup ("main", "off"): they close up when the shield is not docked.
+function HUD.DockSlot(key)
+	local base = key == "main" and 2 or key == "off" and 3 or 1
+	return HUD.ShieldDocked() and base or base - 1
+end
+
 -- Left edge of dock slot n, from the row's left: right after the fire row's tiles, in order.
 local function DockX(n)
 	local size = ns.db.hud.size
@@ -641,7 +652,8 @@ local function TrinketSlot()
 	if not HUD.Docked() then
 		return 1
 	end
-	return ns.Reminders and ns.Reminders.HandUsable(2) and 4 or 3
+	local n = ns.Reminders and ns.Reminders.HandUsable(2) and 4 or 3
+	return HUD.ShieldDocked() and n or n - 1
 end
 
 -- Closes the panel up: bars only when wanted, and rows without tiles take no room.
@@ -670,6 +682,7 @@ local function Arrange()
 	end
 	hud:SetHeight(y + 6)
 	local sig = parts.rows.offense.top .. ":" .. parts.rows.fire.top .. ":" .. tostring(HUD.Docked())
+		.. tostring(HUD.ShieldDocked())
 		.. ":" .. tostring(parts.fireCount)
 	if sig ~= parts.arranged and ns.Display and ns.Display.Dock then
 		parts.arranged = sig

@@ -13,7 +13,7 @@ local Display = {}
 ns.Display = Display
 
 local DEFAULT_SPOTS = {
-	shield = { "CENTER", "CENTER", 0, 190 },
+	shield = { "CENTER", "CENTER", 0, 150 }, -- above your character, where your eyes are
 	storm = { "CENTER", "CENTER", 0, -170 },
 }
 
@@ -25,7 +25,7 @@ local testUntil = 0
 local function Place(icon, key)
 	local f = icon.frame
 	local db = ns.db[key]
-	if key == "shield" and ns.HUD and ns.HUD.Docked() then
+	if key == "shield" and ns.HUD and ns.HUD.ShieldDocked() then
 		-- Inside the HUD: the first upkeep slot, drawn as big as a HUD tile.
 		local scale = ns.HUD.DockScale(db.size)
 		f:ClearAllPoints()
@@ -74,7 +74,7 @@ local function ShowShield(s, preview)
 	shieldIcon:SetIcon(Spells.Icon(s.key or "water"))
 	shieldIcon:SetCount(nil)
 	shieldIcon:ClearTimer()
-	shieldIcon:SetLabel(preview and not ns.HUD.Docked() and "Shield popup" or nil)
+	shieldIcon:SetLabel(preview and not ns.HUD.ShieldDocked() and "Shield popup" or nil)
 	shieldIcon:SetEstimated(false)
 	shieldIcon:Glow(ns.UpkeepGlow())
 	shieldIcon:Appear()
@@ -282,7 +282,7 @@ function Display.SetUnlocked(unlocked)
 		ShowStorm({ count = 2, source = "aura" }, true)
 		ns.Reminders.Preview(false)
 		ns.HUD.SetUnlocked(true)
-		shieldIcon:SetLabel(ns.HUD.Docked() and "Shield" or "Drag me (shield)")
+		shieldIcon:SetLabel(ns.HUD.ShieldDocked() and "Shield" or "Drag me (shield)")
 		stormIcon:SetLabel("Drag me (Stormstrike)")
 	else
 		mode = "live"
@@ -291,7 +291,7 @@ function Display.SetUnlocked(unlocked)
 		ns.Reminders.HideAll()
 		ns.HUD.SetUnlocked(false)
 	end
-	shieldIcon:SetMovable(unlocked and not ns.HUD.Docked(), function(f)
+	shieldIcon:SetMovable(unlocked and not ns.HUD.ShieldDocked(), function(f)
 		Kit.SavePoint(ns.db.shield, f, "point")
 	end)
 	stormIcon:SetMovable(unlocked, function(f)
