@@ -396,7 +396,7 @@ end
 -- every class on the roster blended by rank; ties go to the totem already standing, then to
 -- the class you are on. key: the
 -- current matchup. known(name): whether you have a totem (default: learned).
-function Matchup.Advice(key, known)
+function Matchup.Advice(key, known, current)
 	known = known or Matchup.Known
 	local weights = {}
 	if not ns.versus then -- a pinned matchup stands alone
@@ -412,7 +412,8 @@ function Matchup.Advice(key, known)
 	local score, first = {}, {}
 	local order = 0
 	local function Add(class, weight)
-		local profile = Matchup.Profile(class)
+		-- The current matchup as it applies to this target (monster threats first), when given.
+		local profile = (class == key and current) or Matchup.Profile(class)
 		for i, pick in ipairs(profile and profile.totems or {}) do
 			local name = Matchup.Pick(pick, known)
 			if name and TOTEM_ELEMENT[name] then
@@ -651,12 +652,27 @@ end
 -- The profile as it applies to this target: immune spells swapped out.
 local function ForTarget(profile, t)
 	local immune = profile and Matchup.Immune(t)
-	if not immune or next(immune) == nil then
+	-- High resistance (100+ in the list): the shock of that school swaps too, but Lightning Bolt
+	-- still shows (it may land).
+	local traits = profile and profile.traits
+	local avoid = {}
+	for school in pairs(immune or {}) do
+		avoid[school] = true
+	end
+	local key = Matchup.MonsterKey(t)
+	local cleared = key and ns.db and ns.db.immune and ns.db.immune[key] or {}
+	for _, school in ipairs({ "fire", "nature", "frost" }) do
+		local resist = traits and traits["resist" .. school:sub(1, 1):upper() .. school:sub(2)]
+		if resist and cleared[school] ~= false then -- /panic immune clear: your shocks land
+			avoid[school] = true
+		end
+	end
+	if next(avoid) == nil then
 		return profile
 	end
 	local p = setmetatable({}, { __index = profile })
-	p.priority = Without(profile.priority or profile.offense, immune)
-	p.offense = Without(profile.offense, immune)
+	p.priority = Without(profile.priority or profile.offense, avoid)
+	p.offense = Without(profile.offense, avoid)
 	p.immune = immune
 	return p
 end
@@ -728,6 +744,258 @@ ns.On("UNIT_COMBAT", function(_, unit, action, _, _, school)
 	end
 end)
 
+-- -------------------------------------------------------------------- what monsters do
+-- MobData.lua lists what classic monsters do (fear, poison, heals, can't be interrupted ...), by
+-- creature ID; DUNGEON_DATA what a dungeon's monsters often do. Your own fights teach more
+-- (ns.db.traits, wins over the list). Forever may differ from classic: all of it is a guess
+-- until a fight shows it.
+local TRAIT = {
+	T = "fear", P = "poison", D = "disease", H = "heals", B = "buff", C = "caster", I = "noInterrupt",
+	R = "runner", S = "noSlow", E = "elite", f = "fire", n = "nature", r = "frost",
+	["1"] = "resistFire", ["2"] = "resistNature", ["3"] = "resistFrost",
+}
+Matchup.TRAIT = TRAIT
+local LETTER = {}
+for letter, name in pairs(TRAIT) do
+	LETTER[name] = letter
+end
+Matchup.TRAIT_LETTER = LETTER
+-- The totem that answers a threat, first answer first.
+local ANSWER = {
+	{ "fear", "Tremor Totem" }, { "poison", "Poison Cleansing Totem" }, { "disease", "Disease Cleansing Totem" },
+}
+-- Resistance totems: only for elites and dungeons (one caster in the open dies first).
+local RESIST_TOTEM = {
+	{ "fire", "Fire Resistance Totem" }, { "frost", "Frost Resistance Totem" }, { "nature", "Nature Resistance Totem" },
+}
+
+-- The creature ID of a monster target, or nil.
+function Matchup.NpcID(t)
+	local key = Matchup.MonsterKey(t)
+	return tonumber(key and key:match("^npc:(%d+)$") or "")
+end
+
+-- The map ID while you are inside a dungeon or raid, else nil.
+function Matchup.Dungeon()
+	if type(GetInstanceInfo) ~= "function" then
+		return nil
+	end
+	local ok, _, kind, _, _, _, _, _, mapID = pcall(GetInstanceInfo)
+	if ok and (kind == "party" or kind == "raid") and type(mapID) == "number" and not ns.IsSecret(mapID) then
+		return mapID
+	end
+	return nil
+end
+
+-- What the monster does: { fear = true, ... } plus area = { ... } for the dungeon you are in,
+-- or nil. Players never get traits.
+function Matchup.Traits(t)
+	if not (t and t.exists and not t.player) or (ns.db and ns.db.hud.mobData == false) then
+		return nil
+	end
+	local out = {}
+	local id = Matchup.NpcID(t)
+	for c in ((id and ns.MOB_DATA and ns.MOB_DATA[id]) or ""):gmatch(".") do
+		if TRAIT[c] then
+			out[TRAIT[c]] = true
+		end
+	end
+	local key = Matchup.MonsterKey(t)
+	local learned = key and ns.db and ns.db.traits and ns.db.traits[key]
+	for c, on in pairs(learned or {}) do
+		if TRAIT[c] then
+			out[TRAIT[c]] = on or nil
+		end
+	end
+	local map = Matchup.Dungeon()
+	local area = map and ns.DUNGEON_DATA and ns.DUNGEON_DATA[map]
+	if area then
+		out.area = {}
+		for c in area:gmatch(".") do
+			out.area[#out.area + 1] = TRAIT[c]
+		end
+	end
+	return next(out) and out or nil
+end
+
+-- Remembers (on true / false) or forgets (nil) one trait for a monster. Returns the key.
+function Matchup.Learn(t, trait, on)
+	local key = Matchup.MonsterKey(t)
+	local letter = LETTER[trait]
+	if not (key and letter and ns.db) then
+		return nil
+	end
+	ns.db.traits = ns.db.traits or {}
+	ns.db.traits[key] = ns.db.traits[key] or {}
+	ns.db.traits[key][letter] = on
+	if next(ns.db.traits[key]) == nil then
+		ns.db.traits[key] = nil
+	end
+	return key
+end
+
+-- Forgets everything your fights taught about a monster (back to the list).
+function Matchup.ForgetTraits(t)
+	local key = Matchup.MonsterKey(t)
+	if key and ns.db and ns.db.traits then
+		ns.db.traits[key] = nil
+	end
+	return key
+end
+
+local function Has(list, value)
+	for _, v in ipairs(list or {}) do
+		if v == value then
+			return true
+		end
+	end
+	return false
+end
+
+-- The four totems for this monster: answers to what it does first (one per element), then the
+-- matchup's own picks for the elements left.
+local function ThreatTotems(base, traits)
+	local out, used = {}, {}
+	local function Take(name)
+		local element = TOTEM_ELEMENT[name]
+		if #out < 4 and element and not used[element] and Matchup.Known(name) then
+			used[element] = true
+			out[#out + 1] = name
+		end
+	end
+	for _, a in ipairs(ANSWER) do
+		if traits[a[1]] then
+			Take(a[2])
+		end
+	end
+	if traits.elite then
+		for _, r in ipairs(RESIST_TOTEM) do
+			if traits[r[1]] then
+				Take(r[2])
+			end
+		end
+	end
+	-- The dungeon's common threats, after the monster's own.
+	for _, threat in ipairs(traits.area or {}) do
+		for _, list in ipairs({ ANSWER, RESIST_TOTEM }) do
+			for _, a in ipairs(list) do
+				if a[1] == threat then
+					Take(a[2])
+				end
+			end
+		end
+	end
+	for _, pick in ipairs(base or {}) do
+		local name = pick and Matchup.Pick(pick, Matchup.Known)
+		if name then
+			Take(name)
+		end
+	end
+	return out
+end
+
+-- The monster profile as it applies to what this monster does.
+local function ForTraits(profile, t, given)
+	local traits = profile and (given or Matchup.Traits(t))
+	if not traits then
+		return profile
+	end
+	local p = setmetatable({}, { __index = profile })
+	p.traits = traits
+	p.totems = ThreatTotems(profile.totems, traits)
+	local priority = {}
+	for i, step in ipairs(profile.priority or profile.offense or {}) do
+		priority[i] = step
+	end
+	-- Fear, poison, disease: their answer goes down before the fight starts (you can't drop Tremor
+	-- while feared), so the first totem leads the order.
+	if (traits.fear or traits.poison or traits.disease) and not Has(priority, "totem1") then
+		table.insert(priority, 1, "totem1")
+	end
+	-- Healers: Earth Shock is saved for their heal (it glows when they cast).
+	if traits.heals then
+		for i = #priority, 1, -1 do
+			if priority[i] == "Earth Shock" then
+				table.remove(priority, i)
+			end
+		end
+	end
+	p.priority = priority
+	-- Buffs itself: Purge on the bar (their buffs are hidden in a fight, so it never glows).
+	if traits.buff and not Has(profile.offense, "Purge") then
+		local offense = {}
+		for i, name in ipairs(profile.offense or {}) do
+			offense[i] = name
+		end
+		offense[#offense + 1] = "Purge"
+		p.offense = offense
+	end
+	p.noInterrupt = traits.noInterrupt
+	local plan = profile.plan
+	if traits.runner and not traits.noSlow then
+		plan = "Runs when low: Frost Shock it  |  " .. plan
+	end
+	if traits.noInterrupt then
+		plan = "Can't be interrupted  |  " .. plan
+	end
+	p.plan = plan
+	return p
+end
+Matchup.ForTraits = ForTraits
+
+-- What a fight teaches about the monster you are on. Hits of one magic school on you (3 in a
+-- fight) mark it as casting that school; a fear, charm or sleep on you marks it as a fear caster.
+-- Not perfect: another monster may be the one hitting you (sandy: "doesn't need to be perfect").
+local hitsOnYou = {} -- school -> count this fight
+local function Taught(trait, what)
+	local t = Matchup.ReadTarget()
+	if not (t.exists and not t.player and t.hostile ~= false) then
+		return
+	end
+	local traits = Matchup.Traits(t) or {}
+	if traits[trait] then
+		return
+	end
+	Matchup.Learn(t, trait, true)
+	ns.Log("Learned: " .. tostring(t.name) .. " " .. what)
+	if ns.HUD and ns.HUD.Relayout then
+		ns.HUD.Relayout()
+	end
+end
+ns.On("UNIT_COMBAT", function(_, unit, action, _, _, school)
+	if unit ~= "player" or ns.IsSecret(action) or action ~= "WOUND" or ns.IsSecret(school) then
+		return
+	end
+	local s = SCHOOL_BIT[school]
+	if s then
+		hitsOnYou[s] = (hitsOnYou[s] or 0) + 1
+		if hitsOnYou[s] == 3 then
+			Taught(s, "hits with " .. s)
+		end
+	end
+end)
+ns.On("PLAYER_REGEN_ENABLED", function()
+	hitsOnYou = {}
+end)
+local FEARS = { FEAR = true, FEAR_MECHANIC = true, CHARM = true, SLEEP = true, POSSESS = true }
+ns.On("LOSS_OF_CONTROL_ADDED", function()
+	local loc = _G.C_LossOfControl
+	if not (loc and type(loc.GetActiveLossOfControlData) == "function") then
+		return
+	end
+	for i = 1, 4 do
+		local ok, data = pcall(loc.GetActiveLossOfControlData, i)
+		if not ok or type(data) ~= "table" then
+			break
+		end
+		local kind = data.locType
+		if not ns.IsSecret(kind) and FEARS[kind] then
+			Taught("fear", "fears")
+			return
+		end
+	end
+end)
+
 function Matchup.Current()
 	local t = Matchup.ReadTarget()
 	local pinned = ns.versus -- pinned for this session only
@@ -737,8 +1005,10 @@ function Matchup.Current()
 	if t.player and t.class and Matchup.PROFILES[t.class] then
 		return Matchup.Profile(t.class), t.class, t
 	end
-	local key = (t.exists and not t.player and CASTER_CLASS[t.class or ""]) and "CASTER" or "FIGHT"
-	return ForTarget(Matchup.Profile(key), t), key, t
+	local traits = Matchup.Traits(t)
+	local caster = CASTER_CLASS[t.class or ""] or (traits and (traits.heals or traits.caster))
+	local key = (t.exists and not t.player and caster) and "CASTER" or "FIGHT"
+	return ForTarget(ForTraits(Matchup.Profile(key), t), t), key, t
 end
 
 -- Element of a totem by name (or spell ID), or nil when it is not a totem.

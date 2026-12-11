@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Knows what monsters do: about 3,000 classic monsters listed (fear, poison, disease, heals, buffs itself, runs when low, can't be interrupted or slowed, spell school, high resistances). Tremor, Poison or Disease Cleansing comes first in the four totems and glows before the pull; healers keep Earth Shock for their heal; Purge joins the bar against self-buffers; shocks of a school the monster resists swap like immunities. Elites get a resistance totem for the school they cast.
+- Learns from your fights: a fear on you, three hits of one school, or two Earth Shocks that don't stop a cast update what the addon knows about that monster. /panic mob shows it, /panic mob clear forgets it.
+- Dungeons: inside a dungeon the totems lean toward what its monsters often do (fire in Blackrock Depths, poison in Zul'Gurub and more).
+- Threat icons: out of combat, up to three small icons at the HUD's top right say what your target does. Hover for what to do about it.
+- Grounding Totem takes over the interrupt glow when Earth Shock is cooling down or the monster can't be interrupted.
+- The game's big stun/fear alert can be moved and resized (drag "stun alert" while unlocked), or hidden. Settings > General.
+- The Move buttons in settings now read Unlock (and Lock while unlocked).
 - `/panic probe` is gone: it was a data probe for building the addon and no longer ships.
 - Preview page in settings: see the HUD in 11 fight situations without a fight (player, group, monsters, Stormstrike landed, target casting, totems down, buffs missing, stunned and more). Also /panic test <situation>.
 - Tidier HUD: against monsters only your four totems show; in player fights the spare totems and shocks are half size, two to a column. Upkeep slots and trinket sit right after Fire Nova. Long monster names give way to the plan.

@@ -423,10 +423,21 @@ local function Priority(profile, advice, target)
 		return element and not (Matchup.dropped[element] == name and Matchup.SlotFilled(element) == true)
 	end
 	local enemy = target.exists and target.hostile
-	-- They are casting: Earth Shock stops it, ahead of everything else.
-	if enemy and ns.db.hud.interrupt ~= false and ns.Now() < castingTill
-		and Get(C_Spell.GetSpellTexture, ns.Loc("Earth Shock")) ~= nil and not Busy("Earth Shock") then
-		return { kind = "spell", name = "Earth Shock", interrupt = true }
+	-- They are casting: Earth Shock stops it, ahead of everything else. Not on a monster that
+	-- can't be interrupted (or shrugs off Nature): then Grounding, when it is one of your totems,
+	-- may eat the spell instead (UNVERIFIED which casts it catches).
+	if enemy and ns.db.hud.interrupt ~= false and ns.Now() < castingTill then
+		local immune = profile.immune or {}
+		if not profile.noInterrupt and not immune.nature
+			and Get(C_Spell.GetSpellTexture, ns.Loc("Earth Shock")) ~= nil and not Busy("Earth Shock") then
+			return { kind = "spell", name = "Earth Shock", interrupt = true }
+		end
+		local ground = "Grounding Totem"
+		for _, name in ipairs(advice) do
+			if name == ground and Missing(ground) and not Busy(ground) then
+				return { kind = "totem", name = ground, interrupt = true }
+			end
+		end
 	end
 	for _, step in ipairs(profile.priority or profile.offense) do
 		local nth = type(step) == "string" and tonumber(step:match("^totem(%d)$"))
@@ -468,6 +479,72 @@ ns.On("UNIT_SPELLCAST_CHANNEL_STOP", TargetCast(false))
 ns.On("UNIT_SPELLCAST_INTERRUPTED", TargetCast(false))
 ns.On("PLAYER_TARGET_CHANGED", function()
 	castingTill = 0
+end)
+
+-- Learning whether Earth Shock stops a monster's casts: a stop reported right after your shock
+-- means yes; two shocks into a cast with no stop mean it can't be interrupted. Only judged once
+-- the game has shown it reports target interrupts at all.
+local interruptSeen = false
+local kick -- { t = target, at = time } while a shock into a cast waits for its answer
+local kickFails = {} -- monster key -> shocks that did not stop a cast (this session)
+HUD.KickFails = kickFails
+local function KickResult()
+	local k = kick
+	kick = nil
+	if not (k and interruptSeen) then
+		return
+	end
+	local key = Matchup.MonsterKey(k.t)
+	if not key then
+		return
+	end
+	kickFails[key] = (kickFails[key] or 0) + 1
+	local traits = Matchup.Traits(k.t) or {}
+	if kickFails[key] >= 2 and not traits.noInterrupt then
+		Matchup.Learn(k.t, "noInterrupt", true)
+		ns.Log("Learned: " .. tostring(k.t.name) .. " can't be interrupted")
+		HUD.Relayout()
+	end
+end
+ns.On("UNIT_SPELLCAST_INTERRUPTED", function(_, unit)
+	if unit ~= "target" or ns.IsSecret(unit) then
+		return
+	end
+	interruptSeen = true
+	if kick and ns.Now() - kick.at < 1 then
+		local t = kick.t
+		kick = nil
+		local key = Matchup.MonsterKey(t)
+		if key then
+			kickFails[key] = 0
+		end
+		local traits = Matchup.Traits(t) or {}
+		if traits.noInterrupt then
+			Matchup.Learn(t, "noInterrupt", false)
+			ns.Log("Learned: " .. tostring(t.name) .. " can be interrupted")
+			HUD.Relayout()
+		end
+	end
+end)
+ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
+	if unit ~= "player" or ns.IsSecret(spellID) or ns.Now() >= castingTill then
+		return
+	end
+	local name = C_Spell and Get(C_Spell.GetSpellName, spellID)
+	if type(name) ~= "string" or ns.IsSecret(name) or ns.Eng(name) ~= "Earth Shock" then
+		return
+	end
+	local t = Matchup.ReadTarget()
+	if t.exists and not t.player then
+		kick = { t = t, at = ns.Now() }
+		if C_Timer and type(C_Timer.After) == "function" then
+			C_Timer.After(1.2, function()
+				if kick and kick.t == t then
+					KickResult()
+				end
+			end)
+		end
+	end
 end)
 
 -- Re-checks gray/color each tick: redraws a tile only when it changed (a cooldown ending fires
@@ -1002,6 +1079,81 @@ end
 
 -- -------------------------------------------------------------------- refresh
 
+-- What the monster does, as small icons at the header's right end (out of combat only, so you
+-- can plan the pull). Most urgent first, at most three. Hover for what it means.
+local THREATS = {
+	{ "noInterrupt", "Spell_Nature_EarthShock", "Can't be interrupted", "Earth Shock won't stop its casts.", true },
+	{ "fear", "Spell_Shadow_Possession", "Fears", "Drop Tremor Totem before the pull." },
+	{ "poison", "Spell_Nature_NullifyPoison", "Poisons", "Poison Cleansing Totem clears it." },
+	{ "disease", "Spell_Holy_NullifyDisease", "Spreads disease", "Disease Cleansing Totem clears it." },
+	{ "heals", "Spell_Holy_Heal", "Heals", "Save Earth Shock for the heal." },
+	{ "runner", "Ability_Rogue_Sprint", "Runs when low", "Frost Shock or Earthbind keeps it from pulling more." },
+	{ "buff", "Spell_Nature_Purge", "Buffs itself", "Purge it." },
+}
+HUD.THREATS = THREATS
+local THREAT_SIZE = 18
+
+local function ThreatIcon(i)
+	parts.threats = parts.threats or {}
+	local f = parts.threats[i]
+	if f then
+		return f
+	end
+	f = CreateFrame("Frame", nil, hud)
+	f:SetSize(THREAT_SIZE, THREAT_SIZE)
+	f:SetPoint("TOPRIGHT", hud, "TOPRIGHT", -14 - (i - 1) * (THREAT_SIZE + 4), -9)
+	f.tex = f:CreateTexture(nil, "ARTWORK")
+	f.tex:SetAllPoints()
+	f.tex:SetTexCoord(ns.ICON_CROP or 0.07, 1 - (ns.ICON_CROP or 0.07), ns.ICON_CROP or 0.07, 1 - (ns.ICON_CROP or 0.07))
+	f:EnableMouse(true)
+	f:SetScript("OnEnter", function(self)
+		local tip = _G.GameTooltip
+		if tip and self.what and ns.db.tooltips ~= false then
+			tip:SetOwner(self, "ANCHOR_RIGHT")
+			tip:SetText(self.what[3], 1, 0.82, 0)
+			tip:AddLine(self.what[4], 0.9, 0.9, 0.9, true)
+			tip:AddLine("From classic data and your fights. Forever may differ.", 0.6, 0.6, 0.6, true)
+			tip:Show()
+		end
+	end)
+	f:SetScript("OnLeave", function(self)
+		ns.HideTip(self)
+	end)
+	parts.threats[i] = f
+	return f
+end
+
+-- Shows the monster's threat icons; returns how many show.
+local function RefreshThreats(profile, show)
+	local n = 0
+	local traits = show and profile and profile.traits
+	if traits and ns.db.hud.threats ~= false then
+		for _, th in ipairs(THREATS) do
+			if traits[th[1]] and n < 3 then
+				n = n + 1
+				local f = ThreatIcon(n)
+				f.what = th
+				f.tex:SetTexture("Interface\\Icons\\" .. th[2])
+				f.tex:SetDesaturated(th[5] == true)
+				if th[5] then
+					f.tex:SetVertexColor(1, 0.45, 0.45)
+				else
+					f.tex:SetVertexColor(1, 1, 1)
+				end
+				f:Show()
+			end
+		end
+	end
+	for i, f in ipairs(parts.threats or {}) do
+		if i > n then
+			f:Hide()
+			f.what = nil
+		end
+	end
+	return n
+end
+HUD.RefreshThreats = RefreshThreats
+
 -- Header text and art for the matchup.
 local function RefreshHeader(key, profile, target)
 	local icon = parts.classIcon
@@ -1029,7 +1181,9 @@ local function RefreshHeader(key, profile, target)
 		parts.title:SetWidth(TITLE_MAX) -- a long monster name gives way to the plan
 		used = TITLE_MAX
 	end
-	parts.plan:SetWidth(math.max(40, WIDTH - 14 - 24 - 8 - (type(used) == "number" and used or 80) - 10 - 14))
+	local threats = RefreshThreats(profile, Matchup.MONSTER[key] and not ns.InCombat() and target.exists)
+	parts.plan:SetWidth(math.max(40, WIDTH - 14 - 24 - 8 - (type(used) == "number" and used or 80) - 10 - 14
+		- threats * (THREAT_SIZE + 4)))
 end
 
 -- Fills a bar from the game's numbers (secret values are passed straight to the bar).
@@ -1420,7 +1574,7 @@ function HUD.Refresh(combat)
 	end
 	-- Spots and clicks hold for a fight (the game locks clickable buttons in combat); what is
 	-- lit, dimmed and ranked follows the fight. Without clicks the tiles simply re-sort.
-	local advice = Matchup.Advice(key, Known)
+	local advice = Matchup.Advice(key, Known, profile)
 	-- The full grid (spare tiles for every totem and shock) only when an enemy player is in the
 	-- fight: against monsters your four totems and your shocks are all you need.
 	local armed = ns.db.hud.clickable and (combat or fighting)
@@ -1428,7 +1582,7 @@ function HUD.Refresh(combat)
 	local frozen = ns.db.hud.clickable and Locked() and current.key ~= nil
 	if not frozen then
 		local sig = key .. (armed and "+" or "-") .. table.concat(advice, ",")
-			.. (profile and profile.immune and ("!" .. table.concat(profile.offense, ",")) or "")
+			.. ((profile and (profile.immune or profile.traits)) and ("!" .. table.concat(profile.offense, ",")) or "")
 		if sig ~= current.sig then
 			current.key, current.profile, current.sig, current.armed = key, profile, sig, armed
 			Layout(profile, advice, armed)
@@ -1473,8 +1627,13 @@ end
 -- Re-lays out the current matchup (spells learned, keybinds changed, size changed).
 function HUD.Relayout()
 	if hud and current.key and current.profile and not (ns.db.hud.clickable and Locked()) then
-		current.profile = Matchup.Profile(current.key) or current.profile -- picks may have changed
-		local advice = Matchup.Advice(current.key, Known)
+		-- Picks may have changed; a monster keeps what it does (its threats, immunities).
+		if Matchup.MONSTER[current.key] then
+			current.profile = select(1, Matchup.Current()) or current.profile
+		else
+			current.profile = Matchup.Profile(current.key) or current.profile
+		end
+		local advice = Matchup.Advice(current.key, Known, current.profile)
 		current.sig = nil -- the next refresh settles the layout for the live fight
 		Layout(current.profile, advice, current.armed)
 		Mark(advice, current.profile)
@@ -1542,6 +1701,9 @@ function HUD.Preview(seconds, classFile, scene)
 		sceneFakes.roster[guid] = true
 	end
 	local profile = Matchup.Profile(key)
+	if scene.traits then -- what the monster does, as if read from the list
+		profile = Matchup.ForTraits(profile, nil, scene.traits)
+	end
 	local picks
 	if scene.roster or scene.grid then
 		picks = Matchup.Advice(key, Known)
