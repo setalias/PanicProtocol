@@ -18,7 +18,7 @@ local DEFAULT_SPOT = { "CENTER", "CENTER", 0, 102 } -- just under the shield pop
 local FALLBACK_ICON = "Interface\\Icons\\Spell_Nature_HealingWaveLesser"
 local URGENT = 0.25 -- the second, faster beat below this
 
-local f, icon, halo, urgent, text
+local f, icon, halo, urgent, text, redText
 local curves -- { show, color, urgent, pct } built for the current threshold
 local builtFor
 local mode = "live" -- live, test (preview), unlocked
@@ -46,24 +46,20 @@ local function Curves(threshold)
 		return c
 	end
 	out.show = Edge(threshold, 1, 1, 1)
-	-- Red at 0-20%, orange to the middle, yellow at the threshold; alpha 0 above it.
-	out.color = CU.CreateColorCurve()
-	local points = {
-		{ 0, C(1, 0.12, 0.08, 1) },
-		{ 0.2, C(1, 0.15, 0.1, 1) },
-		{ threshold * 0.6, C(1, 0.5, 0.1, 1) },
-		{ threshold - 0.001, C(1, 0.85, 0.2, 1) },
-		{ threshold, C(1, 0.85, 0.2, 0) },
-		{ 1, C(1, 0.85, 0.2, 0) },
-	}
-	local last = -1
-	for i, p in ipairs(points) do
-		-- Points must climb; low thresholds skip the middle ones (the last two always stay).
-		if p[1] > last and (i >= 5 or p[1] < threshold - 0.001 or i == 4) then
-			out.color:AddPoint(p[1], p[2])
-			last = p[1]
-		end
-	end
+	-- Fixed colors per layer, each with a sharp edge: a many-point color curve stayed visible at
+	-- full health (sandy 2026-12-11: gold frame under the shield popup at 98%). Orange halo and
+	-- gold text below the threshold; red beat and red text over them below URGENT.
+	out.color = Edge(threshold, 1, 0.55, 0.15)
+	-- Gold text only between URGENT and the threshold (the red one takes over below).
+	local lo = math.min(URGENT, threshold - 0.002)
+	out.textColor = CU.CreateColorCurve()
+	out.textColor:AddPoint(0, C(1, 0.85, 0.2, 0))
+	out.textColor:AddPoint(math.max(0.0005, lo - 0.001), C(1, 0.85, 0.2, 0))
+	out.textColor:AddPoint(lo, C(1, 0.85, 0.2, 1))
+	out.textColor:AddPoint(threshold - 0.001, C(1, 0.85, 0.2, 1))
+	out.textColor:AddPoint(threshold, C(1, 0.85, 0.2, 0))
+	out.textColor:AddPoint(1, C(1, 0.85, 0.2, 0))
+	out.redText = Edge(math.min(URGENT, threshold), 1, 0.2, 0.12)
 	-- The fast red beat: only below URGENT (and the threshold).
 	out.urgent = Edge(math.min(URGENT, threshold), 1, 0.1, 0.05)
 	-- Percent for the text, 0..100.
@@ -97,8 +93,12 @@ local function Paint(region, color, r, g, b, a)
 	if r == nil then
 		return
 	end
-	local set = region.SetVertexColor or region.SetTextColor
-	pcall(set, region, r, g, b, a)
+	local set = region.SetTextColor or region.SetVertexColor
+	local ok, err = pcall(set, region, r, g, b, a)
+	if not ok and not HealthCue.warned then
+		HealthCue.warned = true
+		ns.Log("Health cue: color refused: " .. tostring(err))
+	end
 	return a
 end
 
@@ -137,21 +137,18 @@ function HealthCue.Build()
 	f:SetFrameStrata("MEDIUM")
 	f:SetClampedToScreen(true)
 	f:SetMovable(true)
-	-- Heartbeat halo behind the icon (the addon's soft gold halo, tinted by health).
-	halo = CreateFrame("Frame", nil, f)
-	halo:SetPoint("CENTER")
-	halo:SetSize(size * 1.9, size * 1.9)
-	halo.tex = halo:CreateTexture(nil, "BACKGROUND")
-	halo.tex:SetAllPoints()
-	halo.tex:SetTexture(MEDIA .. "glow")
-	halo.beat = Beat(halo, 1.1, 0.45, 0.95, 1.08)
-	urgent = CreateFrame("Frame", nil, f)
-	urgent:SetPoint("CENTER")
-	urgent:SetSize(size * 2.2, size * 2.2)
-	urgent.tex = urgent:CreateTexture(nil, "BACKGROUND", nil, -1)
-	urgent.tex:SetAllPoints()
-	urgent.tex:SetTexture(MEDIA .. "glow")
-	urgent.beat = Beat(urgent, 0.55, 0.2, 1, 1.15)
+	-- Heartbeat halo behind the icon (the addon's soft gold halo, tinted by health). Textures right
+	-- on the cue's frame, the same way as the icon art, whose hiding works in a fight.
+	local function Layer(scale, sub, period, low, high, grow)
+		local tex = f:CreateTexture(nil, "BACKGROUND", nil, sub)
+		tex:SetPoint("CENTER")
+		tex:SetSize(size * scale, size * scale)
+		tex:SetTexture(MEDIA .. "glow")
+		tex:SetVertexColor(1, 1, 1, 0) -- nothing until a reading says otherwise
+		return { tex = tex, scale = scale, beat = Beat(tex, period, low, high, grow) }
+	end
+	halo = Layer(1.9, 0, 1.1, 0.45, 0.95, 1.08)
+	urgent = Layer(2.2, -1, 0.55, 0.2, 1, 1.15)
 	icon = f:CreateTexture(nil, "ARTWORK")
 	icon:SetAllPoints()
 	local crop = ns.ICON_CROP or 4 / 64
@@ -161,6 +158,11 @@ function HealthCue.Build()
 	text:SetPoint("TOP", f, "BOTTOM", 0, -2)
 	text:SetShadowColor(0, 0, 0, 1)
 	text:SetShadowOffset(1, -1)
+	text:SetTextColor(1, 0.85, 0.2, 0)
+	redText = f:CreateFontString(nil, "OVERLAY") -- the same number in red, in its place below 25%
+	redText:SetFont(FONT, math.max(11, math.floor(size * 0.36)), "OUTLINE")
+	redText:SetPoint("TOP", f, "BOTTOM", 0, -2)
+	redText:SetTextColor(1, 0.2, 0.12, 0)
 	f.label = f:CreateFontString(nil, "OVERLAY")
 	f.label:SetFont(FONT, 10, "OUTLINE")
 	f.label:SetPoint("BOTTOM", f, "TOP", 0, 4)
@@ -233,6 +235,7 @@ function HealthCue.Refresh()
 		urgent.tex:SetVertexColor(1, 0.1, 0.05, previewPct < URGENT and 1 or 0)
 		text:SetText(math.floor(previewPct * 100 + 0.5) .. "%")
 		text:SetTextColor(r, g, b, 1)
+		redText:SetText("")
 		f:Show()
 		return
 	end
@@ -262,6 +265,7 @@ function HealthCue.Refresh()
 		urgent.tex:SetVertexColor(1, 0.1, 0.05, pct < URGENT and 1 or 0)
 		text:SetText(math.floor(pct * 100 + 0.5) .. "%")
 		text:SetTextColor(r, g, b, 1)
+		redText:SetText("")
 		HealthCue.iconAlpha = 1
 		return
 	end
@@ -281,11 +285,12 @@ function HealthCue.Refresh()
 	HealthCue.iconAlpha = Paint(icon, Eval(curves.show)) -- (tests look; a secret in combat)
 	Paint(halo.tex, Eval(curves.color))
 	Paint(urgent.tex, Eval(curves.urgent))
-	Paint(text, Eval(curves.color))
+	Paint(text, Eval(curves.textColor))
+	Paint(redText, Eval(curves.redText))
 	local pct = Eval(curves.pct)
-	if pct ~= nil then
-		if not pcall(text.SetFormattedText, text, "%.0f%%", pct) then
-			text:SetText("")
+	for _, fs in ipairs({ text, redText }) do
+		if pct == nil or not pcall(fs.SetFormattedText, fs, "%.0f%%", pct) then
+			fs:SetText("")
 		end
 	end
 end
@@ -331,9 +336,10 @@ function HealthCue.Apply()
 	if f then
 		local size = ns.db.health.size or 40
 		f:SetSize(size, size)
-		halo:SetSize(size * 1.9, size * 1.9)
-		urgent:SetSize(size * 2.2, size * 2.2)
+		halo.tex:SetSize(size * halo.scale, size * halo.scale)
+		urgent.tex:SetSize(size * urgent.scale, size * urgent.scale)
 		text:SetFont(FONT, math.max(11, math.floor(size * 0.36)), "OUTLINE")
+		redText:SetFont(FONT, math.max(11, math.floor(size * 0.36)), "OUTLINE")
 		HealthCue.Place()
 		HealthCue.Refresh()
 	end
