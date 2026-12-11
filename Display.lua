@@ -147,8 +147,9 @@ end
 
 -- Shows or hides the Lightning Bolt popup.
 function Display.RefreshBolt(combat)
+	local immune = ns.Matchup and ns.Matchup.Immune(ns.Matchup.ReadTarget())
 	local on = ns.db.bolt.enabled ~= false and (combat or ns.HUD.Pulling and ns.HUD.Pulling())
-		and Detect.Maelstrom() == true
+		and not (immune and immune.nature) and Detect.Maelstrom() == true
 	Display.boltUp = on or false -- (tests read it)
 	if on then
 		ShowBolt()

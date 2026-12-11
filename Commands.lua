@@ -27,6 +27,7 @@ local HELP = {
 	"/panic cdm  shows or hides Blizzard's Cooldown Manager buff icons (hidden by default)",
 	"/panic weapon  turns the weapon buff popup on or off",
 	"/panic totems [fire|earth|water|air]  turns the totem popups (or one element) on or off",
+	"/panic immune [nature|fire|frost|clear]  your target (a monster) shrugs that off: the HUD swaps the spell",
 	"/panic storm  turns the Stormstrike cue on or off",
 	"/panic estimate  turns the cast-based Stormstrike guess on or off",
 	"/panic label <text>  the words under the Stormstrike cue",
@@ -69,6 +70,35 @@ COMMANDS.clear = function()
 	ns.HUD.Relayout()
 	Display.Refresh()
 	Say("Preview closed. HUD follows your target's class.")
+end
+
+COMMANDS.immune = function(arg)
+	local M = ns.Matchup
+	local t = M.ReadTarget()
+	if not t.exists or t.player then
+		Say("target the monster first.")
+		return
+	end
+	arg = (arg or ""):lower()
+	if arg == "" then
+		local known = M.Immune(t)
+		local list = {}
+		for school in pairs(known or {}) do
+			list[#list + 1] = school
+		end
+		Say(tostring(t.name) .. (#list > 0 and (" is immune to " .. table.concat(list, ", ")) or " has no immunity marked")
+			.. ". Mark: /panic immune nature|fire|frost, or clear.")
+		return
+	end
+	if arg ~= "clear" and arg ~= "nature" and arg ~= "fire" and arg ~= "frost" then
+		Say("use nature, fire, frost or clear.")
+		return
+	end
+	M.MarkImmune(t, arg ~= "clear" and arg or nil)
+	ns.HUD.Relayout()
+	ns.Refresh()
+	Say(arg == "clear" and (tostring(t.name) .. ": immunities cleared.")
+		or (tostring(t.name) .. " marked immune to " .. arg .. "."))
 end
 
 COMMANDS.hud = function()
