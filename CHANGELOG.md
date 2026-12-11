@@ -2,6 +2,7 @@
 
 ## 0.1.1
 
+- Fixed: switching to a monster that wants another totem of the same element mid-fight (Grounding against a caster) no longer greys out that element's tile while its slot is empty.
 - Shield popup shows the shield you had up last, and either click recasts it (no more left for Water, right for Lightning).
 - Settings: the menu is grouped (PanicProtocol, HUD and totems, Cues), the Matchup HUD page is split into sections, and a search box finds any setting on any page.
 - Settings: "Reset page" at the bottom of the window puts the settings on the open page back to their defaults. The button then reads "Undo" until you leave the page.

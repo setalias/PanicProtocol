@@ -1235,13 +1235,32 @@ end
 -- A rank shows as a small number only where the spot no longer says it (after a target swap
 -- in a fight, when tiles cannot move).
 local function Mark(advice, profile)
-	local rank = {}
+	local rank, byElement = {}, {}
 	for i, name in ipairs(advice) do
 		rank[name] = i
+		local element = Matchup.TOTEM_ELEMENT[name]
+		if element and not byElement[element] then
+			byElement[element] = i
+		end
+	end
+	for _, icon in ipairs(tiles.totems) do
+		local name = icon.options and icon.options[1]
+		local element = name and rank[name] and Matchup.TOTEM_ELEMENT[name]
+		if element then
+			byElement[element] = nil -- the advised totem has a tile of its own
+		end
 	end
 	for i, icon in ipairs(tiles.totems) do
 		if icon.options then
+			-- Mid-fight the tiles can't change, so a new target may want another totem of the same
+			-- element than the tile holds (Grounding vs a caster, the tile still Grace of Air from
+			-- the last pull). An empty slot still wants a totem: the tile keeps that element's rank
+			-- instead of going grey (sandy 2026-12-11, Firegut Ogre Mage).
 			icon.rank = rank[icon.options[1]]
+			if not icon.rank and icon.element and byElement[icon.element] then
+				icon.rank = byElement[icon.element]
+				byElement[icon.element] = nil -- one tile per element stands in
+			end
 			-- A totem you have standing never fades out, advised or not: mid-fight the tiles
 			-- can't change, so a new target's pick may have no tile (sandy 2026-12-11, Grace of
 			-- Air went grey and small vs an Incendosaur until the fight ended).
