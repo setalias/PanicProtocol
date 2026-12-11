@@ -288,7 +288,7 @@ ns.Commands = { Log = COMMANDS.log }
 SLASH_PANICPROTOCOL1 = "/panic"
 SLASH_PANICPROTOCOL2 = "/panicprotocol"
 SlashCmdList.PANICPROTOCOL = function(msg)
-	if not ns.db then
+	if not ns.db or Kit.IsBlocked() then
 		return
 	end
 	local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
