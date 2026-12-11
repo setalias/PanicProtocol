@@ -117,8 +117,34 @@ function Range.Far(element, name)
 	return dx * dx + dy * dy > reach * reach
 end
 
+-- Is this spell Totemic Call? On Forever it pulls your standing totems to you (sandy 2026-12-11),
+-- so every totem's spot becomes where you stand.
+local function IsTotemicCall(spellID)
+	local S = C_Spell
+	if type(S) ~= "table" or type(S.GetSpellName) ~= "function" then
+		return false
+	end
+	local ok, name = pcall(S.GetSpellName, spellID)
+	return ok and not ns.IsSecret(name) and name == ns.Loc("Totemic Call") or false
+end
+
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	if unit ~= "player" or ns.IsSecret(spellID) or not ns.Matchup then
+		return
+	end
+	if IsTotemicCall(spellID) then
+		local x, y = Range.Here()
+		for _, s in pairs(spot) do
+			s.x, s.y = x, y
+		end
+		if not x then
+			for element in pairs(spot) do
+				spot[element] = nil
+			end
+		end
+		if ns.Refresh then
+			ns.Refresh()
+		end
 		return
 	end
 	local element, name = ns.Matchup.TotemElement(spellID)

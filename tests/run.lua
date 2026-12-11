@@ -657,7 +657,15 @@ do
 	ns.Refresh()
 	Check("range popup can be turned off", ns.Display.rangeTotem == nil)
 	ns.db.rangeCue.enabled = true
+	local wasName = C_Spell.GetSpellName
+	C_Spell.GetSpellName = function(id) if id == 5394 then return "Totemic Call" end return wasName(id) end
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-tc", 5394)
+	Check("Totemic Call pulls the totems to you -> in range", ns.TotemRange.Far("water", "Poison Cleansing Totem") == false)
+	C_Spell.GetSpellName = wasName
+	px = 160
+	Check("walk off after Totemic Call -> out again", ns.TotemRange.Far("water", "Poison Cleansing Totem") == true)
 	px = 100
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-r3", 8166) -- drop it again where it started
 	ns.Refresh()
 	Check("back in range -> popup gone", ns.Display.rangeTotem == nil)
 	px = 130
