@@ -39,6 +39,8 @@ local function Info(name)
 	return nil
 end
 
+Spells.Info = Info
+
 -- Spell ID the player knows for key (highest rank), or nil.
 function Spells.ID(key)
 	local entry = Spells.LIST[key]

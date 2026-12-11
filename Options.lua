@@ -338,6 +338,17 @@ local function BuildStorm(page)
 		ns.db.storm.label = text
 		ns.StormAura.Build()
 	end)
+	page:Section("Maelstrom Weapon")
+	page:Check("Lightning Bolt at 5 stacks", "Lightning Bolt pops up above the shield popup while it is instant.",
+		function()
+			return ns.db.bolt.enabled ~= false
+		end, function(v)
+			ns.db.bolt.enabled = v
+			Apply()
+		end)
+	SizeSlider(page, "Size", nil, function()
+		return ns.db.bolt
+	end)
 end
 
 local function BuildReminders(page)

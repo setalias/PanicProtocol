@@ -18,9 +18,10 @@ local DEFAULT_SPOTS = {
 	-- totem range popup, left to right.
 	storm = { "CENTER", "CENTER", -48, 150 },
 	rangeCue = { "CENTER", "CENTER", 48, 150 },
+	bolt = { "CENTER", "CENTER", 0, 198 }, -- right above the shield popup
 }
 
-local shieldIcon, stormIcon, rangeIcon
+local shieldIcon, stormIcon, rangeIcon, boltIcon
 local mode = "live" -- live, test (preview for a few seconds), unlocked (drag)
 local testUntil = 0
 
@@ -60,6 +61,11 @@ local function Build()
 	Place(shieldIcon, "shield")
 	Place(stormIcon, "storm")
 	Place(rangeIcon, "rangeCue")
+	boltIcon = ns.NewIcon("PanicProtocolBolt", ns.db.bolt.size)
+	Place(boltIcon, "bolt")
+	boltIcon:SetTip(function()
+		return Spells.LIST.lightningBolt.name
+	end)
 	rangeIcon:SetTip(function()
 		return rangeIcon.totem
 	end)
@@ -129,6 +135,28 @@ local function FarTotem()
 	return nil
 end
 
+-- Shows the Lightning Bolt popup (5 Maelstrom Weapon stacks).
+local function ShowBolt(preview)
+	boltIcon:SetIcon(Spells.Icon("lightningBolt"))
+	local key = ns.Keybinds and ns.Keybinds.For and ns.Keybinds.For(Spells.LIST.lightningBolt.name)
+	boltIcon:SetLabel(preview and "Maelstrom 5" or (key and ("Bolt now (" .. key .. ")") or "Bolt now"))
+	boltIcon:SetEstimated(false)
+	boltIcon:Glow(true)
+	boltIcon:Appear()
+end
+
+-- Shows or hides the Lightning Bolt popup.
+function Display.RefreshBolt(combat)
+	local on = ns.db.bolt.enabled ~= false and (combat or ns.HUD.Pulling and ns.HUD.Pulling())
+		and Detect.Maelstrom() == true
+	Display.boltUp = on or false -- (tests read it)
+	if on then
+		ShowBolt()
+	elseif boltIcon:IsShown() then
+		boltIcon:Vanish()
+	end
+end
+
 -- Shows or hides the totem range popup.
 function Display.RefreshRange(combat)
 	local name = combat and ns.db.rangeCue.enabled ~= false and FarTotem() or nil
@@ -156,6 +184,7 @@ function Display.Refresh()
 		shieldIcon:HideNow()
 		stormIcon:HideNow()
 		rangeIcon:HideNow()
+		boltIcon:HideNow()
 		ns.Reminders.HideAll()
 		Display.Suppress(false)
 	end
@@ -163,6 +192,7 @@ function Display.Refresh()
 		shieldIcon:Vanish()
 		stormIcon:Vanish()
 		rangeIcon:Vanish()
+		boltIcon:Vanish()
 		ns.Reminders.HideAll()
 		ns.HUD.Refresh(false)
 		return
@@ -170,6 +200,7 @@ function Display.Refresh()
 
 	local combat = ns.InCombat()
 	Display.RefreshRange(combat)
+	Display.RefreshBolt(combat)
 	local s = Detect.Shield()
 	local wantShield = ns.db.shield.enabled and s.state == "missing" and (combat or ns.db.shield.outOfCombat)
 	if ns.db.shield.enabled and s.state == "flag" and combat then
@@ -237,7 +268,7 @@ end
 -- weapon popup), storm (the Stormstrike cue on).
 Display.SCENES = {
 	{ key = "everything", label = "Everything", note = "Every piece at once.",
-		scene = { key = "ROGUE" }, shield = true, weapon = true, storm = true, range = true },
+		scene = { key = "ROGUE" }, shield = true, weapon = true, storm = true, range = true, bolt = true },
 	{ key = "player", label = "Player fight", note = "A Rogue: the full fight grid, Flame Shock first.",
 		scene = { key = "ROGUE", grid = true, glow = { kind = "spell", name = "Flame Shock" } } },
 	{ key = "group", label = "Group fight", note = "A Rogue and a Priest: totems for both.",
@@ -250,6 +281,8 @@ Display.SCENES = {
 	{ key = "storm", label = "Stormstrike landed", note = "Stormstrike cooling down, Earth Shock next.",
 		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "spell", name = "Earth Shock" },
 			cooling = { Stormstrike = 6 } }, storm = true },
+	{ key = "maelstrom", label = "Maelstrom 5", note = "Five Maelstrom Weapon stacks: instant Lightning Bolt.",
+		scene = { key = "FIGHT", name = "Glassweb Spider", glow = {} }, bolt = true },
 	{ key = "cooldown", label = "Everything cooling", note = "Shocks and Stormstrike down: a totem next.",
 		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "totem" },
 			cooling = { Stormstrike = 5, ["Earth Shock"] = 3, ["Flame Shock"] = 3, ["Frost Shock"] = 3 } },
@@ -311,6 +344,11 @@ function Display.Show(key)
 	else
 		rangeIcon:HideNow()
 	end
+	if s.bolt then
+		ShowBolt(true)
+	else
+		boltIcon:HideNow()
+	end
 	return true
 end
 
@@ -335,6 +373,8 @@ function Display.SetUnlocked(unlocked)
 		ShowStorm({ count = 2, source = "aura" }, true)
 		ShowRange("Strength of Earth Totem", true)
 		rangeIcon:SetLabel("Drag me (totem range)")
+		ShowBolt(true)
+		boltIcon:SetLabel("Drag me (bolt)")
 		ns.Reminders.Preview(false)
 		ns.HUD.SetUnlocked(true)
 		shieldIcon:SetLabel(ns.HUD.ShieldDocked() and "Shield" or "Drag me (shield)")
@@ -344,11 +384,15 @@ function Display.SetUnlocked(unlocked)
 		shieldIcon:HideNow()
 		stormIcon:HideNow()
 		rangeIcon:HideNow()
+		boltIcon:HideNow()
 		ns.Reminders.HideAll()
 		ns.HUD.SetUnlocked(false)
 	end
 	shieldIcon:SetMovable(unlocked and not ns.HUD.ShieldDocked(), function(f)
 		Kit.SavePoint(ns.db.shield, f, "point")
+	end)
+	boltIcon:SetMovable(unlocked, function(f)
+		Kit.SavePoint(ns.db.bolt, f, "point")
 	end)
 	rangeIcon:SetMovable(unlocked, function(f)
 		Kit.SavePoint(ns.db.rangeCue, f, "point")
@@ -367,12 +411,14 @@ function Display.ResetSpots()
 	ns.db.shield.point = nil
 	ns.db.storm.point = nil
 	ns.db.rangeCue.point = nil
+	ns.db.bolt.point = nil
 	ns.db.scale = 1
 	ns.HUD.ResetSpot()
 	if shieldIcon then
 		Place(shieldIcon, "shield")
 		Place(stormIcon, "storm")
 		Place(rangeIcon, "rangeCue")
+		Place(boltIcon, "bolt")
 	end
 	if ns.StormAura then
 		ns.StormAura.Place()
@@ -400,6 +446,7 @@ function Display.Dock()
 		Place(shieldIcon, "shield")
 		Place(stormIcon, "storm")
 		Place(rangeIcon, "rangeCue")
+		Place(boltIcon, "bolt")
 		ns.Reminders.SetScale(ns.Scale("reminders"))
 		if ns.StormAura and not (type(InCombatLockdown) == "function" and InCombatLockdown()) then
 			ns.StormAura.Place()
@@ -412,6 +459,7 @@ function Display.ApplyScales()
 		Place(shieldIcon, "shield")
 		Place(stormIcon, "storm")
 		Place(rangeIcon, "rangeCue")
+		Place(boltIcon, "bolt")
 		ns.Reminders.SetScale(ns.Scale("reminders"))
 	end
 	ns.HUD.Place()

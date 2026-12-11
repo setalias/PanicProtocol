@@ -668,6 +668,54 @@ do
 	Fire("PLAYER_REGEN_ENABLED")
 	ns.Refresh()
 end
+-- Maelstrom Weapon: 5 stacks pops up Lightning Bolt (buff out of combat; in combat glow or cast time).
+do
+	local wasInfo, wasAura = C_Spell.GetSpellInfo, C_UnitAuras.GetPlayerAuraBySpellID
+	local stacks, castTime, overlay = 0, 2000, false
+	C_Spell.GetSpellInfo = function(name)
+		if name == "Lightning Bolt" then return { spellID = 10392, iconID = 136048, name = name, castTime = castTime } end
+		return wasInfo(name)
+	end
+	C_UnitAuras.GetPlayerAuraBySpellID = function(id)
+		if id == 408505 then
+			if state.combat then return nil end
+			return stacks > 0 and { applications = stacks } or nil
+		end
+		return wasAura(id)
+	end
+	C_SpellActivationOverlay = { IsSpellOverlayed = function(id) return id == 10392 and overlay end }
+	state.combat = false
+	stacks = 5
+	Check("5 stacks out of combat -> instant bolt", ns.Detect.Maelstrom() == true)
+	stacks = 3
+	Check("3 stacks -> not yet", ns.Detect.Maelstrom() == false)
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	ns.Refresh()
+	Check("in combat, slow bolt -> no popup", not ns.Display.boltUp)
+	overlay = true
+	ns.Refresh()
+	Check("game's proc glow on the bolt -> popup", ns.Display.boltUp)
+	overlay = false
+	castTime = 0
+	ns.Refresh()
+	Check("bolt cast time 0 -> popup", ns.Display.boltUp)
+	ns.db.bolt.enabled = false
+	ns.Refresh()
+	Check("bolt popup can be turned off", not ns.Display.boltUp)
+	ns.db.bolt.enabled = true
+	castTime = 2000
+	Fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 10392)
+	ns.Refresh()
+	Check("glow event on the bolt -> popup", ns.Display.boltUp)
+	Fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", 10392)
+	ns.Refresh()
+	Check("glow gone -> popup gone", not ns.Display.boltUp)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	ns.Refresh()
+	C_Spell.GetSpellInfo, C_UnitAuras.GetPlayerAuraBySpellID, C_SpellActivationOverlay = wasInfo, wasAura, nil
+end
 -- Early weapon reminder: out of combat, inside the chosen minutes.
 do
 	local mh2 = _G.PanicProtocolReminder_main

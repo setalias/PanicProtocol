@@ -292,6 +292,27 @@ local function HudFacts(lines)
 	-- Range: could the HUD tell that you are out of melee and need to close in?
 	Call(lines, "IsSpellInRange(Stormstrike)", C_Spell and C_Spell.IsSpellInRange, ns.Loc("Stormstrike"), "target")
 	Call(lines, "IsSpellInRange(Earth Shock)", C_Spell and C_Spell.IsSpellInRange, ns.Loc("Earth Shock"), "target")
+	-- Maelstrom Weapon at 5: could the HUD light Lightning Bolt? (instant cast, glow, CDM icon)
+	local lb = ns.Loc("Lightning Bolt")
+	Call(lines, "IsSpellOverlayed(Lightning Bolt)", C_SpellActivationOverlay and C_SpellActivationOverlay.IsSpellOverlayed,
+		C_Spell and C_Spell.GetSpellIDForSpellIdentifier and C_Spell.GetSpellIDForSpellIdentifier(lb) or 403)
+	if C_Spell and type(C_Spell.GetSpellInfo) == "function" then
+		local ok, info = pcall(C_Spell.GetSpellInfo, lb)
+		if ok and type(info) == "table" then
+			lines[#lines + 1] = "  Lightning Bolt castTime = " .. D(info.castTime) .. " spellID = " .. D(info.spellID)
+		end
+	end
+	for _, item in ipairs(ns.CDM and ns.CDM.Items() or {}) do
+		for _, name in ipairs(item.names) do
+			if name == "Maelstrom Weapon" then
+				local f = item.frame
+				local okS, shown = pcall(f.IsShown, f)
+				local apps = f.Applications and f.Applications.Applications or f.Applications
+				local text = type(apps) == "table" and type(apps.GetText) == "function" and select(2, pcall(apps.GetText, apps))
+				lines[#lines + 1] = "  CDM Maelstrom Weapon shown = " .. D(okS and shown) .. " stacks text = " .. D(text)
+			end
+		end
+	end
 	-- Totem range: is your own position readable in combat? (else the buff-dot fallback is used)
 	Call(lines, "UnitPosition(player)", UnitPosition, "player")
 	if ns.TotemRange then
