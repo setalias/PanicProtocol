@@ -56,6 +56,8 @@ ns.DEFAULTS = {
 		scale = 1,
 		point = nil, -- default: just under the shield popup
 	},
+	snap = true, -- dropped pieces snap to an invisible grid (sandy 2026-12-11)
+	gridSize = 8, -- pixels
 	alert = {
 		move = true, -- put the game's big "Stunned"/"Feared" alert where you dragged it (sandy 2026-12-11)
 		hide = false, -- hide that alert entirely
@@ -333,6 +335,27 @@ function ns.Eng(name)
 		BuildNames()
 	end
 	return toEnglish[name] or name
+end
+
+-- -------------------------------------------------------------------- snap to grid
+
+-- Snaps a frame you just dropped to an invisible grid (db.gridSize pixels, measured from the
+-- middle of the screen) and anchors it at the screen's center, so things line up.
+function ns.Snap(f)
+	if not (ns.db and ns.db.snap ~= false and f and f.GetCenter) then
+		return
+	end
+	local cx, cy = f:GetCenter()
+	local ux, uy = UIParent:GetCenter()
+	if not (cx and cy and ux and uy) then
+		return
+	end
+	local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	local g = math.max(2, ns.db.gridSize or 8)
+	local dx = math.floor((cx * s - ux) / g + 0.5) * g
+	local dy = math.floor((cy * s - uy) / g + 0.5) * g
+	f:ClearAllPoints()
+	f:SetPoint("CENTER", UIParent, "CENTER", dx / s, dy / s)
 end
 
 -- -------------------------------------------------------------------- tooltips

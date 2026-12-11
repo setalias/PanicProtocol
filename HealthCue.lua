@@ -128,6 +128,7 @@ function HealthCue.Build()
 	f:SetScript("OnDragStart", f.StartMoving)
 	f:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
+		ns.Snap(self)
 		ns.Kit.SavePoint(ns.db.health, self, "point")
 	end)
 	local since = 0
@@ -184,6 +185,7 @@ function HealthCue.Refresh()
 	local db = ns.db.health
 	icon:SetTexture(Art())
 	if mode ~= "live" then
+		f:SetAlpha(1) -- a live reading may have hidden it
 		local r, g, b = PreviewColors(previewPct)
 		r, g, b = r or 1, g or 0.85, b or 0.2
 		icon:SetVertexColor(1, 1, 1, 1)

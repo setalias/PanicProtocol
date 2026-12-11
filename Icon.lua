@@ -361,6 +361,7 @@ function Icon:SetMovable(movable, onMoved)
 		f:SetScript("OnDragStart", f.StartMoving)
 		f:SetScript("OnDragStop", function(frame)
 			frame:StopMovingOrSizing()
+			ns.Snap(frame)
 			if onMoved then
 				onMoved(frame)
 			end

@@ -309,4 +309,7 @@ ns.AddLocale("frFR", {
 	["your target (a monster) shrugs that off: the HUD swaps the spell"] = "votre cible (un monstre) y résiste : le HUD change de sort",
 	["|cff66cc66In-fight tracking is set up.|r"] = "|cff66cc66Le suivi en combat est en place.|r",
 	["|cffffcc33One setup step is missing.|r Type /cdm, open Tracked Buffs and add %s. Without it the popup can only guess from your own casts during a fight."] = "|cffffcc33Il manque une étape.|r Tapez /cdm, ouvrez les améliorations suivies et ajoutez %s. Sans cela, le pop-up ne peut que deviner d'après vos propres sorts en combat.",
+	["Snap to grid"] = "Aligner sur la grille",
+	["Pieces you drag line up on an invisible grid."] = "Les éléments déplacés s'alignent sur une grille invisible.",
+	["Grid size"] = "Taille de la grille",
 })
