@@ -1232,6 +1232,14 @@ local function Wanted(combat, target)
 		and not target.critter and true or false
 end
 
+-- True while the panel is wanted up (a fight, a pull, or an enemy targeted), test aside.
+function HUD.Up()
+	if not (ns.db and hud) then
+		return false
+	end
+	return Wanted(ns.InCombat(), Matchup.ReadTarget())
+end
+
 -- You start casting a harmful spell at something you can attack (Lightning Bolt at a bear):
 -- the panel comes up for the pull without waiting for combat.
 local PULL_CAST, PULL_AFTER = 8, 3 -- seconds held from the cast's start / after it ends
