@@ -1602,8 +1602,11 @@ function HUD.Refresh(combat)
 	local advice = Matchup.Advice(key, Known, profile)
 	-- The full grid (spare tiles for every totem and shock) only when an enemy player is in the
 	-- fight: against monsters your four totems and your shocks are all you need.
+	-- Also when the fight starts without a live enemy targeted (jumped by a rogue right after the
+	-- last fight, sandy 2026-12-11): who it is can't be known yet, and the grid can't grow later.
+	local engaged = target.exists and target.hostile and not target.dead
 	local armed = ns.db.hud.clickable and (combat or fighting)
-		and (not Matchup.MONSTER[key] or next(Matchup.RosterClasses()) ~= nil) and true or false
+		and (not Matchup.MONSTER[key] or next(Matchup.RosterClasses()) ~= nil or not engaged) and true or false
 	local frozen = ns.db.hud.clickable and Locked() and current.key ~= nil
 	if not frozen then
 		local sig = key .. (armed and "+" or "-") .. table.concat(advice, ",")
