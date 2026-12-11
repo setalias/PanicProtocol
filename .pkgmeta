@@ -6,4 +6,5 @@ ignore:
   - .luacheckrc
   - .github
   - media/art
+  - Probe.lua
   - Libs/ForeverKit/SOURCE
