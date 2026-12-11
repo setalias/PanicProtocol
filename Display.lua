@@ -160,7 +160,9 @@ end
 
 -- Shows or hides the totem range popup.
 function Display.RefreshRange(combat)
-	local name = combat and ns.db.rangeCue.enabled ~= false and FarTotem() or nil
+	-- In a fight, or whenever the HUD is up for an enemy you target (sandy 2026-12-11).
+	local up = combat or (ns.HUD.Up and ns.HUD.Up())
+	local name = up and ns.db.rangeCue.enabled ~= false and FarTotem() or nil
 	Display.rangeTotem = name -- the totem the popup is up for (tests read it)
 	if name then
 		ShowRange(name)
