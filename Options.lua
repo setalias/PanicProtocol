@@ -375,7 +375,7 @@ local function BuildCues(page)
 			ns.HUD.Relayout()
 			Apply()
 		end)
-	page:Toggle("clickable", L["Click to cast"], L["Left click Water Shield, right click Lightning Shield."], Apply)
+	page:Toggle("clickable", L["Click to cast"], L["Either click casts the shield you had up last."], Apply)
 	SizeSlider(page, L["Size"], nil, function()
 		return ns.db.shield
 	end)
