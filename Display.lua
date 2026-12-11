@@ -378,7 +378,7 @@ Display.SCENES = {
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = { kind = "totem" } } },
 	{ key = "caster", label = L["Caster monster"], note = L["Grounding in the mix."],
 		scene = { key = "CASTER", name = "Dustbelcher Mystic", glow = { kind = "totem" } } },
-	{ key = "health", label = L["Low health"], note = L["Below 25%: red, with a second, faster heartbeat."],
+	{ key = "health", label = L["Low health"], note = L["Below 25% the number turns red."],
 		scene = { key = "WARRIOR", grid = true, glow = {} }, health = 0.18 },
 	{ key = "threats", label = L["Monster threats"], note = L["A healer that fears and runs: Tremor first, icons say why."],  -- luacheck: no max line length
 		scene = { key = "CASTER", name = "Scarlet Abbot", traits = { fear = true, heals = true, runner = true },
