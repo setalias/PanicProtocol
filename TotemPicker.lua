@@ -1,0 +1,597 @@
+-- PanicProtocol: totem picker (sandy 2026-12-11, replaces TotemTimers). A small bar of its own:
+-- one button per element that casts the totem shown on it, with a flyout of that element's other
+-- totems (hover, or right click), then pinned totems that cast in one press (Stoneclaw and
+-- Earthbind by default). Under each button: time left on the totem standing in that element.
+--
+-- Secure rules (TotemTimers broke them and the game blamed it for every cooldown error):
+-- * The buttons are the game's secure action buttons. Opening a flyout and picking from it run as
+--   secure snippets, so they work in a fight. Building, moving, resizing and re-picking from addon
+--   code happen out of combat only (pending until the fight ends).
+-- * No cooldown numbers are read, compared or handed to the game's cooldown code. The sweep comes
+--   from a duration object; times come from your own casts (Matchup.placed).
+-- * Blizzard's own totem bar and action slots are never touched.
+local _, ns = ...
+local L = ns.L
+
+local Picker = {}
+ns.TotemPicker = Picker
+
+local FONT = "Fonts\\FRIZQT__.TTF"
+local ORDER = { "earth", "fire", "water", "air" }
+local COLOR = {
+	earth = { 0.72, 0.5, 0.24 }, fire = { 0.95, 0.33, 0.16 }, water = { 0.3, 0.6, 1 }, air = { 0.82, 0.9, 1 },
+}
+local DEFAULT_SPOT = { "CENTER", "CENTER", 0, -230 }
+local MAX_PINS = 3
+
+local bar, mover, driver
+local mains = {} -- element -> element button
+local flyouts = {} -- element -> flyout frame
+local flyButtons = {} -- totem name -> flyout button
+local pins = {} -- index -> pin button
+local pending = false
+local unlocked = false
+Picker.mains, Picker.flyouts, Picker.pins = mains, flyouts, pins -- (tests look inside)
+
+-- What we keep per button (never on the frame itself).
+local state = setmetatable({}, { __mode = "k" })
+local function St(b)
+	local s = state[b]
+	if not s then
+		s = {}
+		state[b] = s
+	end
+	return s
+end
+Picker.State = St
+
+-- True while addons may not touch secure frames.
+local function Locked()
+	return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
+end
+
+local function DB()
+	return ns.db.picker
+end
+
+-- A spell's icon by our English name.
+local function Art(name)
+	local ok, tex = ns.Try(C_Spell and C_Spell.GetSpellTexture, ns.Loc(name))
+	if ok and (type(tex) == "number" or type(tex) == "string") and not ns.IsSecret(tex) then
+		return tex
+	end
+	return "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+-- The totems you know for an element, in the order the game lists them by name.
+local function KnownTotems(element)
+	local out = {}
+	for _, group in ipairs(ns.Matchup.AllTotems()) do
+		if group[1] == element then
+			for _, name in ipairs(group[2]) do
+				if ns.Matchup.Known(name) then
+					out[#out + 1] = name
+				end
+			end
+		end
+	end
+	return out
+end
+Picker.KnownTotems = KnownTotems
+
+-- What an element button shows and casts: the totem you dropped last there (out of combat this
+-- follows your casts), else your last pick, else the first one you know.
+function Picker.Face(element, known)
+	known = known or KnownTotems(element)
+	local is = {}
+	for _, name in ipairs(known) do
+		is[name] = true
+	end
+	local db = DB()
+	local dropped = ns.Matchup.dropped[element]
+	if db.remember ~= false and dropped and is[dropped] then
+		return dropped
+	end
+	local saved = db.face and db.face[element]
+	if saved and is[saved] then
+		return saved
+	end
+	return known[1]
+end
+
+-- "4:47", "45", or "" for nothing standing.
+local function TimeText(left)
+	if type(left) ~= "number" or left <= 0 then
+		return ""
+	end
+	if left >= 60 then
+		return ("%d:%02d"):format(math.floor(left / 60), math.floor(left % 60))
+	end
+	return tostring(math.ceil(left))
+end
+Picker.TimeText = TimeText
+
+-- The art, sweep, element line and time strip on one button (plain Lua on plain regions).
+local function Dress(b, size, element)
+	b:SetSize(size, size)
+	if not St(b).icon then
+		St(b).icon = b:CreateTexture(nil, "ARTWORK")
+		St(b).icon:SetAllPoints()
+		local crop = ns.ICON_CROP or 4 / 64
+		St(b).icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+		local hl = b:CreateTexture(nil, "HIGHLIGHT")
+		hl:SetAllPoints()
+		hl:SetColorTexture(1, 0.9, 0.7, 0.12)
+		local cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+		cd:SetAllPoints(St(b).icon)
+		cd:SetDrawEdge(false)
+		cd:SetSwipeColor(0, 0, 0, 0.55)
+		cd:SetHideCountdownNumbers(true)
+		St(b).cooldown = cd
+		St(b).line = b:CreateTexture(nil, "OVERLAY")
+		St(b).line:SetHeight(2)
+		St(b).line:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 0, -1)
+		St(b).line:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", 0, -1)
+		St(b).time = b:CreateFontString(nil, "OVERLAY")
+		St(b).time:SetShadowColor(0, 0, 0, 1)
+		St(b).time:SetShadowOffset(1, -1)
+		St(b).standing = b:CreateTexture(nil, "OVERLAY") -- the totem up in this element, when not the face
+		local crop2 = ns.ICON_CROP or 4 / 64
+		St(b).standing:SetTexCoord(crop2, 1 - crop2, crop2, 1 - crop2)
+		St(b).standing:Hide()
+	end
+	St(b).time:SetFont(FONT, math.max(9, math.floor(size * 0.34)), "OUTLINE")
+	St(b).time:ClearAllPoints()
+	St(b).time:SetPoint("TOP", b, "BOTTOM", 0, -4)
+	local s = math.max(8, math.floor(size * 0.36))
+	St(b).standing:SetSize(s, s)
+	St(b).standing:ClearAllPoints()
+	St(b).standing:SetPoint("RIGHT", St(b).time, "LEFT", -2, 0)
+	local c = COLOR[element]
+	if c then
+		St(b).line:SetColorTexture(c[1], c[2], c[3], 0.85)
+		St(b).line:Show()
+	else
+		St(b).line:Hide()
+	end
+end
+
+-- Tooltip for a button, from the spell it casts right now.
+local function Tip(b)
+	b:SetScript("OnEnter", function(self)
+		local spell = self:GetAttribute("spell")
+		ns.ShowTip(self, spell and ns.Eng(spell) or St(self).totem)
+	end)
+	b:SetScript("OnLeave", ns.HideTip)
+end
+
+-- Wraps a script with a secure snippet (no-op where the client lacks it, such as tests).
+local function Wrap(frame, script, header, body)
+	if type(_G.SecureHandlerWrapScript) == "function" then
+		local ok, err = pcall(_G.SecureHandlerWrapScript, frame, script, header, body)
+		if not ok then
+			ns.Log("Totem picker: " .. tostring(err))
+		end
+	end
+end
+
+-- Opening on hover: hide the other flyouts, show this one, close it a moment after the mouse
+-- leaves both it and its button.
+local ENTER = [[
+	if not owner:GetAttribute("hover") then return end
+	for i = 1, 3 do
+		local o = owner:GetFrameRef("other" .. i)
+		if o then o:Hide() end
+	end
+	owner:Show()
+	owner:RegisterAutoHide(owner:GetAttribute("delay") or 0.4)
+	owner:AddToAutoHide(self)
+]]
+-- Right click toggles the flyout and casts nothing.
+local CLICK = [[
+	if button == "RightButton" then
+		if not down then
+			if owner:IsShown() then
+				owner:Hide()
+			else
+				for i = 1, 3 do
+					local o = owner:GetFrameRef("other" .. i)
+					if o then o:Hide() end
+				end
+				owner:Show()
+				owner:RegisterAutoHide(owner:GetAttribute("delay") or 0.4)
+				owner:AddToAutoHide(self)
+			end
+		end
+		return false
+	end
+]]
+-- A pick: the element button now shows and casts it; the flyout closes. Only on the release,
+-- so a cast that waits for the release still happens.
+local PICK = [[
+	if not down then
+		owner:GetFrameRef("main"):SetAttribute("spell", self:GetAttribute("spell"))
+		owner:Hide()
+	end
+]]
+
+-- The element button and its flyout, made once.
+local function Main(element)
+	if mains[element] then
+		return mains[element], flyouts[element]
+	end
+	local fly = CreateFrame("Frame", "PanicProtocolPicker" .. element .. "Flyout", bar, "SecureHandlerBaseTemplate")
+	fly:SetFrameStrata("MEDIUM")
+	fly:Hide()
+	local b = CreateFrame("Button", "PanicProtocolPicker" .. element, bar, "SecureActionButtonTemplate")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b:SetAttribute("type", "spell")
+	St(b).element = element
+	Dress(b, 30, element)
+	Tip(b)
+	b:SetScript("OnAttributeChanged", function(self, key, value)
+		if key == "spell" and type(value) == "string" then
+			local name = ns.Eng(value)
+			St(self).totem = name
+			St(self).icon:SetTexture(Art(name))
+			DB().face = DB().face or {}
+			DB().face[element] = name
+		end
+	end)
+	fly:SetFrameRef("main", b)
+	Wrap(b, "OnEnter", fly, ENTER)
+	Wrap(b, "OnClick", fly, CLICK)
+	mains[element], flyouts[element] = b, fly
+	return b, fly
+end
+
+-- A flyout button for one totem, made once.
+local function FlyButton(name, element)
+	local b = flyButtons[name]
+	if b then
+		return b
+	end
+	local fly = flyouts[element]
+	b = CreateFrame("Button", nil, fly, "SecureActionButtonTemplate")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b:SetAttribute("type", "spell")
+	St(b).totem = name
+	Dress(b, 26)
+	Tip(b)
+	Wrap(b, "OnClick", fly, PICK)
+	flyButtons[name] = b
+	return b
+end
+
+-- A pinned totem button, made once per slot.
+local function Pin(i)
+	if pins[i] then
+		return pins[i]
+	end
+	local b = CreateFrame("Button", "PanicProtocolPickerPin" .. i, bar, "SecureActionButtonTemplate")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b:SetAttribute("type", "spell")
+	Dress(b, 30)
+	Tip(b)
+	pins[i] = b
+	return b
+end
+
+-- Where a flyout opens from its button, and how its buttons step.
+local DIRECTION = {
+	up = { "BOTTOM", "TOP", 0, 1 },
+	down = { "TOP", "BOTTOM", 0, -1 },
+	left = { "RIGHT", "LEFT", -1, 0 },
+	right = { "LEFT", "RIGHT", 1, 0 },
+}
+
+-- Builds the bar once.
+local function Build()
+	if bar or not ns.db then
+		return
+	end
+	bar = CreateFrame("Frame", "PanicProtocolPicker", UIParent)
+	bar:SetSize(10, 10)
+	bar:SetFrameStrata("MEDIUM")
+	bar:SetClampedToScreen(true)
+	bar:SetMovable(true)
+	mover = CreateFrame("Frame", "PanicProtocolPickerMover", bar)
+	mover:SetAllPoints()
+	mover:SetFrameLevel(bar:GetFrameLevel() + 40)
+	local bg = mover:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(1, 0.82, 0, 0.12)
+	mover.label = mover:CreateFontString(nil, "OVERLAY")
+	mover.label:SetFont(FONT, 10, "OUTLINE")
+	mover.label:SetPoint("BOTTOM", mover, "TOP", 0, 4)
+	mover.label:SetTextColor(1, 0.82, 0)
+	mover.label:SetText(L["totem picker"])
+	mover:EnableMouse(true)
+	mover:RegisterForDrag("LeftButton")
+	mover:SetScript("OnDragStart", function()
+		if not Locked() then
+			bar:StartMoving()
+		end
+	end)
+	mover:SetScript("OnDragStop", function()
+		bar:StopMovingOrSizing()
+		if not Locked() then
+			ns.Snap(bar)
+			ns.Kit.SavePoint(DB(), bar, "point")
+		end
+	end)
+	mover:Hide()
+	driver = CreateFrame("Frame")
+	local since = 0
+	driver:SetScript("OnUpdate", function(_, dt)
+		since = since + (dt or 0)
+		if since >= 0.2 then
+			since = 0
+			Picker.Refresh()
+		end
+	end)
+end
+
+-- Puts the bar at its saved spot and size. Out of combat only.
+function Picker.Place()
+	if not bar or Locked() then
+		return
+	end
+	if not ns.Kit.RestorePoint(DB(), bar, "point") then
+		bar:ClearAllPoints()
+		bar:SetPoint(DEFAULT_SPOT[1], UIParent, DEFAULT_SPOT[2], DEFAULT_SPOT[3], DEFAULT_SPOT[4])
+	end
+	bar:SetScale(ns.Scale and ns.Scale("picker") or 1)
+end
+
+-- The pinned totems you know, in order.
+function Picker.Pins()
+	local out = {}
+	for _, name in ipairs(DB().pins or {}) do
+		if name and ns.Matchup.Known(name) and #out < MAX_PINS then
+			out[#out + 1] = name
+		end
+	end
+	return out
+end
+
+-- Lays everything out from the settings and the totems you know. Out of combat only; in a fight
+-- it waits for the fight to end.
+function Picker.Rebuild()
+	if not ns.db then
+		return
+	end
+	Build()
+	if Locked() then
+		pending = true
+		return
+	end
+	pending = false
+	local db = DB()
+	local size = db.size or 30
+	local fsize = db.flySize or 26
+	local gap = db.spacing or 4
+	local dir = DIRECTION[db.direction or "up"] or DIRECTION.up
+	local x = 0
+	local others = {}
+	for _, element in ipairs(ORDER) do
+		local known = (db.elements ~= false) and KnownTotems(element) or {}
+		local b, fly = Main(element)
+		fly:Hide()
+		if #known > 0 then
+			Dress(b, size, element)
+			b:ClearAllPoints()
+			b:SetPoint("LEFT", bar, "LEFT", x, 0)
+			x = x + size + gap
+			local face = Picker.Face(element, known)
+			b:SetAttribute("spell", ns.Loc(face))
+			St(b).totem = face -- (OnAttributeChanged does the same in game)
+			St(b).icon:SetTexture(Art(face))
+			b:Show()
+			-- Flyout: every totem of the element you know, stepping away from the button.
+			local n = 0
+			for _, name in ipairs(known) do
+				local fb = FlyButton(name, element)
+				Dress(fb, fsize, element)
+				fb:SetAttribute("spell", ns.Loc(name))
+				St(fb).icon:SetTexture(Art(name))
+				fb:ClearAllPoints()
+				local step = n * (fsize + 3)
+				fb:SetPoint(dir[1], fly, dir[1], dir[3] * step, dir[4] * step)
+				fb:Show()
+				n = n + 1
+			end
+			local long = n * (fsize + 3) - 3
+			if dir[3] ~= 0 then
+				fly:SetSize(math.max(1, long), fsize)
+			else
+				fly:SetSize(fsize, math.max(1, long))
+			end
+			fly:ClearAllPoints()
+			fly:SetPoint(dir[1], b, dir[2], dir[3] * 3, dir[4] * 3)
+			fly:SetAttribute("hover", db.openOn ~= "click")
+			fly:SetAttribute("delay", db.delay or 0.4)
+			others[#others + 1] = element
+		else
+			b:Hide()
+		end
+	end
+	-- Hide totems you no longer know (and stale flyout buttons).
+	for name, fb in pairs(flyButtons) do
+		if not ns.Matchup.Known(name) then
+			fb:Hide()
+		end
+	end
+	-- Each flyout knows the others, to close them when it opens.
+	for _, element in ipairs(ORDER) do
+		local i = 0
+		for _, other in ipairs(ORDER) do
+			if other ~= element then
+				i = i + 1
+				flyouts[element]:SetFrameRef("other" .. i, flyouts[other])
+			end
+		end
+	end
+	local list = Picker.Pins()
+	if #others > 0 and #list > 0 then
+		x = x + math.max(0, 10 - gap)
+	end
+	for i = 1, MAX_PINS do
+		local name = list[i]
+		local b = Pin(i)
+		if name then
+			local element = ns.Matchup.TOTEM_ELEMENT[name]
+			Dress(b, size, element)
+			St(b).totem, St(b).element = name, element
+			b:SetAttribute("spell", ns.Loc(name))
+			St(b).icon:SetTexture(Art(name))
+			b:ClearAllPoints()
+			b:SetPoint("LEFT", bar, "LEFT", x, 0)
+			x = x + size + gap
+			b:Show()
+		else
+			b:Hide()
+		end
+	end
+	local width = math.max(size, x - gap)
+	bar:SetSize(width, size)
+	Picker.Place()
+	local on = ns.db.enabled and db.enabled ~= false and (#others > 0 or #list > 0)
+	if on or unlocked then
+		bar:Show()
+	else
+		bar:Hide()
+	end
+	Picker.ApplyFade()
+	Picker.Refresh()
+end
+
+-- Bar fades between fights (setting; 100% = no fade). SetAlpha is allowed on any frame.
+function Picker.ApplyFade()
+	if not bar then
+		return
+	end
+	local idle = (DB().idleAlpha or 100) / 100
+	bar:SetAlpha((ns.InCombat() or unlocked) and 1 or idle)
+end
+
+-- Time strip, sweep and greying for one button (plain regions only, fine in a fight).
+local function RefreshButton(b, name, element)
+	local db = DB()
+	if not name then
+		return
+	end
+	-- Greyed and swept while it is on its own cooldown (not the global one).
+	local ready = ns.HUD and ns.HUD.Ready and ns.HUD.Ready(name)
+	local busy = ready == false and ns.Matchup.Known(name)
+	St(b).icon:SetDesaturated(busy and true or false)
+	St(b).busy = busy
+	if busy and db.sweep ~= false then
+		local ok, dur = ns.Try(C_Spell and C_Spell.GetSpellCooldownDuration, ns.Loc(name))
+		local set = ok and dur ~= nil and type(St(b).cooldown.SetCooldownFromDurationObject) == "function"
+			and pcall(St(b).cooldown.SetCooldownFromDurationObject, St(b).cooldown, dur)
+		if not set then
+			St(b).cooldown:Clear()
+		end
+	else
+		St(b).cooldown:Clear()
+	end
+	-- Time left on what stands in this element (your own clock, from your casts).
+	local up = element and ns.Matchup.dropped[element]
+	local left = up and ns.Matchup.TimeLeft(element, up)
+	local text = db.times ~= false and TimeText(left) or ""
+	St(b).time:SetText(text)
+	St(b).timeShown = text ~= "" and text or nil
+	local far = left and db.range ~= false and ns.TotemRange and ns.TotemRange.Far(element, up) == true
+	if far then
+		St(b).time:SetTextColor(1, 0.35, 0.3)
+	else
+		St(b).time:SetTextColor(1, 0.92, 0.7)
+	end
+	St(b).far = far or nil
+	if left and up ~= name and text ~= "" then
+		St(b).standing:SetTexture(Art(up))
+		St(b).standing:Show()
+	else
+		St(b).standing:Hide()
+	end
+end
+
+-- Redraws the strips and sweeps. Five times a second while the bar is up.
+function Picker.Refresh()
+	if not (bar and bar:IsShown()) then
+		return
+	end
+	for _, element in ipairs(ORDER) do
+		local b = mains[element]
+		if b and b:IsShown() then
+			RefreshButton(b, St(b).totem, element)
+		end
+		local fly = flyouts[element]
+		if fly and fly:IsShown() then
+			for name, fb in pairs(flyButtons) do
+				if fb:IsShown() and ns.Matchup.TOTEM_ELEMENT[name] == element then
+					RefreshButton(fb, name, nil)
+				end
+			end
+		end
+	end
+	for _, b in ipairs(pins) do
+		if b:IsShown() then
+			-- A pin shows time only while that very totem stands.
+			RefreshButton(b, St(b).totem, St(b).element)
+			if St(b).element and ns.Matchup.dropped[St(b).element] ~= St(b).totem then
+				St(b).time:SetText("")
+				St(b).timeShown = nil
+				St(b).standing:Hide()
+			end
+		end
+	end
+end
+
+-- Unlocked (true): a drag field over the bar, labeled "totem picker".
+function Picker.SetUnlocked(on)
+	unlocked = on and true or false
+	Build()
+	if not bar or Locked() then
+		pending = true
+		return
+	end
+	if unlocked then
+		mover:Show()
+	else
+		mover:Hide()
+	end
+	Picker.Rebuild()
+end
+
+-- Back to the default spot.
+function Picker.Reset()
+	if not ns.db then
+		return
+	end
+	DB().point = nil
+	Picker.Place()
+end
+
+-- True while a rebuild waits for the fight to end (tests).
+function Picker.Pending()
+	return pending
+end
+
+ns.OnReady(function()
+	Picker.Rebuild()
+end)
+for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" }) do
+	ns.On(event, function()
+		Picker.Rebuild()
+	end)
+end
+ns.On("PLAYER_REGEN_ENABLED", function()
+	-- The face follows the totem you dropped last (out of combat only), and anything that
+	-- waited for the fight to end happens now.
+	Picker.Rebuild()
+end)
+ns.On("PLAYER_REGEN_DISABLED", function()
+	Picker.ApplyFade()
+end)

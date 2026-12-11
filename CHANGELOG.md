@@ -2,6 +2,7 @@
 
 ## 0.1.0
 
+- Totem picker: a small bar of its own with one button per element. Each casts the totem shown on it; hover (or right click) for that element's other totems, and your pick stays on the button. Stoneclaw and Earthbind are pinned for one press (pick up to three). Time left under each button, a cooldown sweep, and the time turns red when you walk out of the totem. Works in fights. Settings > Totem picker.
 - Snap to grid: everything you drag lines up on an invisible grid (on by default, grid size in Settings > General).
 - Now in German, French and Spanish: settings, HUD plans, threat icons, cues and chat replies follow your game language. Spell names come from the game itself.
 - Low health cue: below 50% (your pick, 10 to 90) a Lesser Healing Wave icon pops up with your health percent, gold, turning red below 25%, no flashing; gone again once you heal past the line. Move it on its own with Unlock. Settings > Low health, preview under Preview > Low health.
