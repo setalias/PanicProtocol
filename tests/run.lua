@@ -753,13 +753,19 @@ do
 	local wasPlayer, wasName, wasGUID, wasTarget = UnitIsPlayer, UnitName, UnitGUID, state.target
 	state.target = true
 	UnitIsPlayer = function() return false end
-	local name, guid = "Magma Elemental", "Creature-0-3110-0-8476-4038-0000AAAA"
+	local name, guid = "Magma Elemental", "Creature-0-3110-0-8476-5855-0000AAAA"
 	UnitName = function(u) if u == "target" then return name end return "Rat" end
 	UnitGUID = function(u) if u == "target" then return guid end end
 	local p = ns.Matchup.Current()
 	local function Has(list, x) for _, v in ipairs(list) do if v == x then return true end end return false end
-	Check("starter list: Magma Elemental -> Frost Shock instead of Earth Shock",
+	Check("premade list: Magma Elemental (5855) -> Frost Shock instead of Earth Shock",
 		Has(p.priority, "Frost Shock") and not Has(p.priority, "Earth Shock") and not Has(p.offense, "Earth Shock"))
+	SlashCmdList.PANICPROTOCOL("immune clear")
+	Check("/panic immune clear beats the premade list", Has(ns.Matchup.Current().priority, "Earth Shock"))
+	ns.db.immune["npc:5855"] = nil
+	name, guid = "Fire Elemental", "Creature-0-3110-0-8476-575-0000CCCC"
+	p = ns.Matchup.Current()
+	Check("Fire Elemental (575) -> no Flame Shock", not Has(p.offense, "Flame Shock") and Has(p.offense, "Earth Shock"))
 	name, guid = "Cave Bear", "Creature-0-3110-0-8476-1130-0000BBBB"
 	p = ns.Matchup.Current()
 	Check("normal monster -> Earth Shock stays", Has(p.priority, "Earth Shock"))

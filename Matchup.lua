@@ -567,10 +567,8 @@ Matchup.SCHOOL = {
 	["Flame Shock"] = "fire", ["Frost Shock"] = "frost",
 }
 local SCHOOL_BIT = { [8] = "nature", [4] = "fire", [16] = "frost" }
--- Starter list (names as the game shows them, enUS). Learned and marked ones add to it.
-local KNOWN_IMMUNE = {
-	["Magma Elemental"] = { nature = true }, -- sandy saw it in game
-}
+-- The premade list by creature ID (ImmuneData.lua, classic data): n Nature, f Fire, r Frost.
+local DATA_SCHOOL = { n = "nature", f = "fire", r = "frost" }
 -- The swap for a spell the target is immune to (nil: just leave it out).
 local SWAP = { ["Earth Shock"] = "Frost Shock", ["Flame Shock"] = "Frost Shock" }
 
@@ -591,10 +589,22 @@ function Matchup.Immune(t)
 	if not (t and t.exists and not t.player) then
 		return nil
 	end
-	local saved = ns.db and ns.db.immune or {}
+	local out = {}
 	local key = Matchup.MonsterKey(t)
-	local byName = t.name and saved["name:" .. t.name]
-	return (key and saved[key]) or byName or (t.name and KNOWN_IMMUNE[t.name]) or nil
+	local code = key and ns.IMMUNE_DATA and ns.IMMUNE_DATA[tonumber(key:match("^npc:(%d+)$") or "")]
+	for c in (code or ""):gmatch(".") do
+		out[DATA_SCHOOL[c]] = true
+	end
+	-- What you marked or the game reported wins: true adds, false takes a listed school away.
+	local saved = ns.db and ns.db.immune or {}
+	for _, mine in ipairs({ t.name and saved["name:" .. t.name] or false, key and saved[key] or false }) do
+		if mine then
+			for school, on in pairs(mine) do
+				out[school] = on or nil
+			end
+		end
+	end
+	return next(out) and out or nil
 end
 
 -- Marks (or clears, school nil) the target as immune to a school. Returns the key used.
@@ -608,7 +618,8 @@ function Matchup.MarkImmune(t, school)
 		ns.db.immune[key] = ns.db.immune[key] or {}
 		ns.db.immune[key][school] = true
 	else
-		ns.db.immune[key] = nil
+		-- Clear: none of your spells are shrugged off, the premade list included.
+		ns.db.immune[key] = { nature = false, fire = false, frost = false }
 		if t.name then
 			ns.db.immune["name:" .. t.name] = nil
 		end
@@ -677,13 +688,12 @@ ns.On("UNIT_COMBAT", function(_, unit, action, _, _, school)
 			lastWound[s] = ns.Now()
 			local t = Matchup.ReadTarget()
 			local known = Matchup.Immune(t)
-			if known and known[s] and ns.db.immune then
-				local key = Matchup.MonsterKey(t)
-				local saved = key and ns.db.immune[key]
-				if saved and saved[s] then
-					saved[s] = nil
-					ns.Log("Unlearned: " .. tostring(t.name) .. " took " .. s .. " damage")
-				end
+			local key = Matchup.MonsterKey(t)
+			if known and known[s] and key and ns.db then
+				ns.db.immune = ns.db.immune or {}
+				ns.db.immune[key] = ns.db.immune[key] or {}
+				ns.db.immune[key][s] = false -- also overrides the premade list
+				ns.Log("Unlearned: " .. tostring(t.name) .. " took " .. s .. " damage")
 			end
 		end
 		return
