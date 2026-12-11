@@ -1021,6 +1021,25 @@ do
 	SlashCmdList.PANICPROTOCOL("clear")
 	Check("/panic clear closes a scene", not ns.Display.Testing())
 end
+-- Jumped right after a fight, nobody targeted: the full grid, since who it is comes later.
+do
+	local wasPlayer, wasTarget, wasClick = UnitIsPlayer, state.target, ns.db.hud.clickable
+	UnitIsPlayer = function() return false end
+	ns.db.hud.clickable = true
+	ns.versus = nil
+	state.combat, state.target = false, false
+	Fire("PLAYER_REGEN_ENABLED")
+	ns.Refresh()
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	ns.Refresh()
+	local T = ns.HUD.tiles.totems
+	Check("ambush with no target: every totem gets a spot", T[5] and T[5].frame.shown and T[5].options ~= nil)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	UnitIsPlayer, state.target, ns.db.hud.clickable = wasPlayer, wasTarget, wasClick
+	ns.Refresh()
+end
 -- Totem picker (replaces TotemTimers): element buttons, flyouts, pins, times; secure parts out of combat.
 do
 	local P = ns.TotemPicker
