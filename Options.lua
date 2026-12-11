@@ -50,19 +50,39 @@ local function SizeSlider(page, label, note, where)
 	end, Percent)
 end
 
+-- The Unlock buttons (General and Totem positions pages): they read Lock while unlocked.
+local lockButtons = {}
+local function LockLabel()
+	return ns.db and ns.db.locked == false and "Lock" or "Unlock"
+end
+function Options.SyncLock()
+	for _, b in ipairs(lockButtons) do
+		b.label:SetText(LockLabel())
+	end
+end
+local function ToggleLock()
+	ns.Display.SetUnlocked(ns.db.locked ~= false)
+	Options.SyncLock()
+	Options.Refresh()
+end
+local function KeepLock(row)
+	local b = row and row.buttons and row.buttons[1]
+	if b and b.label then
+		lockButtons[#lockButtons + 1] = b
+		b.label:SetText(LockLabel())
+	end
+end
+
 local function BuildGeneral(page)
-	page:Buttons({
-		{ "Move cues", 100, function()
-			ns.Display.SetUnlocked(ns.db.locked ~= false)
-			Options.Refresh()
-		end },
+	KeepLock(page:Buttons({
+		{ "Unlock", 100, ToggleLock },
 		{ "Reset spots", 100, function()
 			ns.Display.ResetSpots()
 		end },
 		{ "Log", 60, function()
 			ns.Commands.Log()
 		end },
-	})
+	}))
 	page:Section("PanicProtocol")
 	page:Toggle("enabled", "Turned on", "Everything PanicProtocol shows. Off hides it all.", Apply)
 	page:Section("Sizes")
@@ -90,6 +110,29 @@ local function BuildGeneral(page)
 			Options.Refresh()
 		end },
 	})
+	page:Section("Game's stun alert")
+	page:Check("Move it", "Puts it where you dragged it (Unlock, then drag \"stun alert\"). Off: the game's own spot.",
+		function()
+			return ns.db.alert.move ~= false
+		end, function(v)
+			ns.db.alert.move = v and true or false
+			ns.AlertMover.Apply()
+		end)
+	page:Slider("Size", nil, 0.5, 1.5, 0.05, function()
+		return ns.db.alert.scale or 1
+	end, function(v)
+		ns.db.alert.scale = Round(v)
+		ns.AlertMover.Apply()
+		if ns.db.locked == false then
+			ns.AlertMover.SetUnlocked(true)
+		end
+	end, Percent)
+	page:Check("Hide it", "Your trinket lights up in the HUD while you are held anyway.", function()
+		return ns.db.alert.hide == true
+	end, function(v)
+		ns.db.alert.hide = v and true or false
+		ns.AlertMover.Apply()
+	end)
 	page:Section("Tooltips")
 	page:Check("Tooltips on icons", "The game's spell tooltip when you hover a HUD icon or popup.", function()
 		return ns.db.tooltips ~= false
@@ -148,7 +191,15 @@ local function BuildHUD(page)
 	page:Toggle("gcd", "Global cooldown sweep",
 		"A faint quick sweep on the tiles after each cast, so you can see when the next press will land.")
 	page:Toggle("interrupt", "Interrupt cue",
-		"Earth Shock glows ahead of everything else while your target is casting or channeling.")
+		"Earth Shock glows ahead of everything else while your target is casting or channeling. Grounding"
+		.. " Totem takes over when Earth Shock is cooling down or the monster can't be interrupted.")
+	page:Toggle("mobData", "Know what monsters do",
+		"Fears, poisons, heals, runs, can't be interrupted: from classic data and what your fights show."
+		.. " Totems and shocks follow it, and dungeons lean toward what their monsters often do.", function()
+			ns.HUD.Relayout()
+		end)
+	page:Toggle("threats", "Threat icons",
+		"Out of combat, small icons at the HUD's top right say what the targeted monster does. Hover for more.")
 	page:Toggle("dock", "Shield and weapon buff inside the HUD",
 		"They appear in fixed slots at the right of the bottom row. Off: separate popups you can drag.", function()
 			ns.Display.ApplyScales()
@@ -326,17 +377,14 @@ end
 
 -- Totem positioning (sandy 2026-12-11: its own page): the group of totems to drop.
 local function BuildTotemGroup(page)
-	page:Buttons({
-		{ "Move", 100, function()
-			ns.Display.SetUnlocked(ns.db.locked ~= false)
-			Options.Refresh()
-		end },
+	KeepLock(page:Buttons({
+		{ "Unlock", 100, ToggleLock },
 		{ "Reset spot", 100, function()
 			ns.db.totemGroup.point = nil
 			ns.HUD.PlaceGroup()
 			ns.HUD.ApplyClicks()
 		end },
-	})
+	}))
 	page:Check("Own group", "The totems to drop sit in a group of their own. Off: back in the HUD.",
 		function()
 			return ns.db.totemGroup.enabled ~= false

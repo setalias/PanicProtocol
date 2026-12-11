@@ -45,6 +45,12 @@ ns.DEFAULTS = {
 		size = 42, -- same as the shield popup
 		point = nil,
 	},
+	alert = {
+		move = true, -- put the game's big "Stunned"/"Feared" alert where you dragged it (sandy 2026-12-11)
+		hide = false, -- hide that alert entirely
+		scale = 1,
+		point = nil, -- default: where the game puts it
+	},
 	storm = {
 		enabled = true,
 		gameDrawn = true, -- let the game draw the cue from your real debuff (aura container)
@@ -82,6 +88,8 @@ ns.DEFAULTS = {
 		partyRange = true, -- class-colored dots above a totem tile: which party members stand in it
 		gcd = true, -- faint global cooldown sweep on the tiles
 		interrupt = true, -- Earth Shock glows first while your target is casting
+		mobData = true, -- what each monster does (MobData.lua + what your fights teach) shapes totems and shocks
+		threats = true, -- out of combat: small icons in the header for what the monster does
 		dock = true, -- shield and weapon buff popups sit in the HUD's upkeep slots
 		trinket = true, -- your on-use trinket as a HUD slot (glows while you are controlled)
 		bars = true, -- your health and mana and the target's health under the header
@@ -92,6 +100,7 @@ ns.DEFAULTS = {
 	totemDurations = {}, -- totem name -> seconds, learned out of combat
 	totemBuffs = {}, -- totem name -> the buff ID it puts on you, learned out of combat
 	totemRadius = {}, -- totem name -> yards it reaches, read from its tooltip
+	traits = {}, -- "npc:<id>" -> { letter = true/false }: what your fights taught (wins over MobData)
 	matchups = {}, -- your own totem picks and plan per class (Matchups page)
 	cooldowns = {}, -- spell name -> cooldown seconds, learned out of combat
 	probe = {

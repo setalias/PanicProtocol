@@ -27,6 +27,7 @@ local HELP = {
 	"/panic cdm  shows or hides Blizzard's Cooldown Manager buff icons (hidden by default)",
 	"/panic weapon  turns the weapon buff popup on or off",
 	"/panic totems [fire|earth|water|air]  turns the totem popups (or one element) on or off",
+	"/panic mob [clear]  what your target (a monster) does; clear forgets what your fights taught",
 	"/panic immune [nature|fire|frost|clear]  your target (a monster) shrugs that off: the HUD swaps the spell",
 	"/panic storm  turns the Stormstrike cue on or off",
 	"/panic estimate  turns the cast-based Stormstrike guess on or off",
@@ -99,6 +100,37 @@ COMMANDS.immune = function(arg)
 	ns.Refresh()
 	Say(arg == "clear" and (tostring(t.name) .. ": immunities cleared.")
 		or (tostring(t.name) .. " marked immune to " .. arg .. "."))
+end
+
+COMMANDS.mob = function(arg)
+	local M = ns.Matchup
+	local t = M.ReadTarget()
+	if not t.exists or t.player then
+		Say("target the monster first.")
+		return
+	end
+	if (arg or ""):lower() == "clear" then
+		M.ForgetTraits(t)
+		ns.HUD.Relayout()
+		Say(tostring(t.name) .. ": back to the list.")
+		return
+	end
+	local traits = M.Traits(t) or {}
+	local list = {}
+	for _, th in ipairs(ns.HUD.THREATS) do
+		if traits[th[1]] then
+			list[#list + 1] = th[3]:lower()
+		end
+	end
+	for _, school in ipairs({ "fire", "nature", "frost" }) do
+		if traits[school] then
+			list[#list + 1] = "casts " .. school
+		end
+	end
+	if traits.elite then
+		list[#list + 1] = "elite"
+	end
+	Say(tostring(t.name) .. ": " .. (#list > 0 and table.concat(list, ", ") or "nothing known") .. ".")
 end
 
 COMMANDS.hud = function()

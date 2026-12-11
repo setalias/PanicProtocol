@@ -793,6 +793,86 @@ do
 	C_Timer.After = wasAfter
 	UnitIsPlayer, UnitName, UnitGUID, state.target = wasPlayer, wasName, wasGUID, wasTarget
 end
+-- What monsters do (MobData.lua): totems, shocks and plan follow it; fights teach more.
+do
+	local wasPlayer, wasName, wasGUID, wasTarget = UnitIsPlayer, UnitName, UnitGUID, state.target
+	state.target = true
+	UnitIsPlayer = function() return false end
+	local name, guid = "Scarlet Abbot", "Creature-0-3110-0-8476-4303-0000AAAA"
+	UnitName = function(u) if u == "target" then return name end return "Rat" end
+	UnitGUID = function(u) if u == "target" then return guid end end
+	local function Has(list, x) for _, v in ipairs(list or {}) do if v == x then return true end end return false end
+	local p, key = ns.Matchup.Current()
+	Check("healer monster (Scarlet Abbot) -> caster matchup", key == "CASTER")
+	Check("healer: Earth Shock kept out of the order (saved for the heal)", not Has(p.priority, "Earth Shock"))
+	Check("buffs itself -> Purge on the bar", Has(p.offense, "Purge"))
+	Check("runs when low -> said in the plan", p.plan:find("Runs when low") ~= nil)
+	state.known["Tremor Totem"], IDS["Tremor Totem"] = true, 8143
+	name, guid = "Fear caster", "Creature-0-3110-0-8476-16451-0000AAAA"
+	p, key = ns.Matchup.Current()
+	Check("fear monster -> Tremor Totem first", p.totems[1] == "Tremor Totem")
+	Check("fear monster -> drop it before anything else", p.priority[1] == "totem1")
+	local advice = ns.Matchup.Advice(key, nil, p)
+	Check("fear monster -> Tremor tops the advice", advice[1] == "Tremor Totem")
+	local t = ns.Matchup.ReadTarget()
+	ns.Matchup.Learn(t, "fear", false)
+	p = ns.Matchup.Current()
+	Check("your fights win over the list (no fear seen) -> no Tremor", p.totems[1] ~= "Tremor Totem")
+	ns.Matchup.ForgetTraits(t)
+	name, guid = "Boss", "Creature-0-3110-0-8476-16775-0000AAAA"
+	p = ns.Matchup.Current()
+	Check("can't be interrupted -> flagged", p.noInterrupt == true and p.plan:find("interrupted") ~= nil)
+	-- Fire hitting you three times in a fight marks the monster as a fire caster.
+	name, guid = "Cave Bear", "Creature-0-3110-0-8476-1130-0000BBBB"
+	for _ = 1, 3 do
+		Fire("UNIT_COMBAT", "player", "WOUND", "", 50, 4)
+	end
+	local traits = ns.Matchup.Traits(ns.Matchup.ReadTarget())
+	Check("3 fire hits on you -> learned it casts fire", traits and traits.fire == true)
+	Check("learning goes to the log", ns.db.log[#ns.db.log]:find("hits with fire") ~= nil)
+	table.remove(ns.db.log)
+	ns.db.traits["npc:1130"] = nil
+	Fire("PLAYER_REGEN_ENABLED")
+	-- Dungeons: what their monsters often do counts too.
+	_G.GetInstanceInfo = function() return "Blackrock Depths", "party", 1, "", 5, 0, false, 230 end
+	traits = ns.Matchup.Traits(ns.Matchup.ReadTarget())
+	Check("in Blackrock Depths -> fire is common there", traits and Has(traits.area, "fire"))
+	state.known["Fire Resistance Totem"], IDS["Fire Resistance Totem"] = true, 8184
+	p = ns.Matchup.Current()
+	Check("in Blackrock Depths -> Fire Resistance Totem in the four", Has(p.totems, "Fire Resistance Totem"))
+	_G.GetInstanceInfo = nil
+	ns.db.hud.mobData = false
+	Check("monster data can be turned off", ns.Matchup.Traits(ns.Matchup.ReadTarget()) == nil)
+	ns.db.hud.mobData = true
+	state.known["Tremor Totem"], state.known["Fire Resistance Totem"] = nil, nil
+	UnitIsPlayer, UnitName, UnitGUID, state.target = wasPlayer, wasName, wasGUID, wasTarget
+end
+-- Preview: a monster's threat icons in the header.
+do
+	ns.Display.Show("threats")
+	local shown = 0
+	for _, f in ipairs(ns.HUD.parts and ns.HUD.parts.threats or {}) do
+		if f.shown then
+			shown = shown + 1
+		end
+	end
+	Check("threat preview: icons for what it does", shown == 3)
+	ns.Display.Show("threats")
+end
+-- The game's stun alert: draggable while unlocked, put back where you left it.
+do
+	local loc = CreateFrame("Frame", "LossOfControlFrame")
+	_G.LossOfControlFrame = loc
+	ns.db.alert.point = { "TOP", "TOP", 0, -100 }
+	ns.AlertMover.Apply()
+	Check("stun alert moved to your spot", ns.AlertMover.moved == true)
+	ns.Display.SetUnlocked(true)
+	Check("unlocked: stun alert drag box shows", _G.PanicProtocolAlertMover and _G.PanicProtocolAlertMover.shown)
+	ns.Display.SetUnlocked(false)
+	Check("locked: drag box gone", not _G.PanicProtocolAlertMover.shown)
+	ns.AlertMover.Reset()
+	Check("reset: back to the game's spot", ns.db.alert.point == nil and not ns.AlertMover.moved)
+end
 -- Totemic Call sits at the HUD's bottom right when you know it.
 do
 	state.known["Totemic Call"] = true

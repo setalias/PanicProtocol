@@ -374,6 +374,9 @@ Display.SCENES = {
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = { kind = "totem" } } },
 	{ key = "caster", label = "Caster monster", note = "Grounding in the mix.",
 		scene = { key = "CASTER", name = "Dustbelcher Mystic", glow = { kind = "totem" } } },
+	{ key = "threats", label = "Monster threats", note = "A healer that fears and runs: Tremor first, icons say why.",
+		scene = { key = "CASTER", name = "Scarlet Abbot", traits = { fear = true, heals = true, runner = true },
+			glow = { kind = "totem" } } },
 	{ key = "storm", label = "Stormstrike landed", note = "Stormstrike cooling down, Earth Shock next.",
 		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "spell", name = "Earth Shock" },
 			cooling = { Stormstrike = 6 } }, storm = true },
@@ -501,6 +504,12 @@ function Display.SetUnlocked(unlocked)
 			ns.StormAura.Place()
 		end
 	end)
+	if ns.AlertMover then
+		ns.AlertMover.SetUnlocked(unlocked)
+	end
+	if ns.Options and ns.Options.SyncLock then
+		ns.Options.SyncLock()
+	end
 	Display.Refresh()
 end
 
@@ -511,6 +520,9 @@ function Display.ResetSpots()
 	ns.db.rangeCue.point = nil
 	ns.db.bolt.point = nil
 	ns.db.scale = 1
+	if ns.AlertMover then
+		ns.AlertMover.Reset()
+	end
 	ns.HUD.ResetSpot()
 	if shieldIcon then
 		Place(shieldIcon, "shield")

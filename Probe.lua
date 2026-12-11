@@ -520,6 +520,13 @@ local TALLY_EVENTS = {
 	"SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
 	"UNIT_COMBAT", -- (immune targets: does "IMMUNE" reach addons? sandy 2026-12-11, Magma Elemental)
 	"UNIT_COMBAT immune", -- (not an event: the UNIT_COMBAT lines on the target that said IMMUNE)
+	-- test37 unknowns (monster threats, 2026-12-11):
+	"UNIT_SPELLCAST_INTERRUPTED", -- does a stopped target cast reach addons? (learning interrupts)
+	"UNIT_COMBAT player", -- (pseudo) hits on you: is the school plain?
+	"target cast notInterruptible", -- (pseudo) the cast bar's "can't interrupt" flag readable?
+	"player debuff type", -- (pseudo) your debuff's dispel type (Poison/Disease) readable?
+	"loss of control type", -- (pseudo) FEAR / STUN ... readable?
+	"target creature type", -- (pseudo) e.g. "Totem" for an enemy totem
 }
 
 -- Turns the event tally into lines.
@@ -559,10 +566,35 @@ ns.OnReady(function()
 			if unit == "player" or unit == "target" then
 				Note(event, unit .. ": " .. AuraInfo(info))
 			end
+			local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+			if unit == "player" and type(get) == "function" then
+				local ok, a = pcall(get, "player", 1, "HARMFUL")
+				if ok and a ~= nil then
+					Note("player debuff type", ns.IsSecret(a) and "secret table"
+						or (type(a) == "table" and ("dispelName=" .. D(a.dispelName) .. " name=" .. D(a.name))) or D(a))
+				end
+			end
+		elseif event == "LOSS_OF_CONTROL_ADDED" then
+			Note(event, Args(...))
+			local loc = _G.C_LossOfControl
+			if loc and type(loc.GetActiveLossOfControlData) == "function" then
+				local ok, d = pcall(loc.GetActiveLossOfControlData, 1)
+				Note("loss of control type", ok and type(d) == "table" and ("locType=" .. D(d.locType)) or D(d))
+			end
+		elseif event == "PLAYER_TARGET_CHANGED" then
+			Note(event, Args(...))
+			if type(UnitCreatureType) == "function" then
+				local ok, kind = pcall(UnitCreatureType, "target")
+				local okName, name = pcall(UnitName, "target")
+				Note("target creature type", D(ok and kind or nil) .. " (" .. D(okName and name or nil) .. ")")
+			end
 		elseif event == "UNIT_COMBAT" then
 			local unit, action = ...
 			if unit == "target" or unit == "player" then
 				Note(event, Args(...))
+				if unit == "player" then
+					Note("UNIT_COMBAT player", Args(...))
+				end
 				if not ns.IsSecret(action) and action == "IMMUNE" then
 					Note("UNIT_COMBAT immune", Args(...))
 				end
@@ -571,6 +603,16 @@ ns.OnReady(function()
 			local unit = ...
 			if unit == "player" or unit == "target" then
 				Note(event, Args(...))
+			end
+			if unit == "target" and (event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_CHANNEL_START") then
+				local fn = event == "UNIT_SPELLCAST_START" and UnitCastingInfo or UnitChannelInfo
+				local at = event == "UNIT_SPELLCAST_START" and 8 or 7
+				if type(fn) == "function" then
+					local ok, v = pcall(function()
+						return (select(at, fn("target")))
+					end)
+					Note("target cast notInterruptible", ok and D(v) or "error")
+				end
 			end
 		else
 			Note(event, Args(...))

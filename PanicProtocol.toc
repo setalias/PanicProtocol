@@ -23,11 +23,13 @@ Probe.lua
 #@end-do-not-package@
 Reminders.lua
 ImmuneData.lua
+MobData.lua
 Matchup.lua
 Keybinds.lua
 HUD.lua
 TotemRange.lua
 Display.lua
+AlertMover.lua
 StormAura.lua
 Options.lua
 Commands.lua
