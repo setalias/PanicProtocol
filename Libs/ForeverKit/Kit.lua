@@ -5,7 +5,7 @@
 -- This file: secret-value guards, text helpers, money, events, the log and saved window spots.
 -- Nothing here reads the game at file scope.
 
-local MAJOR, MINOR = "ForeverKit-1", 10 -- raise on every kit change, so the newest copy wins
+local MAJOR, MINOR = "ForeverKit-1", 11 -- raise on every kit change, so the newest copy wins
 
 local ADDON, ns = ...
 local Kit = LibStub:NewLibrary(MAJOR, MINOR)
@@ -136,7 +136,7 @@ Kit.L = L
 Add("deDE", {
 	["Close"] = "Schließen",
 	["Remove"] = "Entfernen",
-	["Clear all"] = "Alle löschen",
+	["Clear all"] = "Alle entfernen",
 	["Click again"] = "Nochmal klicken",
 	["Click to turn it off."] = "Klicken zum Ausschalten.",
 	["Click to turn it on."] = "Klicken zum Einschalten.",
@@ -147,7 +147,7 @@ Add("frFR", {
 	["Close"] = "Fermer",
 	["Remove"] = "Retirer",
 	["Clear all"] = "Tout effacer",
-	["Click again"] = "Cliquez encore",
+	["Click again"] = "Recliquez",
 	["Click to turn it off."] = "Cliquez pour le désactiver.",
 	["Click to turn it on."] = "Cliquez pour l'activer.",
 	["Ctrl+C copies the selected text. Ctrl+A selects all. Escape closes."] =
