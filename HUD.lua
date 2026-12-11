@@ -1242,7 +1242,12 @@ local function Mark(advice, profile)
 	for i, icon in ipairs(tiles.totems) do
 		if icon.options then
 			icon.rank = rank[icon.options[1]]
-			icon.off = icon.rank == nil
+			-- A totem you have standing never fades out, advised or not: mid-fight the tiles
+			-- can't change, so a new target's pick may have no tile (sandy 2026-12-11, Grace of
+			-- Air went grey and small vs an Incendosaur until the fight ended).
+			local standing = icon.element and Matchup.dropped[icon.element] == icon.options[1]
+				and Matchup.TimeLeft(icon.element, icon.options[1]) ~= nil
+			icon.off = icon.rank == nil and not standing
 			icon.rankText:SetText(icon.rank and icon.rank ~= i and icon.rank or "")
 		end
 	end
