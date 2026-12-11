@@ -22,6 +22,7 @@ Detect.lua
 Probe.lua
 #@end-do-not-package@
 Reminders.lua
+ImmuneData.lua
 Matchup.lua
 Keybinds.lua
 HUD.lua
