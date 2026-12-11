@@ -1860,7 +1860,7 @@ function HUD.SetUnlocked(unlocked)
 	hud:SetMovable(true)
 	hud:EnableMouse(unlocked)
 	if unlocked then
-		HUD.Preview(1e9)
+		HUD.Preview(1e9, nil, { grid = true }) -- spares show, to place their group
 		mode = "unlocked"
 		hud:RegisterForDrag("LeftButton")
 		hud:SetScript("OnDragStart", hud.StartMoving)
