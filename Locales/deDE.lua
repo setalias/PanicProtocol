@@ -361,4 +361,6 @@ ns.AddLocale("deDE", {
 	["spare totems: drag here"] = "Ersatztotems: hier ziehen",
 	["Racial"] = "Volksfähigkeit",
 	["Lights up when you target an enemy player and it is ready. Click to use it."] = "Leuchtet auf, wenn du einen gegnerischen Spieler anvisierst und sie bereit ist. Klicken zum Benutzen.",
+	["Hide tiles until needed"] = "Kacheln erst bei Bedarf zeigen",
+	["Tiles the fight doesn't ask for are invisible but stay in place and clickable. Off: shown faded."] = "Kacheln, die der Kampf nicht braucht, sind unsichtbar, bleiben aber an ihrem Platz und anklickbar. Aus: blass angezeigt.",
 })
