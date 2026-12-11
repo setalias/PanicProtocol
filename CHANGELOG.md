@@ -2,6 +2,7 @@
 
 ## 0.1.1
 
+- The Lightning Bolt popup counts down until Maelstrom Weapon runs out (30 seconds from your last new stack; in a fight a hit at 5 stacks that refreshes it can't be seen, so at 5 it may read short).
 - The out of range popup counts down the seconds until Totemic Call (which pulls your totems to you) is ready.
 - Tiles the fight doesn't ask for (spare totems, shocks you don't need, the racial while not ready) are invisible until needed, still in their spot and clickable. Faded while unlocked and in previews. "Hide tiles until needed" on the Matchup HUD page.
 - Racial: your racial (Blood Fury, Berserking, War Stomp, Stoneform and the rest) sits after Totemic Call and lights up when you target an enemy player while it is ready. Click to use it. Matchup HUD page to turn off.
