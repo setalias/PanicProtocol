@@ -415,6 +415,40 @@ local function BuildTotemGroup(page)
 	end, Percent)
 end
 
+local function BuildHealth(page)
+	KeepLock(page:Buttons({
+		{ "Unlock", 100, ToggleLock },
+		{ "Reset spot", 100, function()
+			ns.HealthCue.Reset()
+		end },
+		{ "Preview", 100, function()
+			ns.Display.Show("health")
+		end },
+	}))
+	page:Section("Low health")
+	page:Check("Show it", "Lesser Healing Wave with your health percent: yellow, orange, then red, with a heartbeat."
+		.. " Below 25% a second, faster beat.", function()
+			return ns.db.health.enabled ~= false
+		end, function(v)
+			ns.db.health.enabled = v and true or false
+			ns.HealthCue.Refresh()
+		end)
+	page:Slider("Show below", nil, 10, 90, 5, function()
+		return ns.db.health.threshold or 50
+	end, function(v)
+		ns.db.health.threshold = math.floor(v + 0.5)
+		ns.HealthCue.Apply()
+	end, function(v)
+		return math.floor(v + 0.5) .. "%"
+	end)
+	page:Slider("Size", nil, 0.5, 2.5, 0.05, function()
+		return ns.db.health.scale or 1
+	end, function(v)
+		ns.db.health.scale = Round(v)
+		ns.HealthCue.Place()
+	end, Percent)
+end
+
 local function BuildStorm(page)
 	page:Section("Stormstrike")
 	page:Toggle("enabled", "Stormstrike cue", "Shows while Stormstrike is on your target, so you shock next.",
@@ -525,6 +559,8 @@ local PAGES = {
 	{ key = "matchups", label = "Matchups", subtitle = "Your totems for each class, in order.", build = BuildMatchups },
 	{ key = "shield", label = "Shield", subtitle = "Water or Lightning Shield missing in combat.", build = BuildCues,
 		db = DB("shield") },
+	{ key = "health", label = "Low health", subtitle = "Your health percent, where you are looking, when it drops.",
+		build = BuildHealth },
 	{ key = "storm", label = "Stormstrike", subtitle = "The cue that says shock now.", build = BuildStorm,
 		db = DB("storm") },
 	{ key = "weapon", label = "Weapon buff", subtitle = "Imbue gone.", build = BuildReminders,

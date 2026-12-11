@@ -45,6 +45,13 @@ ns.DEFAULTS = {
 		size = 42, -- same as the shield popup
 		point = nil,
 	},
+	health = {
+		enabled = true, -- your health percent pops up below the threshold (sandy 2026-12-11)
+		threshold = 50, -- percent
+		size = 40,
+		scale = 1,
+		point = nil, -- default: just under the shield popup
+	},
 	alert = {
 		move = true, -- put the game's big "Stunned"/"Feared" alert where you dragged it (sandy 2026-12-11)
 		hide = false, -- hide that alert entirely

@@ -354,6 +354,9 @@ function Display.EndTest()
 	if mode == "test" then
 		testUntil = 0
 	end
+	if ns.HealthCue then
+		ns.HealthCue.Preview(nil)
+	end
 	ns.HUD.EndPreview()
 	Display.Refresh()
 end
@@ -364,7 +367,7 @@ end
 -- weapon popup), storm (the Stormstrike cue on).
 Display.SCENES = {
 	{ key = "everything", label = "Everything", note = "Every piece at once.",
-		scene = { key = "ROGUE" }, shield = true, weapon = true, storm = true, range = true, bolt = true },
+		scene = { key = "ROGUE" }, shield = true, weapon = true, storm = true, range = true, bolt = true, health = 0.32 },
 	{ key = "player", label = "Player fight", note = "A Rogue: the full fight grid, Flame Shock first.",
 		scene = { key = "ROGUE", grid = true, glow = { kind = "spell", name = "Flame Shock" } } },
 	{ key = "group", label = "Group fight", note = "A Rogue and a Priest: totems for both.",
@@ -374,6 +377,8 @@ Display.SCENES = {
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = { kind = "totem" } } },
 	{ key = "caster", label = "Caster monster", note = "Grounding in the mix.",
 		scene = { key = "CASTER", name = "Dustbelcher Mystic", glow = { kind = "totem" } } },
+	{ key = "health", label = "Low health", note = "Below 25%: red, with a second, faster heartbeat.",
+		scene = { key = "WARRIOR", grid = true, glow = {} }, health = 0.18 },
 	{ key = "threats", label = "Monster threats", note = "A healer that fears and runs: Tremor first, icons say why.",
 		scene = { key = "CASTER", name = "Scarlet Abbot", traits = { fear = true, heals = true, runner = true },
 			glow = { kind = "totem" } } },
@@ -450,6 +455,9 @@ function Display.Show(key)
 	else
 		boltIcon:HideNow()
 	end
+	if ns.HealthCue then
+		ns.HealthCue.Preview(s.health)
+	end
 	return true
 end
 
@@ -507,6 +515,9 @@ function Display.SetUnlocked(unlocked)
 	if ns.AlertMover then
 		ns.AlertMover.SetUnlocked(unlocked)
 	end
+	if ns.HealthCue then
+		ns.HealthCue.SetUnlocked(unlocked)
+	end
 	if ns.Options and ns.Options.SyncLock then
 		ns.Options.SyncLock()
 	end
@@ -522,6 +533,9 @@ function Display.ResetSpots()
 	ns.db.scale = 1
 	if ns.AlertMover then
 		ns.AlertMover.Reset()
+	end
+	if ns.HealthCue then
+		ns.HealthCue.Reset()
 	end
 	ns.HUD.ResetSpot()
 	if shieldIcon then
@@ -565,6 +579,9 @@ function Display.Dock()
 end
 
 function Display.ApplyScales()
+	if ns.HealthCue then
+		ns.HealthCue.Place()
+	end
 	if shieldIcon then
 		Place(shieldIcon, "shield")
 		Place(stormIcon, "storm")
