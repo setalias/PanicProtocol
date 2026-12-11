@@ -92,6 +92,7 @@ local function Mover()
 	end)
 	mover:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
+		ns.Snap(self)
 		ns.Kit.SavePoint(ns.db.alert, self, "point")
 		ns.db.alert.move = true
 		AlertMover.Apply()

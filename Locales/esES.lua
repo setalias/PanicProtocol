@@ -309,4 +309,7 @@ ns.AddLocale("esES", {
 	["your target (a monster) shrugs that off: the HUD swaps the spell"] = "tu objetivo (un monstruo) lo ignora: el HUD cambia el hechizo",
 	["|cff66cc66In-fight tracking is set up.|r"] = "|cff66cc66El seguimiento en combate está listo.|r",
 	["|cffffcc33One setup step is missing.|r Type /cdm, open Tracked Buffs and add %s. Without it the popup can only guess from your own casts during a fight."] = "|cffffcc33Falta un paso.|r Escribe /cdm, abre los beneficios rastreados y añade %s. Sin eso, el aviso solo puede adivinar por tus propios hechizos en combate.",
+	["Snap to grid"] = "Ajustar a la cuadrícula",
+	["Pieces you drag line up on an invisible grid."] = "Las piezas que arrastras se alinean en una cuadrícula invisible.",
+	["Grid size"] = "Tamaño de la cuadrícula",
 })

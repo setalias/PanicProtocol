@@ -111,6 +111,18 @@ local function BuildGeneral(page)
 			Options.Refresh()
 		end },
 	})
+	page:Check(L["Snap to grid"], L["Pieces you drag line up on an invisible grid."], function()
+		return ns.db.snap ~= false
+	end, function(v)
+		ns.db.snap = v and true or false
+	end)
+	page:Slider(L["Grid size"], nil, 2, 32, 1, function()
+		return ns.db.gridSize or 8
+	end, function(v)
+		ns.db.gridSize = math.floor(v + 0.5)
+	end, function(v)
+		return tostring(math.floor(v + 0.5))
+	end)
 	page:Section(L["Game's stun alert"])
 	page:Check(L["Move it"], L["Puts it where you dragged it (Unlock, then drag \"stun alert\"). Off: the game's own spot."],  -- luacheck: no max line length
 		function()
@@ -407,6 +419,8 @@ local function BuildTotemGroup(page)
 	end, function(v)
 		ns.db.totemGroup.spacing = math.floor(v + 0.5)
 		ns.HUD.Relayout()
+	end, function(v)
+		return tostring(math.floor(v + 0.5))
 	end)
 	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
 		return ns.db.totemGroup.scale or 1

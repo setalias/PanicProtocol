@@ -309,4 +309,7 @@ ns.AddLocale("deDE", {
 	["your target (a monster) shrugs that off: the HUD swaps the spell"] = "dein Ziel (ein Gegner) ignoriert das: das HUD tauscht den Zauber",
 	["|cff66cc66In-fight tracking is set up.|r"] = "|cff66cc66Die Verfolgung im Kampf ist eingerichtet.|r",
 	["|cffffcc33One setup step is missing.|r Type /cdm, open Tracked Buffs and add %s. Without it the popup can only guess from your own casts during a fight."] = "|cffffcc33Ein Einrichtungsschritt fehlt.|r Gib /cdm ein, öffne Verfolgte Buffs und füge %s hinzu. Ohne das kann das Popup im Kampf nur aus deinen eigenen Zaubern schätzen.",
+	["Snap to grid"] = "Am Raster ausrichten",
+	["Pieces you drag line up on an invisible grid."] = "Gezogene Elemente richten sich an einem unsichtbaren Raster aus.",
+	["Grid size"] = "Rastergröße",
 })
