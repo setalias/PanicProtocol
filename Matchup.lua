@@ -553,6 +553,132 @@ end
 
 -- The profile for the current engagement: profile, key, target.
 -- key is a class file, "CASTER" for caster monsters, or "FIGHT" for other monsters and unknown classes.
+-- -------------------------------------------------------------------- immune monsters
+-- Some monsters shrug off a whole school (Magma Elementals and Nature, sandy 2026-12-11). The HUD
+-- then swaps the spell for one that lands: Earth Shock -> Frost Shock, and drops the rest of that
+-- school. Known per monster: a starter list by name, what you mark with /panic immune, and what
+-- the game reports as IMMUNE on your target (UNIT_COMBAT, if Forever lets it through: UNVERIFIED).
+-- Good enough for now, not perfect (sandy).
+
+Matchup.SCHOOL = {
+	["Earth Shock"] = "nature", ["Lightning Bolt"] = "nature", ["Chain Lightning"] = "nature",
+	["Flame Shock"] = "fire", ["Frost Shock"] = "frost",
+}
+local SCHOOL_BIT = { [8] = "nature", [4] = "fire", [16] = "frost" }
+-- Starter list (names as the game shows them, enUS). Learned and marked ones add to it.
+local KNOWN_IMMUNE = {
+	["Magma Elemental"] = { nature = true }, -- sandy saw it in game
+}
+-- The swap for a spell the target is immune to (nil: just leave it out).
+local SWAP = { ["Earth Shock"] = "Frost Shock", ["Flame Shock"] = "Frost Shock" }
+
+-- The key a monster is remembered by: its creature ID from the GUID, else its name.
+function Matchup.MonsterKey(t)
+	local guid = t and t.guid
+	if type(guid) == "string" then
+		local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)")
+		if (kind == "Creature" or kind == "Vehicle") and id then
+			return "npc:" .. id
+		end
+	end
+	return t and t.name and ("name:" .. t.name) or nil
+end
+
+-- Schools the target is immune to: { nature = true, ... } or nil. Players are never marked.
+function Matchup.Immune(t)
+	if not (t and t.exists and not t.player) then
+		return nil
+	end
+	local saved = ns.db and ns.db.immune or {}
+	local key = Matchup.MonsterKey(t)
+	local byName = t.name and saved["name:" .. t.name]
+	return (key and saved[key]) or byName or (t.name and KNOWN_IMMUNE[t.name]) or nil
+end
+
+-- Marks (or clears, school nil) the target as immune to a school. Returns the key used.
+function Matchup.MarkImmune(t, school)
+	local key = Matchup.MonsterKey(t)
+	if not key or not ns.db then
+		return nil
+	end
+	ns.db.immune = ns.db.immune or {}
+	if school then
+		ns.db.immune[key] = ns.db.immune[key] or {}
+		ns.db.immune[key][school] = true
+	else
+		ns.db.immune[key] = nil
+		if t.name then
+			ns.db.immune["name:" .. t.name] = nil
+		end
+	end
+	merged = {}
+	return key
+end
+
+-- A list with the spells the target is immune to swapped or left out (no duplicates).
+local function Without(list, immune)
+	local out, seen = {}, {}
+	for _, step in ipairs(list or {}) do
+		local school = type(step) == "string" and Matchup.SCHOOL[step]
+		local name = step
+		if school and immune[school] then
+			name = SWAP[step]
+			if name and immune[Matchup.SCHOOL[name]] then
+				name = nil
+			end
+		end
+		if name and not seen[name] then
+			seen[name] = true
+			out[#out + 1] = name
+		end
+	end
+	return out
+end
+
+-- The profile as it applies to this target: immune spells swapped out.
+local function ForTarget(profile, t)
+	local immune = profile and Matchup.Immune(t)
+	if not immune or next(immune) == nil then
+		return profile
+	end
+	local p = setmetatable({}, { __index = profile })
+	p.priority = Without(profile.priority or profile.offense, immune)
+	p.offense = Without(profile.offense, immune)
+	p.immune = immune
+	return p
+end
+
+-- Last nature/fire/frost spell you cast, for an IMMUNE report whose school is hidden.
+local lastSchool, lastSchoolAt = nil, -100
+ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
+	if unit ~= "player" or ns.IsSecret(spellID) or not (C_Spell and type(C_Spell.GetSpellName) == "function") then
+		return
+	end
+	local name = Plain(C_Spell.GetSpellName, spellID)
+	local school = type(name) == "string" and Matchup.SCHOOL[ns.Eng(name)]
+	if school then
+		lastSchool, lastSchoolAt = school, ns.Now()
+	end
+end)
+-- The game says your target was immune: remember it for this monster.
+ns.On("UNIT_COMBAT", function(_, unit, action, _, _, school)
+	if unit ~= "target" or ns.IsSecret(action) or action ~= "IMMUNE" then
+		return
+	end
+	local s = not ns.IsSecret(school) and SCHOOL_BIT[school]
+	if not s and ns.Now() - lastSchoolAt < 2 then
+		s = lastSchool
+	end
+	local t = Matchup.ReadTarget()
+	if s and t.exists and not t.player then
+		Matchup.MarkImmune(t, s)
+		ns.Log("Learned: " .. tostring(t.name) .. " is immune to " .. s)
+		if ns.HUD and ns.HUD.Relayout then
+			ns.HUD.Relayout()
+		end
+	end
+end)
+
 function Matchup.Current()
 	local t = Matchup.ReadTarget()
 	local pinned = ns.versus -- pinned for this session only
@@ -563,7 +689,7 @@ function Matchup.Current()
 		return Matchup.Profile(t.class), t.class, t
 	end
 	local key = (t.exists and not t.player and CASTER_CLASS[t.class or ""]) and "CASTER" or "FIGHT"
-	return Matchup.Profile(key), key, t
+	return ForTarget(Matchup.Profile(key), t), key, t
 end
 
 -- Element of a totem by name (or spell ID), or nil when it is not a totem.

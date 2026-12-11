@@ -1319,6 +1319,7 @@ function HUD.Refresh(combat)
 	local frozen = ns.db.hud.clickable and Locked() and current.key ~= nil
 	if not frozen then
 		local sig = key .. (armed and "+" or "-") .. table.concat(advice, ",")
+			.. (profile and profile.immune and ("!" .. table.concat(profile.offense, ",")) or "")
 		if sig ~= current.sig then
 			current.key, current.profile, current.sig, current.armed = key, profile, sig, armed
 			Layout(profile, advice, armed)

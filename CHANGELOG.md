@@ -6,6 +6,7 @@
 - Preview page in settings: see the HUD in 11 fight situations without a fight (player, group, monsters, Stormstrike landed, target casting, totems down, buffs missing, stunned and more). Also /panic test <situation>.
 - Tidier HUD: against monsters only your four totems show; in player fights the spare totems and shocks are half size, two to a column. Upkeep slots and trinket sit right after Fire Nova. Long monster names give way to the plan.
 - The Stormstrike cue sits left of the shield popup above your character, so there is one place to look, and no longer says "Shock now" while your shocks are cooling down.
+- Immune monsters: when a monster shrugs off a school (Magma Elementals and Nature), the HUD swaps Earth Shock for Frost Shock and skips the Lightning Bolt popup. Learned from the game where it says Immune, or mark it with /panic immune.
 - The HUD comes up whenever you target an enemy (not only players), out of combat too, so you can drop the right totems before you engage.
 - Maelstrom Weapon: at 5 stacks Lightning Bolt pops up above the shield popup, with its key (Stormstrike page).
 - Blizzard's Cooldown Manager buff icons stay hidden (they could come back now and then, also in fights).

@@ -729,6 +729,36 @@ do
 	ns.Refresh()
 	C_Spell.GetSpellInfo, C_UnitAuras.GetPlayerAuraBySpellID, C_SpellActivationOverlay = wasInfo, wasAura, nil
 end
+-- Immune monsters: the HUD swaps Earth Shock for Frost Shock.
+do
+	local wasPlayer, wasName, wasGUID, wasTarget = UnitIsPlayer, UnitName, UnitGUID, state.target
+	state.target = true
+	UnitIsPlayer = function() return false end
+	local name, guid = "Magma Elemental", "Creature-0-3110-0-8476-4038-0000AAAA"
+	UnitName = function(u) if u == "target" then return name end return "Rat" end
+	UnitGUID = function(u) if u == "target" then return guid end end
+	local p = ns.Matchup.Current()
+	local function Has(list, x) for _, v in ipairs(list) do if v == x then return true end end return false end
+	Check("starter list: Magma Elemental -> Frost Shock instead of Earth Shock",
+		Has(p.priority, "Frost Shock") and not Has(p.priority, "Earth Shock") and not Has(p.offense, "Earth Shock"))
+	name, guid = "Cave Bear", "Creature-0-3110-0-8476-1130-0000BBBB"
+	p = ns.Matchup.Current()
+	Check("normal monster -> Earth Shock stays", Has(p.priority, "Earth Shock"))
+	SlashCmdList.PANICPROTOCOL("immune nature")
+	p = ns.Matchup.Current()
+	Check("/panic immune nature -> swapped for that monster", Has(p.priority, "Frost Shock")
+		and not Has(p.priority, "Earth Shock") and ns.db.immune["npc:1130"].nature)
+	SlashCmdList.PANICPROTOCOL("immune clear")
+	Check("/panic immune clear -> back", Has(ns.Matchup.Current().priority, "Earth Shock"))
+	Fire("UNIT_COMBAT", "target", "IMMUNE", "", 0, 4)
+	p = ns.Matchup.Current()
+	Check("game reports IMMUNE (fire) -> learned", ns.db.immune["npc:1130"] and ns.db.immune["npc:1130"].fire
+		and not Has(p.offense, "Flame Shock"))
+	ns.db.immune["npc:1130"] = nil
+	Check("learning goes to the log", ns.db.log[#ns.db.log]:find("immune to fire") ~= nil)
+	table.remove(ns.db.log)
+	UnitIsPlayer, UnitName, UnitGUID, state.target = wasPlayer, wasName, wasGUID, wasTarget
+end
 -- Early weapon reminder: out of combat, inside the chosen minutes.
 do
 	local mh2 = _G.PanicProtocolReminder_main
