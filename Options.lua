@@ -428,7 +428,7 @@ local function BuildHealth(page)
 		end },
 	}))
 	page:Section(L["Low health"])
-	page:Check(L["Show it"], L["Lesser Healing Wave with your health percent: yellow, orange, then red, with a heartbeat. Below 25% a second, faster beat."], function()  -- luacheck: no max line length
+	page:Check(L["Show it"], L["Lesser Healing Wave with your health percent: gold, red below 25%. No flashing."], function()  -- luacheck: no max line length
 			return ns.db.health.enabled ~= false
 		end, function(v)
 			ns.db.health.enabled = v and true or false
