@@ -33,6 +33,8 @@
 - Time strip under the HUD tiles: a totem's time standing, a spell's cooldown, the trinket's cooldown (Matchup HUD page to turn off).
 - Global cooldown shows as a faint quick sweep on the tiles (Matchup HUD page to turn off).
 - Weapon buff popup can remind you early, out of combat: 5 minutes before it runs out by default, 1 to 30 on the Weapon buff page.
+- Fixed: a totem you have standing no longer greys out mid-fight when your next target calls for a different one.
+- Fixed: the Totem positions settings page could throw an error when opened.
 
 ## 0.0.2
 
