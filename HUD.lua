@@ -920,7 +920,7 @@ local function Layout(profile, advice, armed)
 	for _, row in ipairs(TILE_ROWS) do
 		for _, icon in ipairs(tiles[row]) do
 			icon:HideNow()
-			icon.spell, icon.element, icon.options, icon.trinketSlot = nil, nil, nil, nil
+			icon.spell, icon.element, icon.options, icon.trinketSlot, icon.racial = nil, nil, nil, nil, nil
 			icon.rank, icon.off = nil, nil
 			icon.rankText:SetText("")
 			icon.pip:Hide()
@@ -1037,6 +1037,26 @@ local function Layout(profile, advice, armed)
 			ShowKey(icon, "Totemic Call")
 			RefreshCooldown(icon)
 		end
+	end
+	-- Your racial, after them: it lights up when you target an enemy player and it is ready.
+	local racial = ns.db.hud.racial ~= false and HUD.Racial()
+	if racial then
+		local at = 1
+		for i, t in ipairs(tiles.survival) do
+			if t.frame:IsShown() then
+				at = i + 1
+			end
+		end
+		local icon = Tile("survival", at)
+		icon.x = DockX(TrinketSlot() + at - 1)
+		icon.drawn = nil
+		Draw(icon, 1)
+		Plain(icon)
+		icon.trinketSlot = nil
+		icon.spell, icon.racial = racial, true
+		icon:SetIcon(Get(C_Spell.GetSpellTexture, ns.Loc(racial)) or "Interface\\Icons\\INV_Misc_QuestionMark")
+		ShowKey(icon, racial)
+		RefreshCooldown(icon)
 	end
 	Arrange()
 	-- The soft plate reaches further right when the fight grid needs more room than usual
@@ -1435,6 +1455,37 @@ local function CrowdControlled()
 	return type(n) == "number" and not ns.IsSecret(n) and n > 0
 end
 
+-- Racials worth a press in a fight, the first one you know wins (Blood Fury, Berserking first).
+local RACIALS = { "Blood Fury", "Berserking", "War Stomp", "Stoneform", "Will of the Forsaken", "Escape Artist",
+	"Shadowmeld", "Perception", "Cannibalize" }
+HUD.RACIALS = RACIALS
+
+-- Your racial (our English name), or nil when you know none of them.
+function HUD.Racial()
+	for _, name in ipairs(RACIALS) do
+		if Get(C_Spell.GetSpellTexture, ns.Loc(name)) ~= nil then
+			return name
+		end
+	end
+	return nil
+end
+
+-- The racial tile: bright with a soft glow when your target is an enemy player and it is ready,
+-- quiet otherwise. Returns the glows used.
+local function RefreshRacial(glows, target)
+	for _, icon in ipairs(tiles.survival) do
+		if icon.racial and icon.frame:IsShown() then
+			local vsPlayer = target and target.exists and target.player and target.hostile and not target.dead
+			local on = vsPlayer and not icon.busy and HUD.Ready(icon.spell) and glows < MAX_GLOWS and true or false
+			icon.frame:SetAlpha(on and 1 or 0.35)
+			icon:Glow(on)
+			icon.lit = on
+			glows = glows + (on and 1 or 0)
+		end
+	end
+	return glows
+end
+
 -- Survival cues: your trinket glows while you are stunned, feared or otherwise controlled.
 local function RefreshSurvival(glows)
 	local cc = CrowdControlled()
@@ -1707,6 +1758,7 @@ function HUD.Refresh(combat)
 		nextUp = glows > 0 and { kind = "trinket" } or Priority(profile, advice, target)
 	end
 	glows = RefreshOffense(glows) -- the shock cue first: missing totems must not use up its glow
+	glows = RefreshRacial(glows, target)
 	RefreshTotems(glows)
 end
 

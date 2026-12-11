@@ -238,6 +238,10 @@ local function BuildHUD(page)
 	page:Toggle("recall", ns.Loc("Totemic Call"), L["Its cooldown at the HUD's bottom right."], function()
 		ns.HUD.Relayout()
 	end)
+	page:Toggle("racial", L["Racial"],
+		L["Lights up when you target an enemy player and it is ready. Click to use it."], function()
+		ns.HUD.Relayout()
+	end)
 	page:Section(L["Your target"])
 	page:Toggle("interrupt", L["Interrupt cue"],
 		L["Earth Shock glows ahead of everything else while your target is casting or channeling. Grounding Totem takes over when Earth Shock is cooling down or the monster can't be interrupted."])  -- luacheck: no max line length
