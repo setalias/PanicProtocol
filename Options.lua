@@ -111,6 +111,7 @@ local function BuildGeneral(page)
 			Options.Refresh()
 		end },
 	})
+	page:Section(L["Dragging"])
 	page:Check(L["Snap to grid"], L["Pieces you drag line up on an invisible grid."], function()
 		return ns.db.snap ~= false
 	end, function(v)
@@ -164,67 +165,12 @@ local function BuildGeneral(page)
 end
 
 local function BuildHUD(page)
-	page:Section(L["Matchup HUD"])
+	page:Section(L["When it shows"])
 	page:Toggle("enabled", L["Show the HUD"], L["The panel below your character that changes with who you fight."], Apply)
-	page:Toggle("clickable", L["Clickable buttons"],
-		L["Click a HUD icon to cast it. In a fight every totem and shock keeps one spot (the game locks clickable buttons in combat); what is lit and ranked follows who you are fighting."],  -- luacheck: no max line length
-		function()
-			ns.HUD.ApplyClicks()
-		end)
-	page:Toggle("keybinds", L["Keybinds on icons"], L["Shows the key from your action bars in each icon's corner."],
-		function()
-			ns.Keybinds.Scan()
-			ns.HUD.Relayout()
-		end)
-	page:Toggle("bars", L["Health and mana bars"], L["Yours and your target's, under the class name."], function()
-		ns.HUD.Relayout()
-	end)
-	page:Toggle("times", L["Time under the icons"],
-		L["A small strip with the seconds left: a totem's time standing, a spell's cooldown."], function()
-			ns.HUD.Relayout()
-		end)
-	page:Toggle("range", L["Totem range warning"],
-		L["When you walk out of a totem you dropped, its tile greys and its time turns red. A green dot on its strip means its buff is on you."], function()  -- luacheck: no max line length
-			ns.HUD.Relayout()
-		end)
-	page:Check(L["Out of range popup"], L["In a fight, the totem you walked out of pops up right of the shield popup."],
-		function()
-			return ns.db.rangeCue.enabled ~= false
-		end, function(v)
-			ns.db.rangeCue.enabled = v
-			Apply()
-		end)
-	page:Toggle("partyRange", L["Party range dots"],
-		L["A dot in each party member's class color above a totem while they stand in it."], function()
-			ns.TotemRange.Build()
-			ns.HUD.Relayout()
-		end)
-	page:Toggle("gcd", L["Global cooldown sweep"],
-		L["A faint quick sweep on the tiles after each cast, so you can see when the next press will land."])
-	page:Toggle("interrupt", L["Interrupt cue"],
-		L["Earth Shock glows ahead of everything else while your target is casting or channeling. Grounding Totem takes over when Earth Shock is cooling down or the monster can't be interrupted."])  -- luacheck: no max line length
-	page:Toggle("mobData", L["Know what monsters do"],
-		L["Fears, poisons, heals, runs, can't be interrupted: from classic data and what your fights show. Totems and shocks follow it, and dungeons lean toward what their monsters often do."], function()  -- luacheck: no max line length
-			ns.HUD.Relayout()
-		end)
-	page:Toggle("threats", L["Threat icons"],
-		L["Out of combat, small icons at the HUD's top right say what the targeted monster does. Hover for more."])
-	page:Toggle("dock", L["Shield and weapon buff inside the HUD"],
-		L["They appear in fixed slots at the right of the bottom row. Off: separate popups you can drag."], function()
-			ns.Display.ApplyScales()
-			ns.HUD.Relayout()
-		end)
-	page:Toggle("trinket", L["Trinket slot"], L["Your on-use trinket. It glows while you are stunned or feared."],
-		function()
-			ns.HUD.Relayout()
-		end)
-	page:Toggle("showOnPull", L["Show when you start an attack"],
-		L["Out of combat, the HUD comes up as soon as you start casting an attack spell at an enemy."])
-	page:Toggle("recall", ns.Loc("Totemic Call"), L["Its cooldown at the HUD's bottom right."], function()
-		ns.HUD.Relayout()
-	end)
 	page:Toggle("showOnTarget", L["Show when targeting an enemy"],
 		L["Out of combat too, so you can drop the right totems before the fight."], Apply)
+	page:Toggle("showOnPull", L["Show when you start an attack"],
+		L["Out of combat, the HUD comes up as soon as you start casting an attack spell at an enemy."])
 	page:Dropdown(L["Matchup"], L["Auto follows your target's class. A pick lasts until your next /reload."], function()
 		local list = { { "auto", L["Auto (target's class)"] } }
 		for _, class in ipairs(ns.Matchup.CLASSES) do
@@ -244,6 +190,65 @@ local function BuildHUD(page)
 	SizeSlider(page, L["Size"], L["Also on the General page."], function()
 		return ns.db.hud
 	end)
+	page:Section(L["On the icons"])
+	page:Toggle("clickable", L["Clickable buttons"],
+		L["Click a HUD icon to cast it. In a fight every totem and shock keeps one spot (the game locks clickable buttons in combat); what is lit and ranked follows who you are fighting."],  -- luacheck: no max line length
+		function()
+			ns.HUD.ApplyClicks()
+		end)
+	page:Toggle("keybinds", L["Keybinds on icons"], L["Shows the key from your action bars in each icon's corner."],
+		function()
+			ns.Keybinds.Scan()
+			ns.HUD.Relayout()
+		end)
+	page:Toggle("times", L["Time under the icons"],
+		L["A small strip with the seconds left: a totem's time standing, a spell's cooldown."], function()
+			ns.HUD.Relayout()
+		end)
+	page:Toggle("gcd", L["Global cooldown sweep"],
+		L["A faint quick sweep on the tiles after each cast, so you can see when the next press will land."])
+	page:Section(L["Your totems"])
+	page:Toggle("range", L["Totem range warning"],
+		L["When you walk out of a totem you dropped, its tile greys and its time turns red. A green dot on its strip means its buff is on you."], function()  -- luacheck: no max line length
+			ns.HUD.Relayout()
+		end)
+	page:Check(L["Out of range popup"], L["In a fight, the totem you walked out of pops up right of the shield popup."],
+		function()
+			return ns.db.rangeCue.enabled ~= false
+		end, function(v)
+			ns.db.rangeCue.enabled = v
+			Apply()
+		end)
+	page:Toggle("partyRange", L["Party range dots"],
+		L["A dot in each party member's class color above a totem while they stand in it."], function()
+			ns.TotemRange.Build()
+			ns.HUD.Relayout()
+		end)
+	page:Toggle("recall", ns.Loc("Totemic Call"), L["Its cooldown at the HUD's bottom right."], function()
+		ns.HUD.Relayout()
+	end)
+	page:Section(L["Your target"])
+	page:Toggle("interrupt", L["Interrupt cue"],
+		L["Earth Shock glows ahead of everything else while your target is casting or channeling. Grounding Totem takes over when Earth Shock is cooling down or the monster can't be interrupted."])  -- luacheck: no max line length
+	page:Toggle("mobData", L["Know what monsters do"],
+		L["Fears, poisons, heals, runs, can't be interrupted: from classic data and what your fights show. Totems and shocks follow it, and dungeons lean toward what their monsters often do."], function()  -- luacheck: no max line length
+			ns.HUD.Relayout()
+		end)
+	page:Toggle("threats", L["Threat icons"],
+		L["Out of combat, small icons at the HUD's top right say what the targeted monster does. Hover for more."])
+	page:Section(L["Bars and extra slots"])
+	page:Toggle("bars", L["Health and mana bars"], L["Yours and your target's, under the class name."], function()
+		ns.HUD.Relayout()
+	end)
+	page:Toggle("dock", L["Shield and weapon buff inside the HUD"],
+		L["They appear in fixed slots at the right of the bottom row. Off: separate popups you can drag."], function()
+			ns.Display.ApplyScales()
+			ns.HUD.Relayout()
+		end)
+	page:Toggle("trinket", L["Trinket slot"], L["Your on-use trinket. It glows while you are stunned or feared."],
+		function()
+			ns.HUD.Relayout()
+		end)
 end
 
 -- A class file as a name ("ROGUE" -> "Rogue"; FIGHT reads as monsters).
@@ -698,16 +703,21 @@ local function BuildCommands(page)
 	})
 end
 
+-- The menu: the addon itself, the HUD and its totems, then the cues that pop up on their own.
 local PAGES = {
+	{ group = "PanicProtocol" },
 	{ key = "general", label = L["General"], subtitle = L["On, size, spots."], build = BuildGeneral },
 	{ key = "preview", label = L["Preview"], subtitle = L["Fight situations, without a fight."], build = BuildPreview },
+	{ key = "commands", label = L["Commands"], subtitle = L["Type these in chat."], build = BuildCommands },
+	{ group = L["HUD and totems"] },
 	{ key = "hud", label = L["Matchup HUD"], subtitle = L["The panel that changes with who you fight."], build = BuildHUD,
 		db = DB("hud") },
+	{ key = "matchups", label = L["Matchups"], subtitle = L["Your totems for each class, in order."], build = BuildMatchups },  -- luacheck: no max line length
 	{ key = "totemgroup", label = L["Totem positions"], subtitle = L["Where the totems to drop sit: spot, angle, spacing."],  -- luacheck: no max line length
 		build = BuildTotemGroup },
 	{ key = "picker", label = L["Totem picker"], subtitle = L["Any totem in a click or two, with its time."],
 		build = BuildPicker },
-	{ key = "matchups", label = L["Matchups"], subtitle = L["Your totems for each class, in order."], build = BuildMatchups },  -- luacheck: no max line length
+	{ group = L["Cues"] },
 	{ key = "shield", label = L["Shield"], subtitle = L["Water or Lightning Shield missing in combat."], build = BuildCues,
 		db = DB("shield") },
 	{ key = "health", label = L["Low health"], subtitle = L["Your health percent, where you are looking, when it drops."],
@@ -718,7 +728,6 @@ local PAGES = {
 		db = DB("weapon") },
 	{ key = "totems", label = L["Totem popups"], subtitle = L["Empty totem slots in combat."], build = BuildTotems,
 		db = DB("totems") },
-	{ key = "commands", label = L["Commands"], subtitle = L["Type these in chat."], build = BuildCommands },
 }
 
 -- ----------------------------------------------------------------- the window
@@ -740,6 +749,8 @@ local function Window()
 			ns.Display.Test()
 		end } },
 		onError = ns.Log,
+		version = Kit.Version(ns.ADDON),
+		suite = "PanicProtocol",
 	})
 	Options.pages = win.pages -- for tests
 	return win
@@ -813,6 +824,10 @@ ns.On("PLAYER_LOGIN", function()
 	if not ns.db then
 		return
 	end
+	-- The other Forever addons' settings windows offer this one at the foot of their menu.
+	Kit.RegisterSuite({ key = "PanicProtocol", title = ns.TITLE, icon = ICON, open = function()
+		Options.Open()
+	end, window = Window })
 	for name, fn in pairs({ options = AddOnsPage, compartment = Compartment }) do
 		local ok, err = pcall(fn)
 		if not ok then

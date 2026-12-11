@@ -5,7 +5,7 @@
 -- This file: secret-value guards, text helpers, money, events, the log and saved window spots.
 -- Nothing here reads the game at file scope.
 
-local MAJOR, MINOR = "ForeverKit-1", 11 -- raise on every kit change, so the newest copy wins
+local MAJOR, MINOR = "ForeverKit-1", 12 -- raise on every kit change, so the newest copy wins
 
 local ADDON, ns = ...
 local Kit = LibStub:NewLibrary(MAJOR, MINOR)
@@ -134,6 +134,15 @@ end
 local L, Add = Kit.NewLocale()
 Kit.L = L
 Add("deDE", {
+	["Search"] = "Suchen",
+	["%s is on"] = "%s ist an",
+	["%s is off"] = "%s ist aus",
+	["%s is off. Turn it on with the power button in the menu."] =
+		"%s ist aus. Schalte es mit dem Ein/Aus-Knopf im Menü ein.",
+	["Nothing found for \"%s\". Try another word."] = "Nichts gefunden für \"%s\". Versuch ein anderes Wort.",
+	["1 setting found. Click it to go there."] = "1 Einstellung gefunden. Klick sie an, um hinzuspringen.",
+	["%d settings found. Click one to go there."] = "%d Einstellungen gefunden. Klick eine an, um hinzuspringen.",
+	["Click to open its settings."] = "Klicken, um die Einstellungen zu öffnen.",
 	["Close"] = "Schließen",
 	["Remove"] = "Entfernen",
 	["Clear all"] = "Alle entfernen",
@@ -144,6 +153,15 @@ Add("deDE", {
 		"Strg+C kopiert den markierten Text. Strg+A markiert alles. Esc schließt.",
 })
 Add("frFR", {
+	["Search"] = "Rechercher",
+	["%s is on"] = "%s est activé",
+	["%s is off"] = "%s est désactivé",
+	["%s is off. Turn it on with the power button in the menu."] =
+		"%s est désactivé. Activez-le avec le bouton marche/arrêt du menu.",
+	["Nothing found for \"%s\". Try another word."] = "Rien trouvé pour \"%s\". Essayez un autre mot.",
+	["1 setting found. Click it to go there."] = "1 réglage trouvé. Cliquez dessus pour y aller.",
+	["%d settings found. Click one to go there."] = "%d réglages trouvés. Cliquez sur l'un d'eux pour y aller.",
+	["Click to open its settings."] = "Cliquez pour ouvrir ses réglages.",
 	["Close"] = "Fermer",
 	["Remove"] = "Retirer",
 	["Clear all"] = "Tout effacer",
@@ -154,6 +172,15 @@ Add("frFR", {
 		"Ctrl+C copie le texte sélectionné. Ctrl+A sélectionne tout. Échap ferme.",
 })
 Add("esES", {
+	["Search"] = "Buscar",
+	["%s is on"] = "%s está activado",
+	["%s is off"] = "%s está desactivado",
+	["%s is off. Turn it on with the power button in the menu."] =
+		"%s está desactivado. Actívalo con el botón de encendido del menú.",
+	["Nothing found for \"%s\". Try another word."] = "No se encontró nada para \"%s\". Prueba con otra palabra.",
+	["1 setting found. Click it to go there."] = "1 ajuste encontrado. Haz clic para ir a él.",
+	["%d settings found. Click one to go there."] = "%d ajustes encontrados. Haz clic en uno para ir a él.",
+	["Click to open its settings."] = "Haz clic para abrir sus ajustes.",
 	["Close"] = "Cerrar",
 	["Remove"] = "Quitar",
 	["Clear all"] = "Borrar todo",

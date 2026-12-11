@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings: the menu is grouped (PanicProtocol, HUD and totems, Cues), the Matchup HUD page is split into sections, and a search box finds any setting on any page.
 - Translations reviewed: more natural German, French and Spanish, the game's own terms, shorter button labels.
 
 ## 0.1.0
