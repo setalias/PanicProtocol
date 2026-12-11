@@ -1,7 +1,6 @@
--- ForeverKit text window: a movable window with a copyable, scrollable edit box. The text is
--- selected when shown, so Ctrl+C copies it at once; Ctrl+A selects it again and Escape closes
--- it. Built on first use from templates Blizzard's own Forever UI uses (ButtonFrameTemplate,
--- UIPanelScrollFrameTemplate).
+-- ForeverKit text window: a movable window with a copyable, scrollable edit box, in the kit's
+-- panel look (Panel.lua, loaded before this file). The text is selected when shown, so Ctrl+C
+-- copies it at once; Ctrl+A selects it again and Escape closes it.
 --
 --   local W = Kit.NewTextWindow("MyAddonTextWindow")
 --   W:Show(title, text)  W:Hide()  W:IsShown()
@@ -18,41 +17,35 @@ local TextWindow = Kit.TextWindow or {}
 Kit.TextWindow = TextWindow
 TextWindow.__index = TextWindow
 
--- Creates the window: a movable frame with a scrolling, selectable edit box.
+-- Creates the window: a panel with a hint line over a scrolling, selectable edit box.
 function TextWindow:Build()
-	local name = self.name
-	local frame = CreateFrame("Frame", name, UIParent, "ButtonFrameTemplate")
-	self.frame = frame
-	frame:SetSize(WIDTH, HEIGHT)
-	frame:SetPoint("CENTER")
-	frame:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window (DIALOG), whose frames sit at high levels
-	frame:SetToplevel(true)
-	frame:SetMovable(true)
-	frame:EnableMouse(true)
-	frame:RegisterForDrag("LeftButton")
-	frame:SetScript("OnDragStart", frame.StartMoving)
-	frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-	frame:SetClampedToScreen(true)
-	frame:Hide()
-	table.insert(UISpecialFrames, name)
-	if type(ButtonFrameTemplate_HidePortrait) == "function" then
-		pcall(ButtonFrameTemplate_HidePortrait, frame)
-	end
+	local C = Kit.COLORS
+	local panel = Kit.NewPanel({ name = self.name, title = "", width = WIDTH, height = HEIGHT })
+	local frame = panel.frame
+	self.panel, self.frame = panel, frame
 
-	local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	hint:SetPoint("TOPLEFT", 14, -32)
-	hint:SetText("Ctrl+C copies the selected text. Ctrl+A selects all. Escape closes.")
+	local hint = Kit.Text(panel.body, 10, C.dim)
+	hint:SetPoint("TOPLEFT")
+	hint:SetText(Kit.L["Ctrl+C copies the selected text. Ctrl+A selects all. Escape closes."])
 	frame.hint = hint
 
-	local scroll = CreateFrame("ScrollFrame", name .. "Scroll", frame, "UIPanelScrollFrameTemplate")
-	scroll:SetPoint("TOPLEFT", 14, -52)
-	scroll:SetPoint("BOTTOMRIGHT", -34, 14)
+	-- The text sits in a darker box, like the settings window's edit boxes.
+	local well = CreateFrame("Frame", nil, panel.body)
+	well:SetPoint("TOPLEFT", 0, -18)
+	well:SetPoint("BOTTOMRIGHT")
+	Kit.Tex(well, C.box):SetAllPoints()
+	Kit.Outline(well, C.border)
+	local inner = CreateFrame("Frame", nil, well)
+	inner:SetPoint("TOPLEFT", 8, -6)
+	inner:SetPoint("BOTTOMRIGHT", -8, 6)
+	local scroll, content = Kit.ScrollArea(inner)
 	frame.scroll = scroll
 
-	local box = CreateFrame("EditBox", name .. "Text", scroll)
+	local box = CreateFrame("EditBox", self.name .. "Text", scroll)
 	box:SetMultiLine(true)
 	box:SetAutoFocus(false)
-	box:SetFontObject("ChatFontNormal")
+	box:SetFont(_G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 12, "")
+	box:SetTextColor(C.text[1], C.text[2], C.text[3], 1)
 	box:SetWidth(WIDTH - 60)
 	box:SetMaxLetters(0)
 	box:SetScript("OnEscapePressed", function()
@@ -69,8 +62,17 @@ function TextWindow:Build()
 			b:SetText(frame.text)
 			b:HighlightText()
 		end
+		scroll.Update()
 	end)
+	-- The edit box is the scrolled content (the area's own content frame stays unused).
+	content:Hide()
 	scroll:SetScrollChild(box)
+	scroll.Update = (function(update)
+		return function()
+			content:SetHeight(box:GetHeight() or 0)
+			update()
+		end
+	end)(scroll.Update)
 	frame.box = box
 end
 
@@ -80,9 +82,7 @@ function TextWindow:Show(title, text)
 		self:Build()
 	end
 	local frame = self.frame
-	if frame.SetTitle then
-		frame:SetTitle(title)
-	end
+	self.panel:SetTitle(title)
 	frame.text = text
 	frame.box:SetText(text)
 	frame:Show()
@@ -91,6 +91,7 @@ function TextWindow:Show(title, text)
 	frame.box:SetCursorPosition(0)
 	frame.box:HighlightText()
 	frame.scroll:SetVerticalScroll(0)
+	frame.scroll.Update()
 end
 
 -- Closes the window.

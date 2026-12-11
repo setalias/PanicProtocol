@@ -7,6 +7,7 @@
 -- game evaluates curves (UnitHealthPercent with a curve) and the results go straight into colors
 -- and text. Above the threshold every piece's color has alpha 0, so it is invisible.
 local _, ns = ...
+local L = ns.L
 
 local HealthCue = {}
 ns.HealthCue = HealthCue
@@ -300,7 +301,7 @@ function HealthCue.SetUnlocked(unlocked)
 	if unlocked then
 		f:RegisterForDrag("LeftButton")
 	end
-	f.label:SetText(unlocked and "health" or "")
+	f.label:SetText(unlocked and L["health"] or "")
 	previewPct = 0.32
 	HealthCue.Refresh()
 end

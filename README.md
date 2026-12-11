@@ -4,6 +4,8 @@
 
 Built for **WoW: Forever**.
 
+Languages: English, Deutsch, Français, Español.
+
 ## Features
 
 *   **Matchup HUD.** Reads your target's class and shows the plan for that fight.

@@ -1,19 +1,33 @@
 ## Interface: 16001
 ## Title: PanicProtocol
 ## Notes: Combat focus HUD that changes with who you fight. Enhancement Shaman first. /panic
+## Notes-deDE: Kampf-HUD, das sich mit deinem Gegner ändert. Zuerst für Verstärkungsschamanen. /panic
+## Notes-frFR: HUD de combat qui change selon votre adversaire. Chaman Amélioration d'abord. /panic
+## Notes-esES: HUD de combate que cambia según tu rival. Primero para chamán de Mejora. /panic
+## Notes-esMX: HUD de combate que cambia según tu rival. Primero para chamán de Mejora. /panic
 ## Author: rooster808
 ## Version: @project-version@
 ## Category: Combat
+## Category-deDE: Kampf
+## Category-frFR: Combat
+## Category-esES: Combate
+## Category-esMX: Combate
+## X-Localizations: enUS, deDE, frFR, esES, esMX
 ## IconTexture: Interface\Icons\Spell_Nature_EarthShock
 ## SavedVariables: PanicProtocolDB
 ## X-Curse-Project-ID: 1857876
 
 Libs\LibStub\LibStub.lua
 Libs\ForeverKit\Kit.lua
+Libs\ForeverKit\Items.lua
 Libs\ForeverKit\Settings.lua
+Libs\ForeverKit\Panel.lua
 Libs\ForeverKit\TextWindow.lua
 Libs\ForeverKit\Minimap.lua
 Core.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
 Spells.lua
 Icon.lua
 CDM.lua

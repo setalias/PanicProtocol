@@ -11,6 +11,7 @@
 -- otherwise. At most three things glow at once. Rows never reorder inside a matchup.
 
 local _, ns = ...
+local L = ns.L
 local Kit = ns.Kit
 local Matchup = ns.Matchup
 
@@ -669,7 +670,7 @@ local function Build()
 	hint:SetFont(FONT, 12, "OUTLINE")
 	hint:SetPoint("BOTTOM", parts.group, "TOP", 0, 12)
 	hint:SetTextColor(1, 0.92, 0.7)
-	hint:SetText("totems: drag here")
+	hint:SetText(L["totems: drag here"])
 	hint:Hide()
 	parts.groupHandle, parts.groupHint = handle, hint
 
@@ -1082,13 +1083,13 @@ end
 -- What the monster does, as small icons at the header's right end (out of combat only, so you
 -- can plan the pull). Most urgent first, at most three. Hover for what it means.
 local THREATS = {
-	{ "noInterrupt", "Spell_Nature_EarthShock", "Can't be interrupted", "Earth Shock won't stop its casts.", true },
-	{ "fear", "Spell_Shadow_Possession", "Fears", "Drop Tremor Totem before the pull." },
-	{ "poison", "Spell_Nature_NullifyPoison", "Poisons", "Poison Cleansing Totem clears it." },
-	{ "disease", "Spell_Holy_NullifyDisease", "Spreads disease", "Disease Cleansing Totem clears it." },
-	{ "heals", "Spell_Holy_Heal", "Heals", "Save Earth Shock for the heal." },
-	{ "runner", "Ability_Rogue_Sprint", "Runs when low", "Frost Shock or Earthbind keeps it from pulling more." },
-	{ "buff", "Spell_Nature_Purge", "Buffs itself", "Purge it." },
+	{ "noInterrupt", "Spell_Nature_EarthShock", L["Can't be interrupted"], L["Earth Shock won't stop its casts."], true },
+	{ "fear", "Spell_Shadow_Possession", L["Fears"], L["Drop Tremor Totem before the pull."] },
+	{ "poison", "Spell_Nature_NullifyPoison", L["Poisons"], L["Poison Cleansing Totem clears it."] },
+	{ "disease", "Spell_Holy_NullifyDisease", L["Spreads disease"], L["Disease Cleansing Totem clears it."] },
+	{ "heals", "Spell_Holy_Heal", L["Heals"], L["Save Earth Shock for the heal."] },
+	{ "runner", "Ability_Rogue_Sprint", L["Runs when low"], L["Frost Shock or Earthbind keeps it from pulling more."] },
+	{ "buff", "Spell_Nature_Purge", L["Buffs itself"], L["Purge it."] },
 }
 HUD.THREATS = THREATS
 local THREAT_SIZE = 18
@@ -1112,7 +1113,7 @@ local function ThreatIcon(i)
 			tip:SetOwner(self, "ANCHOR_RIGHT")
 			tip:SetText(self.what[3], 1, 0.82, 0)
 			tip:AddLine(self.what[4], 0.9, 0.9, 0.9, true)
-			tip:AddLine("From classic data and your fights. Forever may differ.", 0.6, 0.6, 0.6, true)
+			tip:AddLine(L["From classic data and your fights. Forever may differ."], 0.6, 0.6, 0.6, true)
 			tip:Show()
 		end
 	end)
@@ -1171,7 +1172,7 @@ local function RefreshHeader(key, profile, target)
 	else
 		icon:SetTexture(FIGHT_ICON)
 		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-		parts.title:SetText(target.exists and target.name or "Fight")
+		parts.title:SetText(target.exists and target.name or L["Fight"])
 		parts.title:SetTextColor(0.95, 0.85, 0.6)
 	end
 	parts.plan:SetText(profile.plan)
