@@ -6,6 +6,9 @@ local Kit = LibStub("ForeverKit-1")
 ns.Kit = Kit
 ns.ADDON = ADDON
 ns.TITLE = "PanicProtocol"
+-- Translations: L[english] gives the client's language, or the English text itself.
+-- Locales/*.lua fill it, one file per language.
+ns.L, ns.AddLocale = Kit.NewLocale()
 
 -- Settings and their first values. Missing keys are filled from here on every login.
 ns.DEFAULTS = {

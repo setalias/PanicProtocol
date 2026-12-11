@@ -5,7 +5,7 @@
 -- This file: secret-value guards, text helpers, money, events, the log and saved window spots.
 -- Nothing here reads the game at file scope.
 
-local MAJOR, MINOR = "ForeverKit-1", 4 -- raise on every kit change, so the newest copy wins
+local MAJOR, MINOR = "ForeverKit-1", 10 -- raise on every kit change, so the newest copy wins
 
 local ADDON, ns = ...
 local Kit = LibStub:NewLibrary(MAJOR, MINOR)
@@ -95,6 +95,75 @@ function Kit.Version(addon)
 	return version
 end
 
+-- -------------------------------------------------------------------- translations
+
+-- The client's language ("deDE"). Latin American Spanish reads the Spanish (Spain) text.
+function Kit.Locale()
+	local code = type(GetLocale) == "function" and GetLocale() or "enUS"
+	if code == "esMX" then
+		return "esES"
+	end
+	return code
+end
+
+-- A translation table for an addon: L["English text"] gives the client's language, or the
+-- English text itself when there is no translation. Add(code, strings) fills it, and only keeps
+-- the strings of the client's own language. Usage:
+--   local L, Add = Kit.NewLocale()
+--   Add("deDE", { ["Close"] = "Schließen" })
+function Kit.NewLocale()
+	local L = setmetatable({}, {
+		__index = function(_, key)
+			return key
+		end,
+	})
+	local mine = Kit.Locale()
+	local function Add(code, strings)
+		if code == mine and type(strings) == "table" then
+			for english, text in pairs(strings) do
+				if type(text) == "string" and text ~= "" then
+					rawset(L, english, text)
+				end
+			end
+		end
+	end
+	return L, Add
+end
+
+-- The kit's own words (buttons, hints), in every language the addons ship.
+local L, Add = Kit.NewLocale()
+Kit.L = L
+Add("deDE", {
+	["Close"] = "Schließen",
+	["Remove"] = "Entfernen",
+	["Clear all"] = "Alle löschen",
+	["Click again"] = "Nochmal klicken",
+	["Click to turn it off."] = "Klicken zum Ausschalten.",
+	["Click to turn it on."] = "Klicken zum Einschalten.",
+	["Ctrl+C copies the selected text. Ctrl+A selects all. Escape closes."] =
+		"Strg+C kopiert den markierten Text. Strg+A markiert alles. Esc schließt.",
+})
+Add("frFR", {
+	["Close"] = "Fermer",
+	["Remove"] = "Retirer",
+	["Clear all"] = "Tout effacer",
+	["Click again"] = "Cliquez encore",
+	["Click to turn it off."] = "Cliquez pour le désactiver.",
+	["Click to turn it on."] = "Cliquez pour l'activer.",
+	["Ctrl+C copies the selected text. Ctrl+A selects all. Escape closes."] =
+		"Ctrl+C copie le texte sélectionné. Ctrl+A sélectionne tout. Échap ferme.",
+})
+Add("esES", {
+	["Close"] = "Cerrar",
+	["Remove"] = "Quitar",
+	["Clear all"] = "Borrar todo",
+	["Click again"] = "Haz clic otra vez",
+	["Click to turn it off."] = "Haz clic para desactivarlo.",
+	["Click to turn it on."] = "Haz clic para activarlo.",
+	["Ctrl+C copies the selected text. Ctrl+A selects all. Escape closes."] =
+		"Ctrl+C copia el texto seleccionado. Ctrl+A selecciona todo. Esc cierra.",
+})
+
 -- -------------------------------------------------------------------- money
 
 -- "1g 2s 3c", "2s 3c" or "3c". "?" for anything but a number.
@@ -105,12 +174,14 @@ function Kit.MoneyText(copper)
 	local g = math.floor(copper / 10000)
 	local s = math.floor(copper / 100) % 100
 	local c = copper % 100
+	-- The game's own coin letters ("g s c", German "g s k").
+	local G, S, C = GOLD_AMOUNT_SYMBOL or "g", SILVER_AMOUNT_SYMBOL or "s", COPPER_AMOUNT_SYMBOL or "c"
 	if g > 0 then
-		return ("%dg %ds %dc"):format(g, s, c)
+		return ("%d%s %d%s %d%s"):format(g, G, s, S, c, C)
 	elseif s > 0 then
-		return ("%ds %dc"):format(s, c)
+		return ("%d%s %d%s"):format(s, S, c, C)
 	end
-	return ("%dc"):format(c)
+	return ("%d%s"):format(c, C)
 end
 
 -- Money with the game's coin icons where the client offers them, else Kit.MoneyText.
@@ -192,5 +263,44 @@ function Kit.RestorePoint(db, frame, key)
 	end
 	frame:ClearAllPoints()
 	frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+	return true
+end
+
+-- -------------------------------------------------------------------- right-click menus
+
+-- Menus lifted by Kit.LiftMenu: [menu] = the strata it had, put back when it closes (the game
+-- reuses menu frames for every addon's menus).
+local lifted = setmetatable({}, { __mode = "k" })
+
+-- Puts a game menu above every window, ours included: our windows sit in FULLSCREEN_DIALOG (over
+-- the settings window), where the game's menus open too and so ended up behind them.
+function Kit.LiftMenu(menu)
+	if type(menu) ~= "table" or type(menu.SetFrameStrata) ~= "function" then
+		return
+	end
+	if not lifted[menu] then
+		lifted[menu] = menu.GetFrameStrata and menu:GetFrameStrata() or "FULLSCREEN_DIALOG"
+		if menu.HookScript then
+			menu:HookScript("OnHide", function(self)
+				if lifted[self] then
+					self:SetFrameStrata(lifted[self])
+				end
+			end)
+		end
+	end
+	menu:SetFrameStrata("TOOLTIP")
+	if menu.Raise then
+		menu:Raise()
+	end
+end
+
+-- Opens the game's right-click menu (MenuUtil.CreateContextMenu) at owner, above our windows.
+-- generator(owner, root) fills it. Returns false when the client has no such menus.
+function Kit.ContextMenu(owner, generator)
+	local M = _G.MenuUtil
+	if type(M) ~= "table" or type(M.CreateContextMenu) ~= "function" then
+		return false
+	end
+	Kit.LiftMenu(M.CreateContextMenu(owner, generator))
 	return true
 end

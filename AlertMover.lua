@@ -3,6 +3,7 @@
 -- Unlock button; size and hide on the General page. The game's frame is only moved and scaled,
 -- never changed otherwise, and only out of combat.
 local _, ns = ...
+local L = ns.L
 
 local AlertMover = {}
 ns.AlertMover = AlertMover
@@ -84,7 +85,7 @@ local function Mover()
 	local text = mover:CreateFontString(nil, "OVERLAY")
 	text:SetFont("Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
 	text:SetPoint("CENTER")
-	text:SetText("stun alert")
+	text:SetText(L["stun alert"])
 	text:SetTextColor(1, 0.82, 0)
 	mover:SetScript("OnDragStart", function(self)
 		self:StartMoving()

@@ -11,3 +11,4 @@ read_globals = {
 	"CombatLogGetCurrentEventInfo", "unpack", "_G", "GetActionInfo", "GetMacroSpell", "UnitPosition", "GetMacroBody", "GetActionText", "GetBindingKey",
 	"GetInventoryItemTexture", "GetInventoryItemCooldown", "UnitPower", "UnitPowerMax", "UnitHealthPercent", "EnumerateFrames", "Minimap", "GameTooltip",
 }
+files["Locales/**"] = { max_line_length = false }

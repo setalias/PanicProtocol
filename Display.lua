@@ -5,6 +5,7 @@
 -- Both sit in fixed spots (drag them with /panic unlock) and never rearrange.
 
 local _, ns = ...
+local L = ns.L
 local Spells = ns.Spells
 local Detect = ns.Detect
 local Kit = ns.Kit
@@ -84,7 +85,7 @@ local function ShowShield(s, preview)
 	shieldIcon:SetIcon(Spells.Icon(s.key or "water"))
 	shieldIcon:SetCount(nil)
 	shieldIcon:ClearTimer()
-	shieldIcon:SetLabel(preview and not ns.HUD.ShieldDocked() and "Shield popup" or nil)
+	shieldIcon:SetLabel(preview and not ns.HUD.ShieldDocked() and L["Shield popup"] or nil)
 	shieldIcon:SetEstimated(false)
 	shieldIcon:Glow(ns.UpkeepGlow())
 	shieldIcon:Appear()
@@ -99,7 +100,7 @@ local function ShowStorm(t, preview)
 	end
 	-- "Shock now" only while Earth Shock is actually ready (shocks share a cooldown).
 	local ready = preview or not (ns.HUD and ns.HUD.Ready) or ns.HUD.Ready("Earth Shock")
-	stormIcon:SetLabel(preview and "Stormstrike cue" or (ready and ns.db.storm.label or nil))
+	stormIcon:SetLabel(preview and L["Stormstrike cue"] or (ready and L[ns.db.storm.label] or nil))
 	stormIcon:SetEstimated(t.source == "cast")
 	stormIcon:Glow(true)
 	stormIcon:Appear()
@@ -112,7 +113,7 @@ local function ShowRange(name, preview)
 		local ok, tex = pcall(C_Spell.GetSpellTexture, ns.Loc(name))
 		rangeIcon:SetIcon(ok and not ns.IsSecret(tex) and tex or 136098)
 	end
-	rangeIcon:SetLabel(preview and "Totem range" or "Out of range")
+	rangeIcon:SetLabel(preview and L["Totem range"] or L["Out of range"])
 	rangeIcon:SetEstimated(false)
 	rangeIcon:Glow(preview or ns.UpkeepGlow())
 	rangeIcon:Appear()
@@ -223,7 +224,7 @@ local function ShowBolt(stacks, preview)
 	if stacks == 5 then
 		boltIcon.stackText:SetText("")
 		local key = ns.Keybinds and ns.Keybinds.For and ns.Keybinds.For(Spells.LIST.lightningBolt.name)
-		boltIcon:SetLabel(preview and "Maelstrom 5" or (key and ("Bolt now (" .. key .. ")") or "Bolt now"))
+		boltIcon:SetLabel(preview and L["Maelstrom 5"] or (key and L["Bolt now (%s)"]:format(key) or L["Bolt now"]))
 		boltIcon:Glow(true)
 	else
 		boltIcon:SetLabel(nil)
@@ -366,41 +367,41 @@ end
 -- starts. Fields: see HUD.Preview, plus shield/weapon (popups shown), early (minutes on the
 -- weapon popup), storm (the Stormstrike cue on).
 Display.SCENES = {
-	{ key = "everything", label = "Everything", note = "Every piece at once.",
+	{ key = "everything", label = L["Everything"], note = L["Every piece at once."],
 		scene = { key = "ROGUE" }, shield = true, weapon = true, storm = true, range = true, bolt = true, health = 0.32 },
-	{ key = "player", label = "Player fight", note = "A Rogue: the full fight grid, Flame Shock first.",
+	{ key = "player", label = L["Player fight"], note = L["A Rogue: the full fight grid, Flame Shock first."],
 		scene = { key = "ROGUE", grid = true, glow = { kind = "spell", name = "Flame Shock" } } },
-	{ key = "group", label = "Group fight", note = "A Rogue and a Priest: totems for both.",
+	{ key = "group", label = L["Group fight"], note = L["A Rogue and a Priest: totems for both."],
 		scene = { key = "ROGUE", roster = { "ROGUE", "PRIEST" }, grid = true,
 			glow = { kind = "spell", name = "Stormstrike" } } },
-	{ key = "monster", label = "Melee monster", note = "Your four monster totems, the first one to drop.",
+	{ key = "monster", label = L["Melee monster"], note = L["Your four monster totems, the first one to drop."],
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = { kind = "totem" } } },
-	{ key = "caster", label = "Caster monster", note = "Grounding in the mix.",
+	{ key = "caster", label = L["Caster monster"], note = L["Grounding in the mix."],
 		scene = { key = "CASTER", name = "Dustbelcher Mystic", glow = { kind = "totem" } } },
-	{ key = "health", label = "Low health", note = "Below 25%: red, with a second, faster heartbeat.",
+	{ key = "health", label = L["Low health"], note = L["Below 25%: red, with a second, faster heartbeat."],
 		scene = { key = "WARRIOR", grid = true, glow = {} }, health = 0.18 },
-	{ key = "threats", label = "Monster threats", note = "A healer that fears and runs: Tremor first, icons say why.",
+	{ key = "threats", label = L["Monster threats"], note = L["A healer that fears and runs: Tremor first, icons say why."],  -- luacheck: no max line length
 		scene = { key = "CASTER", name = "Scarlet Abbot", traits = { fear = true, heals = true, runner = true },
 			glow = { kind = "totem" } } },
-	{ key = "storm", label = "Stormstrike landed", note = "Stormstrike cooling down, Earth Shock next.",
+	{ key = "storm", label = L["Stormstrike landed"], note = L["Stormstrike cooling down, Earth Shock next."],
 		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "spell", name = "Earth Shock" },
 			cooling = { Stormstrike = 6 } }, storm = true },
-	{ key = "maelstrom", label = "Maelstrom 5", note = "Five Maelstrom Weapon stacks: instant Lightning Bolt.",
+	{ key = "maelstrom", label = L["Maelstrom 5"], note = L["Five Maelstrom Weapon stacks: instant Lightning Bolt."],
 		scene = { key = "FIGHT", name = "Glassweb Spider", glow = {} }, bolt = 5 },
-	{ key = "building", label = "Maelstrom 3 and 4", note = "Building up: small and grey at 3, bigger at 4, no glow yet.",
+	{ key = "building", label = L["Maelstrom 3 and 4"], note = L["Building up: small and grey at 3, bigger at 4, no glow yet."],  -- luacheck: no max line length
 		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "spell", name = "Stormstrike" } }, bolt = 4 },
-	{ key = "cooldown", label = "Everything cooling", note = "Shocks and Stormstrike down: a totem next.",
+	{ key = "cooldown", label = L["Everything cooling"], note = L["Shocks and Stormstrike down: a totem next."],
 		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "totem" },
 			cooling = { Stormstrike = 5, ["Earth Shock"] = 3, ["Flame Shock"] = 3, ["Frost Shock"] = 3 } },
 		storm = true },
-	{ key = "casting", label = "Target casting", note = "A Mage mid-cast: Earth Shock to interrupt.",
+	{ key = "casting", label = L["Target casting"], note = L["A Mage mid-cast: Earth Shock to interrupt."],
 		scene = { key = "MAGE", grid = true, glow = { kind = "spell", name = "Earth Shock", interrupt = true } } },
-	{ key = "totems", label = "Totems down", note = "Times under them, one you walked out of.",
+	{ key = "totems", label = L["Totems down"], note = L["Times under them, one you walked out of."],
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", standing = { 38, 252, 65 }, far = 2,
 			glow = { kind = "spell", name = "Stormstrike" } }, range = true },
-	{ key = "upkeep", label = "Buffs missing", note = "Shield gone, weapon buff running out.",
+	{ key = "upkeep", label = L["Buffs missing"], note = L["Shield gone, weapon buff running out."],
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = {} }, shield = true, weapon = true, early = 4 },
-	{ key = "held", label = "Stunned", note = "A Warrior has you stunned: your trinket lights up.",
+	{ key = "held", label = L["Stunned"], note = L["A Warrior has you stunned: your trinket lights up."],
 		scene = { key = "WARRIOR", grid = true, cc = true, glow = {} } },
 }
 

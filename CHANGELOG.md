@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Now in German, French and Spanish: settings, HUD plans, threat icons, cues and chat replies follow your game language. Spell names come from the game itself.
 - Low health cue: below 50% (your pick, 10 to 90) a Lesser Healing Wave icon pops up with your health percent, yellow to orange to red, with a heartbeat glow and a second, faster beat below 25%. Move it on its own with Unlock. Settings > Low health, preview under Preview > Low health.
 - Knows what monsters do: about 3,000 classic monsters listed (fear, poison, disease, heals, buffs itself, runs when low, can't be interrupted or slowed, spell school, high resistances). Tremor, Poison or Disease Cleansing comes first in the four totems and glows before the pull; healers keep Earth Shock for their heal; Purge joins the bar against self-buffers; shocks of a school the monster resists swap like immunities. Elites get a resistance totem for the school they cast.
 - Learns from your fights: a fear on you, three hits of one school, or two Earth Shocks that don't stop a cast update what the addon knows about that monster. /panic mob shows it, /panic mob clear forgets it.

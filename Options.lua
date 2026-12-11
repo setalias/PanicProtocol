@@ -3,6 +3,7 @@
 -- page under Options > AddOns. All of them open the same window. /panic options too.
 
 local _, ns = ...
+local L = ns.L
 local Kit = LibStub("ForeverKit-1")
 
 local Options = {}
@@ -53,7 +54,7 @@ end
 -- The Unlock buttons (General and Totem positions pages): they read Lock while unlocked.
 local lockButtons = {}
 local function LockLabel()
-	return ns.db and ns.db.locked == false and "Lock" or "Unlock"
+	return ns.db and ns.db.locked == false and L["Lock"] or L["Unlock"]
 end
 function Options.SyncLock()
 	for _, b in ipairs(lockButtons) do
@@ -75,50 +76,50 @@ end
 
 local function BuildGeneral(page)
 	KeepLock(page:Buttons({
-		{ "Unlock", 100, ToggleLock },
-		{ "Reset spots", 100, function()
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spots"], 100, function()
 			ns.Display.ResetSpots()
 		end },
-		{ "Log", 60, function()
+		{ L["Log"], 60, function()
 			ns.Commands.Log()
 		end },
 	}))
 	page:Section("PanicProtocol")
-	page:Toggle("enabled", "Turned on", "Everything PanicProtocol shows. Off hides it all.", Apply)
-	page:Section("Sizes")
-	page:Slider("Everything", "Scales the HUD and every cue together.", 0.5, 2.5, 0.05, function()
+	page:Toggle("enabled", L["Turned on"], L["Everything PanicProtocol shows. Off hides it all."], Apply)
+	page:Section(L["Sizes"])
+	page:Slider(L["Everything"], L["Scales the HUD and every cue together."], 0.5, 2.5, 0.05, function()
 		return ns.db.scale or 1
 	end, function(v)
 		ns.Display.SetScale(Round(v))
 	end, Percent)
-	SizeSlider(page, "Matchup HUD", nil, function()
+	SizeSlider(page, L["Matchup HUD"], nil, function()
 		return ns.db.hud
 	end)
-	SizeSlider(page, "Shield popup", nil, function()
+	SizeSlider(page, L["Shield popup"], nil, function()
 		return ns.db.shield
 	end)
-	SizeSlider(page, "Stormstrike cue", nil, function()
+	SizeSlider(page, L["Stormstrike cue"], nil, function()
 		return ns.db.storm
 	end)
-	SizeSlider(page, "Weapon and totem popups", nil, function()
+	SizeSlider(page, L["Weapon and totem popups"], nil, function()
 		return ns.db, "reminderScale"
 	end)
 	page:Buttons({
-		{ "Reset sizes", 110, function()
+		{ L["Reset sizes"], 110, function()
 			ns.db.scale, ns.db.hud.scale, ns.db.shield.scale, ns.db.storm.scale, ns.db.reminderScale = 1, 1, 1, 1, 1
 			ns.Display.ApplyScales()
 			Options.Refresh()
 		end },
 	})
-	page:Section("Game's stun alert")
-	page:Check("Move it", "Puts it where you dragged it (Unlock, then drag \"stun alert\"). Off: the game's own spot.",
+	page:Section(L["Game's stun alert"])
+	page:Check(L["Move it"], L["Puts it where you dragged it (Unlock, then drag \"stun alert\"). Off: the game's own spot."],  -- luacheck: no max line length
 		function()
 			return ns.db.alert.move ~= false
 		end, function(v)
 			ns.db.alert.move = v and true or false
 			ns.AlertMover.Apply()
 		end)
-	page:Slider("Size", nil, 0.5, 1.5, 0.05, function()
+	page:Slider(L["Size"], nil, 0.5, 1.5, 0.05, function()
 		return ns.db.alert.scale or 1
 	end, function(v)
 		ns.db.alert.scale = Round(v)
@@ -127,20 +128,20 @@ local function BuildGeneral(page)
 			ns.AlertMover.SetUnlocked(true)
 		end
 	end, Percent)
-	page:Check("Hide it", "Your trinket lights up in the HUD while you are held anyway.", function()
+	page:Check(L["Hide it"], L["Your trinket lights up in the HUD while you are held anyway."], function()
 		return ns.db.alert.hide == true
 	end, function(v)
 		ns.db.alert.hide = v and true or false
 		ns.AlertMover.Apply()
 	end)
-	page:Section("Tooltips")
-	page:Check("Tooltips on icons", "The game's spell tooltip when you hover a HUD icon or popup.", function()
+	page:Section(L["Tooltips"])
+	page:Check(L["Tooltips on icons"], L["The game's spell tooltip when you hover a HUD icon or popup."], function()
 		return ns.db.tooltips ~= false
 	end, function(v)
 		ns.db.tooltips = v and true or false
 	end)
-	page:Section("Minimap")
-	page:Check("Minimap button", "Left click opens this window.", function()
+	page:Section(L["Minimap"])
+	page:Check(L["Minimap button"], L["Left click opens this window."], function()
 		return not ns.db.minimapHide
 	end, function(v)
 		ns.db.minimapHide = not v
@@ -151,73 +152,69 @@ local function BuildGeneral(page)
 end
 
 local function BuildHUD(page)
-	page:Section("Matchup HUD")
-	page:Toggle("enabled", "Show the HUD", "The panel below your character that changes with who you fight.", Apply)
-	page:Toggle("clickable", "Clickable buttons",
-		"Click a HUD icon to cast it. In a fight every totem and shock keeps one spot (the game locks"
-		.. " clickable buttons in combat); what is lit and ranked follows who you are fighting.",
+	page:Section(L["Matchup HUD"])
+	page:Toggle("enabled", L["Show the HUD"], L["The panel below your character that changes with who you fight."], Apply)
+	page:Toggle("clickable", L["Clickable buttons"],
+		L["Click a HUD icon to cast it. In a fight every totem and shock keeps one spot (the game locks clickable buttons in combat); what is lit and ranked follows who you are fighting."],  -- luacheck: no max line length
 		function()
 			ns.HUD.ApplyClicks()
 		end)
-	page:Toggle("keybinds", "Keybinds on icons", "Shows the key from your action bars in each icon's corner.",
+	page:Toggle("keybinds", L["Keybinds on icons"], L["Shows the key from your action bars in each icon's corner."],
 		function()
 			ns.Keybinds.Scan()
 			ns.HUD.Relayout()
 		end)
-	page:Toggle("bars", "Health and mana bars", "Yours and your target's, under the class name.", function()
+	page:Toggle("bars", L["Health and mana bars"], L["Yours and your target's, under the class name."], function()
 		ns.HUD.Relayout()
 	end)
-	page:Toggle("times", "Time under the icons",
-		"A small strip with the seconds left: a totem's time standing, a spell's cooldown.", function()
+	page:Toggle("times", L["Time under the icons"],
+		L["A small strip with the seconds left: a totem's time standing, a spell's cooldown."], function()
 			ns.HUD.Relayout()
 		end)
-	page:Toggle("range", "Totem range warning",
-		"When you walk out of a totem you dropped, its tile greys and its time turns red."
-			.. " A green dot on its strip means its buff is on you.", function()
+	page:Toggle("range", L["Totem range warning"],
+		L["When you walk out of a totem you dropped, its tile greys and its time turns red. A green dot on its strip means its buff is on you."], function()  -- luacheck: no max line length
 			ns.HUD.Relayout()
 		end)
-	page:Check("Out of range popup", "In a fight, the totem you walked out of pops up right of the shield popup.",
+	page:Check(L["Out of range popup"], L["In a fight, the totem you walked out of pops up right of the shield popup."],
 		function()
 			return ns.db.rangeCue.enabled ~= false
 		end, function(v)
 			ns.db.rangeCue.enabled = v
 			Apply()
 		end)
-	page:Toggle("partyRange", "Party range dots",
-		"A dot in each party member's class color above a totem while they stand in it.", function()
+	page:Toggle("partyRange", L["Party range dots"],
+		L["A dot in each party member's class color above a totem while they stand in it."], function()
 			ns.TotemRange.Build()
 			ns.HUD.Relayout()
 		end)
-	page:Toggle("gcd", "Global cooldown sweep",
-		"A faint quick sweep on the tiles after each cast, so you can see when the next press will land.")
-	page:Toggle("interrupt", "Interrupt cue",
-		"Earth Shock glows ahead of everything else while your target is casting or channeling. Grounding"
-		.. " Totem takes over when Earth Shock is cooling down or the monster can't be interrupted.")
-	page:Toggle("mobData", "Know what monsters do",
-		"Fears, poisons, heals, runs, can't be interrupted: from classic data and what your fights show."
-		.. " Totems and shocks follow it, and dungeons lean toward what their monsters often do.", function()
+	page:Toggle("gcd", L["Global cooldown sweep"],
+		L["A faint quick sweep on the tiles after each cast, so you can see when the next press will land."])
+	page:Toggle("interrupt", L["Interrupt cue"],
+		L["Earth Shock glows ahead of everything else while your target is casting or channeling. Grounding Totem takes over when Earth Shock is cooling down or the monster can't be interrupted."])  -- luacheck: no max line length
+	page:Toggle("mobData", L["Know what monsters do"],
+		L["Fears, poisons, heals, runs, can't be interrupted: from classic data and what your fights show. Totems and shocks follow it, and dungeons lean toward what their monsters often do."], function()  -- luacheck: no max line length
 			ns.HUD.Relayout()
 		end)
-	page:Toggle("threats", "Threat icons",
-		"Out of combat, small icons at the HUD's top right say what the targeted monster does. Hover for more.")
-	page:Toggle("dock", "Shield and weapon buff inside the HUD",
-		"They appear in fixed slots at the right of the bottom row. Off: separate popups you can drag.", function()
+	page:Toggle("threats", L["Threat icons"],
+		L["Out of combat, small icons at the HUD's top right say what the targeted monster does. Hover for more."])
+	page:Toggle("dock", L["Shield and weapon buff inside the HUD"],
+		L["They appear in fixed slots at the right of the bottom row. Off: separate popups you can drag."], function()
 			ns.Display.ApplyScales()
 			ns.HUD.Relayout()
 		end)
-	page:Toggle("trinket", "Trinket slot", "Your on-use trinket. It glows while you are stunned or feared.",
+	page:Toggle("trinket", L["Trinket slot"], L["Your on-use trinket. It glows while you are stunned or feared."],
 		function()
 			ns.HUD.Relayout()
 		end)
-	page:Toggle("showOnPull", "Show when you start an attack",
-		"Out of combat, the HUD comes up as soon as you start casting an attack spell at an enemy.")
-	page:Toggle("recall", "Totemic Call", "Its cooldown at the HUD's bottom right.", function()
+	page:Toggle("showOnPull", L["Show when you start an attack"],
+		L["Out of combat, the HUD comes up as soon as you start casting an attack spell at an enemy."])
+	page:Toggle("recall", ns.Loc("Totemic Call"), L["Its cooldown at the HUD's bottom right."], function()
 		ns.HUD.Relayout()
 	end)
-	page:Toggle("showOnTarget", "Show when targeting an enemy",
-		"Out of combat too, so you can drop the right totems before the fight.", Apply)
-	page:Dropdown("Matchup", "Auto follows your target's class. A pick lasts until your next /reload.", function()
-		local list = { { "auto", "Auto (target's class)" } }
+	page:Toggle("showOnTarget", L["Show when targeting an enemy"],
+		L["Out of combat too, so you can drop the right totems before the fight."], Apply)
+	page:Dropdown(L["Matchup"], L["Auto follows your target's class. A pick lasts until your next /reload."], function()
+		local list = { { "auto", L["Auto (target's class)"] } }
 		for _, class in ipairs(ns.Matchup.CLASSES) do
 			list[#list + 1] = { class, class:sub(1, 1) .. class:sub(2):lower() }
 		end
@@ -232,7 +229,7 @@ local function BuildHUD(page)
 		end
 		Apply()
 	end)
-	SizeSlider(page, "Size", "Also on the General page.", function()
+	SizeSlider(page, L["Size"], L["Also on the General page."], function()
 		return ns.db.hud
 	end)
 end
@@ -240,11 +237,20 @@ end
 -- A class file as a name ("ROGUE" -> "Rogue"; FIGHT reads as monsters).
 local function ClassLabel(key)
 	if key == "FIGHT" then
-		return "Melee monsters (PvE)"
+		return L["Melee monsters (PvE)"]
 	elseif key == "CASTER" then
-		return "Caster monsters (PvE)"
+		return L["Caster monsters (PvE)"]
 	end
-	return key:sub(1, 1) .. key:sub(2):lower()
+	local names = _G.LOCALIZED_CLASS_NAMES_MALE
+	return type(names) == "table" and names[key] or (key:sub(1, 1) .. key:sub(2):lower())
+end
+
+local ELEMENT_NAMES = { earth = "Earth", fire = "Fire", water = "Water", air = "Air" }
+
+-- A totem's name for the pickers: the game's name, without " Totem" on English clients.
+local function TotemLabel(name)
+	local shown = ns.Loc(name)
+	return shown == name and (name:gsub(" Totem$", "")) or shown
 end
 
 -- A spell's icon as text markup, or "" when unknown.
@@ -259,10 +265,9 @@ end
 local editing = "ROGUE" -- the class the Matchups page shows
 
 local function BuildMatchups(page)
-	page:Section("Matchups")
-	page:Text("Your four totems for each fight, most important first. The HUD shows them left to right"
-		.. " and glows the ones that are not down yet.", 11)
-	page:Dropdown("Class", nil, function()
+	page:Section(L["Matchups"])
+	page:Text(L["Your four totems for each fight, most important first. The HUD shows them left to right and glows the ones that are not down yet."], 11)  -- luacheck: no max line length
+	page:Dropdown(L["Class"], nil, function()
 		local list = {}
 		for _, class in ipairs(ns.Matchup.CLASSES) do
 			list[#list + 1] = { class, ClassLabel(class) }
@@ -276,15 +281,15 @@ local function BuildMatchups(page)
 		editing = v
 		page:Refresh()
 	end)
-	local ORDINAL = { "1st", "2nd", "3rd", "4th" }
+	local ORDINAL = { L["1st"], L["2nd"], L["3rd"], L["4th"] }
 	for i = 1, 4 do
-		page:Dropdown(ORDINAL[i], i == 1 and "Most important." or nil, function()
-			local list = { { "none", "None" } }
+		page:Dropdown(ORDINAL[i], i == 1 and L["Most important."] or nil, function()
+			local list = { { "none", L["None"] } }
 			for _, group in ipairs(ns.Matchup.AllTotems()) do
 				local element = group[1]
 				for _, name in ipairs(group[2]) do
-					list[#list + 1] = { name, IconMarkup(name) .. name:gsub(" Totem$", "") .. "  |cff888888"
-						.. element .. "|r" }
+					list[#list + 1] = { name, IconMarkup(name) .. TotemLabel(name) .. "  |cff888888"
+						.. L[ELEMENT_NAMES[element]] .. "|r" }
 				end
 			end
 			return list
@@ -294,15 +299,14 @@ local function BuildMatchups(page)
 			ns.Matchup.Set(editing, i, v ~= "none" and v or false)
 		end)
 	end
-	page:Section("What to press first")
-	page:Text("In a fight the HUD glows one thing: the first of these that is ready. After them, your"
-		.. " missing totems. A shock you leave out is yours to time, like Earth Shock for interrupts.", 11)
+	page:Section(L["What to press first"])
+	page:Text(L["In a fight the HUD glows one thing: the first of these that is ready. After them, your missing totems. A shock you leave out is yours to time, like Earth Shock for interrupts."], 11)  -- luacheck: no max line length
 	for i = 1, ns.Matchup.PRIORITY_SLOTS do
 		page:Dropdown(ORDINAL[i] or (i .. "th"), nil, function()
-			local list = { { "none", "None" } }
+			local list = { { "none", L["None"] } }
 			for _, step in ipairs(ns.Matchup.STEPS) do
 				local value, label = step[1], step[2]
-				list[#list + 1] = { value, (value:find("^totem") and "" or IconMarkup(value)) .. label }
+				list[#list + 1] = { value, (value:find("^totem") and "" or IconMarkup(value)) .. (value:find("^totem") and label or ns.Loc(label)) }  -- luacheck: no max line length
 			end
 			return list
 		end, function()
@@ -311,17 +315,17 @@ local function BuildMatchups(page)
 			ns.Matchup.SetStep(editing, i, v ~= "none" and v or false)
 		end)
 	end
-	page:Section("Plan")
-	page:Edit("Plan", "The short line under the class name.", function()
+	page:Section(L["Plan"])
+	page:Edit(L["Plan"], L["The short line under the class name."], function()
 		return ns.Matchup.PlanOf(editing)
 	end, function(text)
 		ns.Matchup.Set(editing, "plan", text)
 	end)
 	page:Buttons({
-		{ "Show on HUD", 110, function()
+		{ L["Show on HUD"], 110, function()
 			ns.HUD.Preview(nil, editing)
 		end },
-		{ "Reset this class", 130, function()
+		{ L["Reset this class"], 130, function()
 			ns.Matchup.Reset(editing)
 			page:Refresh()
 		end },
@@ -329,7 +333,7 @@ local function BuildMatchups(page)
 end
 
 local function BuildCues(page)
-	page:Section("Shield")
+	page:Section(L["Shield"])
 	-- Says plainly whether the in-fight read is set up (it needs one step in the game's own UI).
 	local status = page:Text("", 11)
 	status.refresh = function()
@@ -337,39 +341,37 @@ local function BuildCues(page)
 		local missing = {}
 		for _, key in ipairs({ "lightning", "water" }) do
 			if ns.Spells.Known(key) and not tracked[key] then
-				missing[#missing + 1] = ns.Spells.LIST[key].name
+				missing[#missing + 1] = ns.Loc(ns.Spells.LIST[key].name)
 			end
 		end
 		if #missing == 0 then
-			status.fs:SetText("|cff66cc66In-fight tracking is set up.|r")
+			status.fs:SetText(L["|cff66cc66In-fight tracking is set up.|r"])
 		else
-			status.fs:SetText("|cffffcc33One setup step is missing.|r Type /cdm, open Tracked Buffs and add "
-				.. table.concat(missing, " and ") .. ". Without it the popup can only guess from your"
-				.. " own casts during a fight.")
+			status.fs:SetText(L["|cffffcc33One setup step is missing.|r Type /cdm, open Tracked Buffs and add %s. Without it the popup can only guess from your own casts during a fight."]:format(table.concat(missing, L[" and "])))  -- luacheck: no max line length
 		end
 	end
 	status.refresh()
-	page:Toggle("enabled", "Shield popup", "Your Water or Lightning Shield glows when it drops in combat.", Apply)
-	page:Toggle("outOfCombat", "Also out of combat", nil, Apply)
-	page:Toggle("dock", "Keep it in the HUD",
-		"Off: it pops up above your character, where you are looking. Drag it with /panic unlock.", function()
+	page:Toggle("enabled", L["Shield popup"], L["Your Water or Lightning Shield glows when it drops in combat."], Apply)
+	page:Toggle("outOfCombat", L["Also out of combat"], nil, Apply)
+	page:Toggle("dock", L["Keep it in the HUD"],
+		L["Off: it pops up above your character, where you are looking. Drag it with /panic unlock."], function()
 			ns.HUD.Relayout()
 			Apply()
 		end)
-	page:Toggle("clickable", "Click to cast", "Left click Water Shield, right click Lightning Shield.", Apply)
-	SizeSlider(page, "Size", nil, function()
+	page:Toggle("clickable", L["Click to cast"], L["Left click Water Shield, right click Lightning Shield."], Apply)
+	SizeSlider(page, L["Size"], nil, function()
 		return ns.db.shield
 	end)
-	page:Dropdown("Which shield", "Auto uses the last one you cast.", function()
-		return { { "auto", "Auto" }, { "lightning", "Lightning Shield" }, { "water", "Water Shield" } }
+	page:Dropdown(L["Which shield"], L["Auto uses the last one you cast."], function()
+		return { { "auto", L["Auto"] }, { "lightning", ns.Loc("Lightning Shield") }, { "water", ns.Loc("Water Shield") } }
 	end, function()
 		return ns.db.shield.which
 	end, function(v)
 		ns.db.shield.which = v
 		Apply()
 	end)
-	page:Toggle("hideCDM", "Hide Blizzard's buff icons",
-		"The shield is read through Blizzard's Cooldown Manager (Tracked Buffs). This hides its own icons.",
+	page:Toggle("hideCDM", L["Hide Blizzard's buff icons"],
+		L["The shield is read through Blizzard's Cooldown Manager (Tracked Buffs). This hides its own icons."],
 		function()
 			ns.CDM.ApplyHide()
 		end)
@@ -378,21 +380,21 @@ end
 -- Totem positioning (sandy 2026-12-11: its own page): the group of totems to drop.
 local function BuildTotemGroup(page)
 	KeepLock(page:Buttons({
-		{ "Unlock", 100, ToggleLock },
-		{ "Reset spot", 100, function()
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
 			ns.db.totemGroup.point = nil
 			ns.HUD.PlaceGroup()
 			ns.HUD.ApplyClicks()
 		end },
 	}))
-	page:Check("Own group", "The totems to drop sit in a group of their own. Off: back in the HUD.",
+	page:Check(L["Own group"], L["The totems to drop sit in a group of their own. Off: back in the HUD."],
 		function()
 			return ns.db.totemGroup.enabled ~= false
 		end, function(v)
 			ns.db.totemGroup.enabled = v
 			ns.HUD.Relayout()
 		end)
-	page:Slider("Angle", "0 is left to right, 90 bottom to top, -90 top to bottom.", -180, 180, 5, function()
+	page:Slider(L["Angle"], L["0 is left to right, 90 bottom to top, -90 top to bottom."], -180, 180, 5, function()
 		return ns.db.totemGroup.angle or 0
 	end, function(v)
 		ns.db.totemGroup.angle = math.floor(v + 0.5)
@@ -400,13 +402,13 @@ local function BuildTotemGroup(page)
 	end, function(v)
 		return math.floor(v + 0.5) .. "\194\176"
 	end)
-	page:Slider("Spacing", "Room between the totems along the line.", 0, 80, 1, function()
+	page:Slider(L["Spacing"], L["Room between the totems along the line."], 0, 80, 1, function()
 		return ns.db.totemGroup.spacing or 28
 	end, function(v)
 		ns.db.totemGroup.spacing = math.floor(v + 0.5)
 		ns.HUD.Relayout()
 	end)
-	page:Slider("Size", nil, 0.5, 2.5, 0.05, function()
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
 		return ns.db.totemGroup.scale or 1
 	end, function(v)
 		ns.db.totemGroup.scale = Round(v)
@@ -417,30 +419,29 @@ end
 
 local function BuildHealth(page)
 	KeepLock(page:Buttons({
-		{ "Unlock", 100, ToggleLock },
-		{ "Reset spot", 100, function()
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
 			ns.HealthCue.Reset()
 		end },
-		{ "Preview", 100, function()
+		{ L["Preview"], 100, function()
 			ns.Display.Show("health")
 		end },
 	}))
-	page:Section("Low health")
-	page:Check("Show it", "Lesser Healing Wave with your health percent: yellow, orange, then red, with a heartbeat."
-		.. " Below 25% a second, faster beat.", function()
+	page:Section(L["Low health"])
+	page:Check(L["Show it"], L["Lesser Healing Wave with your health percent: yellow, orange, then red, with a heartbeat. Below 25% a second, faster beat."], function()  -- luacheck: no max line length
 			return ns.db.health.enabled ~= false
 		end, function(v)
 			ns.db.health.enabled = v and true or false
 			ns.HealthCue.Refresh()
 		end)
-	page:Check("Also between fights", "Off: only in a fight. Either way it goes away once you are back above the line.",
+	page:Check(L["Also between fights"], L["Off: only in a fight. Either way it goes away once you are back above the line."],  -- luacheck: no max line length
 		function()
 			return ns.db.health.outOfCombat == true
 		end, function(v)
 			ns.db.health.outOfCombat = v and true or false
 			ns.HealthCue.Refresh()
 		end)
-	page:Slider("Show below", nil, 10, 90, 5, function()
+	page:Slider(L["Show below"], nil, 10, 90, 5, function()
 		return ns.db.health.threshold or 50
 	end, function(v)
 		ns.db.health.threshold = math.floor(v + 0.5)
@@ -448,7 +449,7 @@ local function BuildHealth(page)
 	end, function(v)
 		return math.floor(v + 0.5) .. "%"
 	end)
-	page:Slider("Size", nil, 0.5, 2.5, 0.05, function()
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
 		return ns.db.health.scale or 1
 	end, function(v)
 		ns.db.health.scale = Round(v)
@@ -457,68 +458,67 @@ local function BuildHealth(page)
 end
 
 local function BuildStorm(page)
-	page:Section("Stormstrike")
-	page:Toggle("enabled", "Stormstrike cue", "Shows while Stormstrike is on your target, so you shock next.",
+	page:Section(L["Stormstrike"])
+	page:Toggle("enabled", L["Stormstrike cue"], L["Shows while Stormstrike is on your target, so you shock next."],
 		function()
 			ns.StormAura.Build()
 			Apply()
 		end)
-	page:Toggle("estimate", "Guess from your casts", "Used only when the game can't draw the cue itself.", Apply)
-	SizeSlider(page, "Size", nil, function()
+	page:Toggle("estimate", L["Guess from your casts"], L["Used only when the game can't draw the cue itself."], Apply)
+	SizeSlider(page, L["Size"], nil, function()
 		return ns.db.storm
 	end)
-	page:Edit("Words under it", nil, function()
+	page:Edit(L["Words under it"], nil, function()
 		return ns.db.storm.label or ""
 	end, function(text)
 		ns.db.storm.label = text
 		ns.StormAura.Build()
 	end)
 	page:Section("Maelstrom Weapon")
-	page:Check("Lightning Bolt at 5 stacks", "Lightning Bolt pops up above the shield popup while it is instant.",
+	page:Check(L["Lightning Bolt at 5 stacks"], L["Lightning Bolt pops up above the shield popup while it is instant."],
 		function()
 			return ns.db.bolt.enabled ~= false
 		end, function(v)
 			ns.db.bolt.enabled = v
 			Apply()
 		end)
-	SizeSlider(page, "Size", nil, function()
+	SizeSlider(page, L["Size"], nil, function()
 		return ns.db.bolt
 	end)
 end
 
 local function BuildReminders(page)
-	page:Section("Weapon")
-	page:Toggle("enabled", "Weapon buff popup", "When your Windfury, Flametongue, Frostbrand or Rockbiter is gone.",
+	page:Section(L["Weapon"])
+	page:Toggle("enabled", L["Weapon buff popup"], L["When your Windfury, Flametongue, Frostbrand or Rockbiter is gone."],
 		Apply)
-	page:Toggle("outOfCombat", "Also out of combat", nil, Apply)
-	page:Toggle("clickable", "Click to cast", "Casts the imbue you used last.", Apply)
-	page:Section("Before it runs out")
-	page:Toggle("early", "Remind me early",
-		"Out of combat, the popup also shows when the buff is about to run out, with the minutes left.", Apply)
-	page:Slider("Minutes ahead", nil, 1, 30, 1, function()
+	page:Toggle("outOfCombat", L["Also out of combat"], nil, Apply)
+	page:Toggle("clickable", L["Click to cast"], L["Casts the imbue you used last."], Apply)
+	page:Section(L["Before it runs out"])
+	page:Toggle("early", L["Remind me early"],
+		L["Out of combat, the popup also shows when the buff is about to run out, with the minutes left."], Apply)
+	page:Slider(L["Minutes ahead"], nil, 1, 30, 1, function()
 		return tonumber(ns.db.weapon.earlyMinutes) or 5
 	end, function(v)
 		ns.db.weapon.earlyMinutes = math.max(1, math.min(30, math.floor(v + 0.5)))
 		Apply()
 	end, function(v)
-		return math.floor(v + 0.5) .. " min"
+		return L["%d min"]:format(math.floor(v + 0.5))
 	end)
 end
 
 local function BuildTotems(page)
-	page:Section("Totem popups")
-	page:Toggle("enabled", "Empty totem slot popups",
-		"One per element in combat. They step aside while the HUD shows its own totem row.", Apply)
-	page:ToggleRow("Elements", nil, { { "earth", "Earth" }, { "water", "Water" }, { "air", "Air" },
-		{ "fire", "Fire" } })
-	page:Toggle("clickable", "Click to cast", "Drops that element's totem from your Matchups picks.", Apply)
+	page:Section(L["Totem popups"])
+	page:Toggle("enabled", L["Empty totem slot popups"],
+		L["One per element in combat. They step aside while the HUD shows its own totem row."], Apply)
+	page:ToggleRow(L["Elements"], nil, { { "earth", L["Earth"] }, { "water", L["Water"] }, { "air", L["Air"] },
+		{ "fire", L["Fire"] } })
+	page:Toggle("clickable", L["Click to cast"], L["Drops that element's totem from your Matchups picks."], Apply)
 end
 
 -- Fight situations to look at without a fight. Click again (or Test, or /panic clear) to close.
 local function BuildPreview(page)
-	page:Section("See it without a fight")
-	page:Text("Each button puts the HUD and cues up as they look in that situation. They stay up and"
-		.. " clickable until you pick another, click the same one again, or a fight starts.", 11)
+	page:Section(L["See it without a fight"])
+	page:Text(L["Each button puts the HUD and cues up as they look in that situation. They stay up and clickable until you pick another, click the same one again, or a fight starts."], 11)  -- luacheck: no max line length
 	local list = ns.Display.SCENES
 	for i = 1, #list, 2 do
 		local row = {}
@@ -530,7 +530,7 @@ local function BuildPreview(page)
 		end
 		page:Buttons(row)
 	end
-	page:Section("What each one shows")
+	page:Section(L["What each one shows"])
 	local rows = {}
 	for _, s in ipairs(list) do
 		rows[#rows + 1] = { s.label, s.note }
@@ -540,41 +540,41 @@ end
 
 local function BuildCommands(page)
 	page:Table({
-		{ "/panic options", "This window" },
-		{ "/panic test", "Shows the HUD and every cue, again to close" },
-		{ "/panic test storm", "One situation (see the Preview page for the list)" },
-		{ "/panic unlock", "Drag everything, /panic lock when done" },
-		{ "/panic vs rogue", "Show and pin a matchup until Test or /panic clear" },
-		{ "/panic clear", "Close the preview, follow your target again" },
+		{ "/panic options", L["This window"] },
+		{ "/panic test", L["Shows the HUD and every cue, again to close"] },
+		{ "/panic test storm", L["One situation (see the Preview page for the list)"] },
+		{ "/panic unlock", L["Drag everything, /panic lock when done"] },
+		{ "/panic vs rogue", L["Show and pin a matchup until Test or /panic clear"] },
+		{ "/panic clear", L["Close the preview, follow your target again"] },
 		false,
-		{ "/panic hud", "HUD on or off" },
-		{ "/panic keys", "Keybinds on icons on or off" },
-		{ "/panic scale 1.2", "Size of everything" },
-		{ "/panic reset", "Default spots" },
+		{ "/panic hud", L["HUD on or off"] },
+		{ "/panic keys", L["Keybinds on icons on or off"] },
+		{ "/panic scale 1.2", L["Size of everything"] },
+		{ "/panic reset", L["Default spots"] },
 		false,
-		{ "/panic log", "The addon log" },
+		{ "/panic log", L["The addon log"] },
 	})
 end
 
 local PAGES = {
-	{ key = "general", label = "General", subtitle = "On, size, spots.", build = BuildGeneral },
-	{ key = "preview", label = "Preview", subtitle = "Fight situations, without a fight.", build = BuildPreview },
-	{ key = "hud", label = "Matchup HUD", subtitle = "The panel that changes with who you fight.", build = BuildHUD,
+	{ key = "general", label = L["General"], subtitle = L["On, size, spots."], build = BuildGeneral },
+	{ key = "preview", label = L["Preview"], subtitle = L["Fight situations, without a fight."], build = BuildPreview },
+	{ key = "hud", label = L["Matchup HUD"], subtitle = L["The panel that changes with who you fight."], build = BuildHUD,
 		db = DB("hud") },
-	{ key = "totemgroup", label = "Totem positions", subtitle = "Where the totems to drop sit: spot, angle, spacing.",
+	{ key = "totemgroup", label = L["Totem positions"], subtitle = L["Where the totems to drop sit: spot, angle, spacing."],  -- luacheck: no max line length
 		build = BuildTotemGroup },
-	{ key = "matchups", label = "Matchups", subtitle = "Your totems for each class, in order.", build = BuildMatchups },
-	{ key = "shield", label = "Shield", subtitle = "Water or Lightning Shield missing in combat.", build = BuildCues,
+	{ key = "matchups", label = L["Matchups"], subtitle = L["Your totems for each class, in order."], build = BuildMatchups },  -- luacheck: no max line length
+	{ key = "shield", label = L["Shield"], subtitle = L["Water or Lightning Shield missing in combat."], build = BuildCues,
 		db = DB("shield") },
-	{ key = "health", label = "Low health", subtitle = "Your health percent, where you are looking, when it drops.",
+	{ key = "health", label = L["Low health"], subtitle = L["Your health percent, where you are looking, when it drops."],
 		build = BuildHealth },
-	{ key = "storm", label = "Stormstrike", subtitle = "The cue that says shock now.", build = BuildStorm,
+	{ key = "storm", label = L["Stormstrike"], subtitle = L["The cue that says shock now."], build = BuildStorm,
 		db = DB("storm") },
-	{ key = "weapon", label = "Weapon buff", subtitle = "Imbue gone.", build = BuildReminders,
+	{ key = "weapon", label = L["Weapon buff"], subtitle = L["Imbue gone."], build = BuildReminders,
 		db = DB("weapon") },
-	{ key = "totems", label = "Totem popups", subtitle = "Empty totem slots in combat.", build = BuildTotems,
+	{ key = "totems", label = L["Totem popups"], subtitle = L["Empty totem slots in combat."], build = BuildTotems,
 		db = DB("totems") },
-	{ key = "commands", label = "Commands", subtitle = "Type these in chat.", build = BuildCommands },
+	{ key = "commands", label = L["Commands"], subtitle = L["Type these in chat."], build = BuildCommands },
 }
 
 -- ----------------------------------------------------------------- the window
@@ -592,7 +592,7 @@ local function Window()
 		header = { texture = "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\logo", width = 1024, height = 370,
 			texWidth = 1024, texHeight = 512, margin = 4, x = 8, fadeFrom = 0.7 },
 		pages = PAGES,
-		footer = { { "Test", 80, function()
+		footer = { { L["Test"], 80, function()
 			ns.Display.Test()
 		end } },
 		onError = ns.Log,
@@ -638,11 +638,11 @@ local function AddOnsPage()
 	title:SetText(ns.TITLE)
 	local info = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 	info:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
-	info:SetText("Settings have their own window. Also on the minimap button and /panic options.")
+	info:SetText(L["Settings have their own window. Also on the minimap button and /panic options."])
 	local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
 	open:SetSize(160, 26)
 	open:SetPoint("TOPLEFT", info, "BOTTOMLEFT", 0, -14)
-	open:SetText("Open settings")
+	open:SetText(L["Open settings"])
 	open:SetScript("OnClick", function()
 		Options.Open()
 	end)
@@ -685,7 +685,7 @@ ns.On("PLAYER_LOGIN", function()
 			end,
 			tooltip = function(tip)
 				tip:AddLine(ns.TITLE)
-				tip:AddLine("Click: settings", C.dim[1], C.dim[2], C.dim[3])
+				tip:AddLine(L["Click: settings"], C.dim[1], C.dim[2], C.dim[3])
 			end,
 		})
 	end)

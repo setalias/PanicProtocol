@@ -11,7 +11,13 @@
 --     footer = { { "Label", width, onClick, group = groupDef }, ... },  -- off with its group
 --     headerHeight = 92,                  -- optional
 --     onError = fn(text),                 -- a page that fails to build
+--     colors = { bg = {r,g,b,a}, ... },   -- optional: this window's own palette (see BASE below)
+--     onShow = fn(), onHide = fn(),       -- optional: the window opened / closed
 --   })
+--
+-- A page def may also carry: shown(page) and hidden(page) (the page came up / went away, also
+-- with the window), tick(page) (once a second while it shows), and pinned = { height, build =
+-- fn(frame, page) } for an area that stays at the top of the page and does not scroll.
 --   S:Open(key)  S:Toggle()  S:IsShown()  S:Refresh()  S.pages[key]  S.frame
 --
 -- A page is a list of items stacked top to bottom. Each item has place(y, width), which
@@ -38,7 +44,7 @@ local ROW_H, PAD = 30, 20
 local F = { title = 20, subtitle = 11, nav = 12, heading = 12, label = 12, note = 10, section = 10, button = 11 }
 
 -- Colors: dark leather, gold trim, toxic green accent.
-local C = {
+local BASE = {
 	bg = { 0.075, 0.058, 0.043, 0.97 },
 	panel = { 0.11, 0.085, 0.06, 1 },
 	box = { 0.04, 0.03, 0.02, 1 },
@@ -50,7 +56,26 @@ local C = {
 	text = { 0.93, 0.90, 0.85, 1 },
 	dim = { 0.62, 0.57, 0.50, 1 },
 }
-Kit.COLORS = C
+Kit.COLORS = BASE
+
+-- The palette in use. A window may bring its own (opts.colors); it is the theme while that
+-- window is built, shown or refreshed. Every function below reads its colors once, on entry
+-- ("local C = theme"), so a control keeps the palette of the window it was made for.
+local theme = BASE
+
+-- Runs fn(...) with window's palette as the theme, then puts the earlier one back.
+local function Themed(window, fn, ...)
+	local was = theme
+	theme = (window and window.colors) or BASE
+	local ok, err = pcall(fn, ...)
+	theme = was
+	if not ok then
+		error(err, 0)
+	end
+end
+-- For an addon's own frames built outside a page (a card, a list window): Kit.Themed(window, fn, ...)
+-- runs fn with that settings window's palette, so Kit.FlatButton and friends match it.
+Kit.Themed = Themed
 
 -- ----------------------------------------------------------------- drawing helpers
 
@@ -121,6 +146,7 @@ end
 
 -- A flat button with a thin border that turns gold on hover.
 local function FlatButton(parent, label, width, onClick)
+	local C = theme
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(width, 26)
 	Tex(b, C.panel):SetAllPoints()
@@ -142,6 +168,7 @@ Kit.FlatButton = FlatButton
 -- A clean square checkbox: dark box, green fill and a white check when on. enabled() (optional)
 -- greys it out when it returns false. b.get() reads the setting.
 local function Checkbox(parent, get, set, enabled)
+	local C = theme
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(18, 18)
 	Tex(b, C.box):SetAllPoints()
@@ -179,6 +206,7 @@ Kit.Checkbox = Checkbox
 
 -- A slider with a box showing the value (format(value)); a number typed in the box sets it too.
 local function SliderControl(parent, min, max, step, get, set, format)
+	local C = theme
 	local holder = CreateFrame("Frame", nil, parent)
 	holder:SetSize(240, 22)
 	local sl = CreateFrame("Slider", nil, holder)
@@ -241,8 +269,9 @@ end
 -- A dropdown: a flat button showing the current choice; a click opens a menu of the choices.
 -- list() returns { { value, label } } and is read again each time; with no choices the button
 -- shows emptyText and does nothing.
-local function DropdownControl(parent, list, get, set, emptyText)
-	local b = FlatButton(parent, "", 220, nil)
+local function DropdownControl(parent, list, get, set, emptyText, width)
+	local C = theme
+	local b = FlatButton(parent, "", width or 220, nil)
 	b.label:ClearAllPoints()
 	b.label:SetPoint("LEFT", 10, 0)
 	b.label:SetPoint("RIGHT", -26, 0)
@@ -264,11 +293,10 @@ local function DropdownControl(parent, list, get, set, emptyText)
 		b:SetAlpha(#entries > 0 and 1 or 0.5)
 	end
 	b:SetScript("OnClick", function(self)
-		local M = _G.MenuUtil
-		if #list() == 0 or type(M) ~= "table" or type(M.CreateContextMenu) ~= "function" then
+		if #list() == 0 then
 			return
 		end
-		M.CreateContextMenu(self, function(_, root)
+		Kit.ContextMenu(self, function(_, root)
 			-- A long list scrolls instead of filling the screen.
 			if root.SetScrollMode then
 				root:SetScrollMode(300)
@@ -288,6 +316,7 @@ end
 
 -- A one-line text box. Enter calls apply(text), Escape puts back get().
 local function EditControl(parent, width, maxLetters, get, apply)
+	local C = theme
 	local box = CreateFrame("EditBox", nil, parent)
 	box:SetSize(width, 24)
 	box:SetAutoFocus(false)
@@ -317,6 +346,96 @@ local function EditControl(parent, width, maxLetters, get, apply)
 		end
 	end
 	return box
+end
+
+-- A dropdown with < and > buttons either side, to step through the choices one click at a time
+-- and see each take effect straight away. Same list(), get, set as DropdownControl.
+local function CyclerControl(parent, list, get, set, width)
+	local C = theme
+	width = width or 180
+	local box = CreateFrame("Frame", nil, parent)
+	box:SetSize(width + 2 * 30, 26)
+	local dd = DropdownControl(box, list, get, set, nil, width)
+	dd:SetPoint("CENTER")
+	-- Moves dir choices along the list, wrapping at the ends.
+	local function Step(dir)
+		local entries, at = list(), 1
+		if #entries == 0 then
+			return
+		end
+		for i, e in ipairs(entries) do
+			if e[1] == get() then
+				at = i
+			end
+		end
+		set(entries[(at - 1 + dir) % #entries + 1][1])
+		dd.Refresh()
+	end
+	box.steps = {} -- for tests: [1] back, [2] forward
+	for i, side in ipairs({ { -1, "LEFT", -math.pi / 2 }, { 1, "RIGHT", math.pi / 2 } }) do
+		local dir = side[1]
+		local b = FlatButton(box, "", 26, function()
+			Step(dir)
+		end)
+		b:SetPoint(side[2])
+		local arrow = b:CreateTexture(nil, "OVERLAY")
+		arrow:SetTexture(Kit.MEDIA .. "chevron")
+		arrow:SetSize(14, 14)
+		arrow:SetPoint("CENTER")
+		arrow:SetRotation(side[3])
+		arrow:SetVertexColor(C.dim[1], C.dim[2], C.dim[3])
+		box.steps[i] = b
+	end
+	box.Refresh = dd.Refresh
+	box.dropdown = dd
+	return box
+end
+
+-- A color swatch: shows get() ({ r, g, b }); a click opens the game's color picker and each
+-- pick calls set({ r, g, b }). Cancel in the picker puts the earlier color back.
+local function ColorControl(parent, get, set)
+	local C = theme
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(40, 22)
+	local swatch = Tex(b, { 1, 1, 1, 1 }, "ARTWORK")
+	swatch:SetPoint("TOPLEFT", 2, -2)
+	swatch:SetPoint("BOTTOMRIGHT", -2, 2)
+	local paint = Outline(b, C.border)
+	b.Refresh = function()
+		local c = get()
+		swatch:SetColorTexture(c[1], c[2], c[3], 1)
+	end
+	b:SetScript("OnEnter", function()
+		paint(C.gold)
+	end)
+	b:SetScript("OnLeave", function()
+		paint(C.border)
+	end)
+	b:SetScript("OnClick", function()
+		local picker = _G.ColorPickerFrame
+		if not (picker and picker.SetupColorPickerAndShow) then
+			return
+		end
+		local c = get()
+		picker:SetupColorPickerAndShow({
+			r = c[1],
+			g = c[2],
+			b = c[3],
+			hasOpacity = false,
+			swatchFunc = function()
+				local r, g, bl = picker:GetColorRGB()
+				set({ r, g, bl })
+				b.Refresh()
+			end,
+			cancelFunc = function(prev)
+				if type(prev) == "table" and prev.r then
+					set({ prev.r, prev.g, prev.b })
+					b.Refresh()
+				end
+			end,
+		})
+	end)
+	return b
 end
 
 -- ----------------------------------------------------------------- pages
@@ -357,10 +476,17 @@ function Page:Refresh()
 	end)
 end
 
--- A section heading: small gold capitals over a thin line.
-function Page:Section(label)
+-- A section heading: small gold capitals over a thin line. aside (optional) is a quiet grey
+-- hint beside the heading.
+function Page:Section(label, aside)
+	local C = theme
 	local fs = Text(self.content, F.section, C.gold)
 	fs:SetText(label:upper())
+	if aside then
+		local hint = Text(self.content, F.note, C.dim)
+		hint:SetPoint("BOTTOMLEFT", fs, "BOTTOMRIGHT", 10, 0)
+		hint:SetText(aside)
+	end
 	local line = Tex(self.content, C.line, "ARTWORK")
 	line:SetHeight(1)
 	local first = #self.items == 0
@@ -379,8 +505,10 @@ end
 
 -- A row: label (and a grey note under it) on the left, the control made by make(row) on the
 -- right. Text wraps before the control instead of running under it. Clicking anywhere on a
--- checkbox row toggles it. Returns the item; item.control is the control.
-function Page:Row(label, note, make)
+-- checkbox row toggles it. enabled() (optional) greys the row out and blocks its control while it
+-- returns false. Returns the item; item.control is the control.
+function Page:Row(label, note, make, enabled)
+	local C = theme
 	local r = CreateFrame("Frame", nil, self.content)
 	r:SetHeight(ROW_H)
 	local hover = Tex(r, C.row)
@@ -414,6 +542,16 @@ function Page:Row(label, note, make)
 			end)
 		end
 	end
+	-- Over the control while the row is greyed out, so it takes no clicks.
+	local blocker
+	if enabled and control and not control.isCheck then
+		blocker = CreateFrame("Frame", nil, r)
+		blocker:SetAllPoints(control)
+		blocker:SetFrameLevel((control:GetFrameLevel() or 1) + 10)
+		blocker:EnableMouse(true)
+		blocker:Hide()
+	end
+	local load = control and (control.Refresh or control.Paint) or nil
 	return self:Add({
 		frame = r,
 		control = control,
@@ -439,7 +577,22 @@ function Page:Row(label, note, make)
 			r:SetPoint("TOPRIGHT", 0, -y)
 			return y + h + 2
 		end,
-		refresh = control and control.Refresh or (control and control.Paint) or nil,
+		refresh = (load or enabled) and function()
+			if load then
+				load()
+			end
+			if enabled then
+				local active = enabled() and true or false
+				r.label:SetAlpha(active and 1 or 0.45)
+				if r.note then
+					r.note:SetAlpha(active and 1 or 0.45)
+				end
+				if blocker then
+					control:SetAlpha(active and 1 or 0.35)
+					blocker:SetShown(not active)
+				end
+			end
+		end or nil,
 	})
 end
 
@@ -452,9 +605,8 @@ function Page:Check(label, note, get, set, enabled)
 			set(v)
 			window:Refresh()
 		end, enabled)
-	end)
+	end, enabled)
 	item.check = item.control -- for tests
-	item.refresh = item.control.Paint
 	return item
 end
 
@@ -475,7 +627,9 @@ end
 -- A row of small labelled checkboxes for related on/off settings. items = { { key, text } };
 -- text may carry a color code. item.checks = { { check, key } }.
 function Page:ToggleRow(label, note, items)
+	local C = theme
 	local db = self.db
+	local window = self.window
 	local boxes = {}
 	local item = self:Row(label, note, function(r)
 		local holder = CreateFrame("Frame", nil, r)
@@ -487,6 +641,7 @@ function Page:ToggleRow(label, note, items)
 				return db()[key] ~= false
 			end, function(v)
 				db()[key] = v
+				window:Refresh() -- rows that depend on these grey out or come back
 			end)
 			cb:SetPoint("LEFT", (i - 1) * step, 0)
 			local fs = Text(holder, 12, C.text)
@@ -506,33 +661,51 @@ function Page:ToggleRow(label, note, items)
 end
 
 -- A slider row from min to max in steps; format(value) is the text in its value box.
-function Page:Slider(label, note, min, max, step, get, set, format)
+function Page:Slider(label, note, min, max, step, get, set, format, enabled)
 	local item = self:Row(label, note, function(r)
 		return SliderControl(r, min, max, step, get, set, format)
-	end)
+	end, enabled)
 	item.slider = item.control.slider -- for tests
 	return item
 end
 
 -- A dropdown row: list() returns { { value, label } }, get() the current value. emptyText
--- shows on the button when there are no choices.
-function Page:Dropdown(label, note, list, get, set, emptyText)
+-- shows on the button when there are no choices. A label may carry a picture ("|T...|t Name").
+function Page:Dropdown(label, note, list, get, set, emptyText, enabled)
 	local item = self:Row(label, note, function(r)
 		return DropdownControl(r, list, get, set, emptyText)
-	end)
+	end, enabled)
 	item.list, item.set = list, set -- for tests
 	return item
 end
 
--- A text box row. Enter calls apply(text).
-function Page:Edit(label, note, get, apply)
+-- A dropdown row with < and > step buttons either side (see CyclerControl). width is the
+-- dropdown's width (180).
+function Page:Cycler(label, note, list, get, set, width, enabled)
+	local item = self:Row(label, note, function(r)
+		return CyclerControl(r, list, get, set, width)
+	end, enabled)
+	item.list, item.set, item.steps = list, set, item.control.steps -- for tests
+	return item
+end
+
+-- A color swatch row: get() -> { r, g, b }, set({ r, g, b }).
+function Page:Color(label, note, get, set, enabled)
 	return self:Row(label, note, function(r)
-		return EditControl(r, 170, 24, get, apply)
-	end)
+		return ColorControl(r, get, set)
+	end, enabled)
+end
+
+-- A text box row. Enter calls apply(text). width (170) and maxLetters (24) are optional.
+function Page:Edit(label, note, get, apply, width, maxLetters, enabled)
+	return self:Row(label, note, function(r)
+		return EditControl(r, width or 170, maxLetters or 24, get, apply)
+	end, enabled)
 end
 
 -- Text that wraps to the page width. Returns the item; item.fs is the font string.
 function Page:Text(value, size, color)
+	local C = theme
 	local fs = Text(self.content, size or 12, color or C.dim)
 	fs:SetWordWrap(true)
 	fs:SetText(value)
@@ -550,6 +723,7 @@ end
 -- Text for page:Text that opens page key when clicked, in gold. Plain label when this window has
 -- no such page.
 function Page:PageLink(key, label)
+	local C = theme
 	if not self.window:PageDef(key) then
 		return label
 	end
@@ -585,6 +759,7 @@ end
 -- Two lined-up columns: { { left, right }, ... }, gold on the left, wrapping text on the right.
 -- A false entry leaves a small gap between groups.
 function Page:Table(rows)
+	local C = theme
 	local cells = {}
 	for i, r in ipairs(rows) do
 		if r then
@@ -630,6 +805,7 @@ end
 -- name(id, entry), note(entry) -> grey text or nil, summary(n) -> text, changed().
 -- Returns the row frames (row.itemID, row.was, row.remove).
 function Page:ItemList(opts)
+	local C = theme
 	local page = self
 	local summary = page:Text("", 12, C.text)
 	local rows, ids = {}, {}
@@ -647,7 +823,7 @@ function Page:ItemList(opts)
 		r.name = Text(r, F.label, C.text)
 		r.name:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
 		r.name:SetWordWrap(false)
-		r.remove = FlatButton(r, "Remove", 76, function()
+		r.remove = FlatButton(r, Kit.L["Remove"], 76, function()
 			local id = r.itemID
 			if id then
 				opts.map()[id] = nil
@@ -664,19 +840,19 @@ function Page:ItemList(opts)
 		rows[i] = r
 		return r
 	end
-	local clearAll = FlatButton(page.content, "Clear all", 110, nil)
+	local clearAll = FlatButton(page.content, Kit.L["Clear all"], 110, nil)
 	clearAll:SetScript("OnClick", function(button)
 		if not button.armed then
 			button.armed = true
-			button.label:SetText("Click again")
+			button.label:SetText(Kit.L["Click again"])
 			C_Timer.After(3, function()
 				button.armed = nil
-				button.label:SetText("Clear all")
+				button.label:SetText(Kit.L["Clear all"])
 			end)
 			return
 		end
 		button.armed = nil
-		button.label:SetText("Clear all")
+		button.label:SetText(Kit.L["Clear all"])
 		wipe(opts.map())
 		opts.changed()
 		page:Refresh()
@@ -803,7 +979,10 @@ end
 -- A new, empty page: a scroll frame in the window body.
 function Window:NewPage(def)
 	local scroll = CreateFrame("ScrollFrame", nil, self.frame.body)
-	scroll:SetPoint("TOPLEFT", PAD, -14)
+	-- A pinned area stays at the top of the page; the scrolling part starts under it.
+	local pin = type(def.pinned) == "table" and def.pinned or nil
+	local pinH = pin and (tonumber(pin.height) or 80) or 0
+	scroll:SetPoint("TOPLEFT", PAD, -(14 + pinH))
 	scroll:SetPoint("BOTTOMRIGHT", -PAD, 8)
 	local content = CreateFrame("Frame", nil, scroll)
 	content:SetSize(W - NAV_W - 2 * PAD, 10)
@@ -837,6 +1016,35 @@ function Window:NewPage(def)
 	blocker:EnableMouse(true)
 	blocker:Hide()
 	page.blocker = blocker
+	if pin then
+		-- A child of the body, not of the scroll frame, which would clip it.
+		local pinned = CreateFrame("Frame", nil, self.frame.body)
+		pinned:SetPoint("TOPLEFT", PAD, -8)
+		pinned:SetPoint("TOPRIGHT", -PAD, -8)
+		pinned:SetHeight(pinH)
+		pinned:Hide()
+		scroll:SetScript("OnShow", function()
+			pinned:Show()
+		end)
+		scroll:SetScript("OnHide", function()
+			pinned:Hide()
+		end)
+		page.pinned = pinned
+		if pin.build then
+			pin.build(pinned, page)
+		end
+	end
+	-- def.tick(page) runs once a second while the page shows (countdowns, live previews).
+	if def.tick then
+		local waited = 0
+		scroll:SetScript("OnUpdate", function(_, dt)
+			waited = waited + (dt or 0)
+			if waited >= 1 then
+				waited = 0
+				Themed(self, def.tick, page)
+			end
+		end)
+	end
 	scroll:Hide()
 	self.pages[def.key] = page
 	return page
@@ -847,8 +1055,12 @@ end
 function Window:Select(key)
 	local def = self:PageDef(key) or self:FirstPage()
 	local pages = self.pages
-	if self.current and pages[self.current] then
-		pages[self.current].scroll:Hide()
+	local old = self.current and pages[self.current]
+	if old then
+		old.scroll:Hide()
+		if old.def ~= def and old.def.hidden then
+			old.def.hidden(old)
+		end
 	end
 	if not pages[def.key] then
 		local page = self:NewPage(def)
@@ -869,10 +1081,14 @@ function Window:Select(key)
 	end
 	page:Refresh()
 	self:PaintPower()
+	if def.shown then
+		def.shown(page)
+	end
 end
 
 -- One nav button at y (pixels from the top of the nav).
 function Window:NavButton(nav, def, y)
+	local C = theme
 	local b = CreateFrame("Button", nil, nav)
 	b:SetHeight(30)
 	b:SetPoint("TOPLEFT", 0, -y)
@@ -936,6 +1152,7 @@ end
 -- The logo block at the top of the left column: drag handle, background fading in from the
 -- left, the banner (fitted to the column) or name.
 function Window:CreateLogo()
+	local C = theme
 	local win = self.frame
 	local logo = CreateFrame("Frame", nil, win)
 	logo:SetPoint("TOPLEFT")
@@ -979,6 +1196,7 @@ end
 -- The page header, right of the logo: drag handle, the page's title and subtitle (set by
 -- Select), a quiet close X.
 function Window:CreateHeader()
+	local C = theme
 	local win = self.frame
 	local header = CreateFrame("Frame", nil, win)
 	header:SetPoint("TOPLEFT", NAV_W, 0)
@@ -996,6 +1214,7 @@ function Window:CreateHeader()
 	win.title:SetPoint("BOTTOMLEFT", header, "LEFT", PAD + 4, 2)
 	win.subtitle = Text(header, F.subtitle, C.dim)
 	win.subtitle:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -6)
+	win.subtitle:SetPoint("RIGHT", header, "RIGHT", -52, 0) -- wraps before the close X
 	local close = CreateFrame("Button", nil, header)
 	close:SetSize(28, 28)
 	close:SetPoint("RIGHT", -12, 0)
@@ -1018,6 +1237,7 @@ end
 -- The power button on a group heading: on or off for the whole group. A click saves it, then
 -- the nav and the page showing reload (greyed out while off).
 function Window:PowerButton(nav, def, y)
+	local C = theme
 	local b = CreateFrame("Button", nil, nav)
 	b:SetSize(20, 20)
 	b:SetPoint("TOPRIGHT", -12, -y)
@@ -1036,7 +1256,7 @@ function Window:PowerButton(nav, def, y)
 		b.Paint()
 		GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(def.group .. (def.power.get() and " is on" or " is off"))
-		GameTooltip:AddLine(def.power.get() and "Click to turn it off." or "Click to turn it on.", 1, 1, 1)
+		GameTooltip:AddLine(def.power.get() and Kit.L["Click to turn it off."] or Kit.L["Click to turn it on."], 1, 1, 1)
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function()
@@ -1056,6 +1276,7 @@ end
 
 -- The left nav, under the logo: a group label over each group's pages.
 function Window:CreateNav()
+	local C = theme
 	local nav = CreateFrame("Frame", nil, self.frame)
 	nav:SetPoint("TOPLEFT", 0, -self.headerH)
 	nav:SetPoint("BOTTOMLEFT")
@@ -1080,6 +1301,7 @@ end
 
 -- The footer: the window's own buttons, then Close on the right.
 function Window:CreateFooter()
+	local C = theme
 	local win = self.frame
 	local footer = CreateFrame("Frame", nil, win)
 	footer:SetPoint("BOTTOMLEFT", NAV_W, 0)
@@ -1089,7 +1311,7 @@ function Window:CreateFooter()
 	line:SetHeight(1)
 	line:SetPoint("TOPLEFT")
 	line:SetPoint("TOPRIGHT")
-	local last = FlatButton(footer, "Close", 110, function()
+	local last = FlatButton(footer, Kit.L["Close"], 110, function()
 		win:Hide()
 	end)
 	last:SetPoint("RIGHT", -PAD, 0)
@@ -1106,6 +1328,7 @@ end
 
 -- The resize grip, bottom right: three short diagonal lines. Remembers the size.
 function Window:CreateGrip(footer)
+	local C = theme
 	local win = self.frame
 	local grip = CreateFrame("Button", nil, win)
 	grip:SetSize(16, 16)
@@ -1142,6 +1365,7 @@ end
 
 -- Builds the window (hidden), at its saved size and spot.
 function Window:Create()
+	local C = theme
 	local name = self.name
 	local win = CreateFrame("Frame", name, UIParent)
 	self.frame = win
@@ -1180,7 +1404,23 @@ function Window:Create()
 	win.body:SetPoint("BOTTOMRIGHT", 0, FOOTER_H)
 	self:CreateGrip(self:CreateFooter())
 	win:SetScript("OnShow", function()
+		if self.onShow then
+			self.onShow()
+		end
 		self:Refresh()
+		local page = self.current and self.pages[self.current]
+		if page and page.def.shown then
+			page.def.shown(page)
+		end
+	end)
+	win:SetScript("OnHide", function()
+		local page = self.current and self.pages[self.current]
+		if page and page.def.hidden then
+			page.def.hidden(page)
+		end
+		if self.onHide then
+			self.onHide()
+		end
 	end)
 	win:Hide()
 end
@@ -1234,8 +1474,26 @@ function Kit.NewSettings(opts)
 		defs = opts.pages,
 		footer = opts.footer,
 		onError = opts.onError,
+		onShow = opts.onShow,
+		onHide = opts.onHide,
+		-- The window's own palette: its colors over the kit's, or the kit's.
+		colors = type(opts.colors) == "table" and setmetatable(opts.colors, { __index = BASE }) or BASE,
 		pages = {},
 		navButtons = {},
 		powerButtons = {},
 	}, Window)
+end
+
+-- Building, showing and refreshing run with the window's own palette as the theme.
+for _, name in ipairs({ "Create", "Select", "Refresh" }) do
+	local raw = Window[name]
+	Window[name] = function(self, ...)
+		Themed(self, raw, self, ...)
+	end
+end
+for _, name in ipairs({ "Layout", "Refresh" }) do
+	local raw = Page[name]
+	Page[name] = function(self, ...)
+		Themed(self.window, raw, self, ...)
+	end
 end

@@ -12,6 +12,7 @@
 --   survival  spells (and "trinket", your on-use trinket)
 
 local _, ns = ...
+local L = ns.L
 
 local Matchup = {}
 ns.Matchup = Matchup
@@ -58,63 +59,63 @@ local SURVIVE = { "Lesser Healing Wave", "trinket" }
 
 Matchup.PROFILES = {
 	ROGUE = {
-		plan = "Control melee  |  Stop resets  |  Heal",
+		plan = L["Control melee  |  Stop resets  |  Heal"],
 		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Grace of Air Totem", "Magma Totem" },
 		priority = { "Flame Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Flame Shock", "Stormstrike", "Earth Shock", "Frost Shock" },
 		survival = SURVIVE,
 	},
 	WARRIOR = {
-		plan = "Slow them  |  Heal at range  |  Hit and step out",
+		plan = L["Slow them  |  Heal at range  |  Hit and step out"],
 		totems = { "Earthbind Totem", "Grace of Air Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "totem1", "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
 	},
 	MAGE = {
-		plan = "Interrupt  |  Purge  |  Keep pressure",
+		plan = L["Interrupt  |  Purge  |  Keep pressure"],
 		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "totem1", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Frost Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	WARLOCK = {
-		plan = "Beat fear  |  Interrupt  |  Sustain",
+		plan = L["Beat fear  |  Interrupt  |  Sustain"],
 		totems = { "Tremor Totem", "Grounding Totem", "Healing Stream Totem", "Magma Totem" },
 		priority = { "totem1", "Stormstrike", "totem2" },
 		offense = { "Earth Shock", "Purge", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	PRIEST = {
-		plan = "Interrupt  |  Purge the shield  |  Stay on him",
+		plan = L["Interrupt  |  Purge the shield  |  Stay on him"],
 		totems = { "Grounding Totem", "Tremor Totem", "Disease Cleansing Totem", "Searing Totem" },
 		priority = { "totem1", "Stormstrike", "totem2" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	HUNTER = {
-		plan = "Close in  |  Cleanse stings  |  Break line of sight",
+		plan = L["Close in  |  Cleanse stings  |  Break line of sight"],
 		totems = { "Earthbind Totem", "Poison Cleansing Totem", "Windwall Totem", "Magma Totem" },
 		priority = { "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Purge", "Stormstrike", "Earth Shock" },
 		survival = SURVIVE,
 	},
 	PALADIN = {
-		plan = "Purge  |  Interrupt heals",
+		plan = L["Purge  |  Interrupt heals"],
 		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "Stormstrike", "totem1" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	SHAMAN = {
-		plan = "Purge  |  Kill their totems",
+		plan = L["Purge  |  Kill their totems"],
 		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "totem1", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
 	},
 	DRUID = {
-		plan = "Purge HoTs  |  Interrupt heals",
+		plan = L["Purge HoTs  |  Interrupt heals"],
 		totems = { "Grounding Totem", "Earthbind Totem", "Healing Stream Totem", "Magma Totem" },
 		priority = { "Flame Shock", "Stormstrike" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
@@ -124,7 +125,7 @@ Matchup.PROFILES = {
 	-- short, so the damage totem goes first; Strength of Earth helps your hits; Mana Spring only
 	-- pays off over a long fight; Grace of Air is the weakest drop for one monster.
 	FIGHT = {
-		plan = "Stormstrike, then shock",
+		plan = L["Stormstrike, then shock"],
 		totems = { "Searing Totem", "Strength of Earth Totem", "Mana Spring Totem", "Grace of Air Totem" },
 		priority = { "Stormstrike", "Earth Shock" },
 		-- Frost Shock is always on the bar: it is the swap for monsters immune to Nature or Fire,
@@ -135,7 +136,7 @@ Matchup.PROFILES = {
 	-- Caster monsters (the game gives monsters a class: Mage and the like cast). Grounding eats
 	-- a spell; Earth Shock is kept for their casts (the interrupt cue).
 	CASTER = {
-		plan = "Interrupt  |  Ground a spell  |  Stay in melee",
+		plan = L["Interrupt  |  Ground a spell  |  Stay in melee"],
 		totems = { "Searing Totem", "Grounding Totem", "Strength of Earth Totem", "Mana Spring Totem" },
 		priority = { "Stormstrike", "Flame Shock" },
 		offense = { "Stormstrike", "Earth Shock", "Flame Shock", "Frost Shock" },
@@ -248,7 +249,7 @@ Matchup.PRIORITY_SLOTS = 5
 -- What a priority step may be, for pickers: { value, label }.
 Matchup.STEPS = {
 	{ "Flame Shock", "Flame Shock" }, { "Stormstrike", "Stormstrike" }, { "Earth Shock", "Earth Shock" },
-	{ "Frost Shock", "Frost Shock" }, { "totem1", "Your 1st totem" }, { "totem2", "Your 2nd totem" },
+	{ "Frost Shock", "Frost Shock" }, { "totem1", L["Your 1st totem"] }, { "totem2", L["Your 2nd totem"] },
 }
 
 -- The priority step at a place (1..PRIORITY_SLOTS) for a key: a name, or false for none.
@@ -933,10 +934,10 @@ local function ForTraits(profile, t, given)
 	p.noInterrupt = traits.noInterrupt
 	local plan = profile.plan
 	if traits.runner and not traits.noSlow then
-		plan = "Runs when low: Frost Shock it  |  " .. plan
+		plan = L["Runs when low: Frost Shock it  |  "] .. plan
 	end
 	if traits.noInterrupt then
-		plan = "Can't be interrupted  |  " .. plan
+		plan = L["Can't be interrupted  |  "] .. plan
 	end
 	p.plan = plan
 	return p
