@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - Settings: the menu is grouped (PanicProtocol, HUD and totems, Cues), the Matchup HUD page is split into sections, and a search box finds any setting on any page.
 - Settings: "Reset page" at the bottom of the window puts the settings on the open page back to their defaults. The button then reads "Undo" until you leave the page.
