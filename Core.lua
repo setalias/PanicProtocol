@@ -42,6 +42,14 @@ ns.DEFAULTS = {
 		scale = 1,
 		point = nil, -- default: just under your character
 	},
+	spareGroup = {
+		everyFight = true, -- every fight lays out all your totems, the spares clickable (sandy 2026-12-11)
+		enabled = true, -- spares in a group of their own, apart from your four (sandy 2026-12-11)
+		angle = 0,
+		spacing = 4,
+		scale = 1,
+		point = nil, -- default: under the totem group
+	},
 	rangeCue = {
 		enabled = true, -- in a fight: the totem you walked out of pops up right of the shield popup
 		scale = 1,

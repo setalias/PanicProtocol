@@ -183,6 +183,19 @@ local function Draw(icon, s)
 	local f = icon.frame
 	f:SetScale(k)
 	f:ClearAllPoints()
+	if icon.row == "totems" and icon.spareIndex and HUD.SpareGroup() then
+		-- Spare totems in a group of their own (sandy 2026-12-11): a line at its own angle.
+		local db = ns.db.spareGroup
+		local small = ns.db.hud.size * (icon.spot or 1)
+		local n = math.max(1, parts.spareCount or 1)
+		local along = (icon.spareIndex - (n - 1) / 2) * (small + (db.spacing or 4))
+		local a = math.rad(db.angle or 0)
+		if f:GetParent() ~= parts.spares then
+			f:SetParent(parts.spares)
+		end
+		f:SetPoint("CENTER", parts.spares, "CENTER", along * math.cos(a) / k, along * math.sin(a) / k)
+		return
+	end
 	if icon.row == "totems" and HUD.TotemGroup() then
 		-- The totem group (sandy 2026-12-11): the same line of tiles, laid along any angle around
 		-- the group's center, in a frame of its own you can move and size.
@@ -215,7 +228,7 @@ local function Tile(row, index)
 	end
 	local icon = list[index]
 	icon.x = ROW_X + (index - 1) * (ns.db.hud.size + GAP)
-	icon.y, icon.spot = nil, nil
+	icon.y, icon.spot, icon.spareIndex = nil, nil, nil
 	icon.drawn = nil
 	Draw(icon, 1)
 	return icon
@@ -232,6 +245,7 @@ local function Spare(row, index, first)
 	icon.spot = SPARE
 	icon.x = ROW_X + (first - 1) * (size + GAP) + math.floor(j / 2) * (small + 3)
 	icon.y = (j % 2 == 0) and (small / 2 + 1) or -(small / 2 + 1)
+	icon.spareIndex = row == "totems" and j or nil
 	icon.drawn = nil
 	Draw(icon, 1)
 	return icon
@@ -673,6 +687,23 @@ local function Build()
 	hint:SetText(L["totems: drag here"])
 	hint:Hide()
 	parts.groupHandle, parts.groupHint = handle, hint
+	-- The spare totems' own group (the ones the fight may need if you switch targets).
+	parts.spares = CreateFrame("Frame", "PanicProtocolSpareTotems", hud)
+	parts.spares:SetSize(size * 3, size * 0.5)
+	parts.spares:SetMovable(true)
+	parts.spares:SetClampedToScreen(true)
+	local sHandle = parts.spares:CreateTexture(nil, "BACKGROUND")
+	sHandle:SetPoint("TOPLEFT", -8, 8)
+	sHandle:SetPoint("BOTTOMRIGHT", 8, -8)
+	sHandle:SetColorTexture(0.02, 0.01, 0.05, 0.85)
+	sHandle:Hide()
+	local sHint = parts.spares:CreateFontString(nil, "OVERLAY")
+	sHint:SetFont(FONT, 12, "OUTLINE")
+	sHint:SetPoint("BOTTOM", parts.spares, "TOP", 0, 12)
+	sHint:SetTextColor(1, 0.92, 0.7)
+	sHint:SetText(L["spare totems: drag here"])
+	sHint:Hide()
+	parts.sparesHandle, parts.sparesHint = sHandle, sHint
 
 	-- Fades.
 	local fadeIn = hud:CreateAnimationGroup()
@@ -751,6 +782,29 @@ function HUD.PlaceGroup()
 	local len = math.max(1, parts.totemMain or 4) * (size + GAP) * HUD.GroupStretch()
 	local a = math.rad(db.angle or 0)
 	g:SetSize(math.abs(len * math.cos(a)) + size, math.abs(len * math.sin(a)) + size)
+end
+
+-- True when the spare totems sit in their own group (needs the totem group on too).
+function HUD.SpareGroup()
+	return parts.spares ~= nil and HUD.TotemGroup() and ns.db.spareGroup.enabled ~= false or false
+end
+
+-- Puts the spare group at its saved spot (or under the totem group) and size.
+function HUD.PlaceSpares()
+	local g = parts.spares
+	if not g then
+		return
+	end
+	local db = ns.db.spareGroup
+	g:SetScale(db.scale or 1)
+	if not Kit.RestorePoint(db, g, "point") then
+		g:ClearAllPoints()
+		g:SetPoint("CENTER", UIParent, "CENTER", 0, -110)
+	end
+	local small = ns.db.hud.size * SPARE
+	local len = math.max(3, parts.spareCount or 0) * (small + (db.spacing or 4))
+	local a = math.rad(db.angle or 0)
+	g:SetSize(math.abs(len * math.cos(a)) + small, math.abs(len * math.sin(a)) + small)
 end
 
 -- -------------------------------------------------------------------- the dock
@@ -883,7 +937,15 @@ local function Layout(profile, advice, armed)
 	local n = 0
 	local main = #advice -- your four keep full spots; the rest of the grid packs small
 	parts.totemMain = main
+	local count = 0
+	for _, name in ipairs(totems) do
+		if Matchup.TOTEM_ELEMENT[name] then
+			count = count + 1
+		end
+	end
+	parts.spareCount = math.max(0, count - main)
 	HUD.PlaceGroup()
+	HUD.PlaceSpares()
 	for _, name in ipairs(totems) do
 		local element = Matchup.TOTEM_ELEMENT[name]
 		if element then
@@ -1606,7 +1668,8 @@ function HUD.Refresh(combat)
 	-- last fight, sandy 2026-12-11): who it is can't be known yet, and the grid can't grow later.
 	local engaged = target.exists and target.hostile and not target.dead
 	local armed = ns.db.hud.clickable and (combat or fighting)
-		and (not Matchup.MONSTER[key] or next(Matchup.RosterClasses()) ~= nil or not engaged) and true or false
+		and (ns.db.spareGroup.everyFight ~= false or not Matchup.MONSTER[key]
+			or next(Matchup.RosterClasses()) ~= nil or not engaged) and true or false
 	local frozen = ns.db.hud.clickable and Locked() and current.key ~= nil
 	if not frozen then
 		local sig = key .. (armed and "+" or "-") .. table.concat(advice, ",")
@@ -1815,14 +1878,30 @@ function HUD.SetUnlocked(unlocked)
 			f:EnableMouse(HUD.TotemGroup())
 			f:RegisterForDrag("LeftButton")
 			f:SetScript("OnDragStart", function()
-				g:StartMoving()
+				local spare = icon.spareIndex and HUD.SpareGroup()
+				local which = spare and parts.spares or g
+				which:StartMoving()
 			end)
 			f:SetScript("OnDragStop", function()
-				g:StopMovingOrSizing()
-				ns.Snap(g)
-				Kit.SavePoint(ns.db.totemGroup, g, "point")
+				local spare = icon.spareIndex and HUD.SpareGroup()
+				local which = spare and parts.spares or g
+				which:StopMovingOrSizing()
+				ns.Snap(which)
+				Kit.SavePoint(spare and ns.db.spareGroup or ns.db.totemGroup, which, "point")
 			end)
 		end
+		local sp = parts.spares
+		sp:EnableMouse(HUD.SpareGroup())
+		parts.sparesHandle:SetShown(HUD.SpareGroup())
+		parts.sparesHint:SetShown(HUD.SpareGroup())
+		sp:SetFrameLevel(hud:GetFrameLevel() + 20)
+		sp:RegisterForDrag("LeftButton")
+		sp:SetScript("OnDragStart", sp.StartMoving)
+		sp:SetScript("OnDragStop", function(f)
+			f:StopMovingOrSizing()
+			ns.Snap(f)
+			Kit.SavePoint(ns.db.spareGroup, f, "point")
+		end)
 		parts.groupHint:SetShown(HUD.TotemGroup())
 		g:SetFrameLevel(hud:GetFrameLevel() + 20)
 		g:RegisterForDrag("LeftButton")
@@ -1840,6 +1919,11 @@ function HUD.SetUnlocked(unlocked)
 		parts.group:EnableMouse(false)
 		parts.groupHandle:Hide()
 		parts.groupHint:Hide()
+		parts.spares:EnableMouse(false)
+		parts.sparesHandle:Hide()
+		parts.sparesHint:Hide()
+		parts.spares:SetScript("OnDragStart", nil)
+		parts.spares:SetScript("OnDragStop", nil)
 		for _, icon in ipairs(tiles.totems) do
 			icon.frame:SetScript("OnDragStart", nil)
 			icon.frame:SetScript("OnDragStop", nil)
@@ -1856,8 +1940,10 @@ end
 function HUD.ResetSpot()
 	ns.db.hud.point = nil
 	ns.db.totemGroup.point = nil
+	ns.db.spareGroup.point = nil
 	HUD.Place()
 	HUD.PlaceGroup()
+	HUD.PlaceSpares()
 end
 
 -- A fight is starting: the last moment to set up the click buttons for it.
