@@ -127,7 +127,9 @@ Matchup.PROFILES = {
 		plan = "Stormstrike, then shock",
 		totems = { "Searing Totem", "Strength of Earth Totem", "Mana Spring Totem", "Grace of Air Totem" },
 		priority = { "Stormstrike", "Earth Shock" },
-		offense = { "Stormstrike", "Earth Shock", "Flame Shock" },
+		-- Frost Shock is always on the bar: it is the swap for monsters immune to Nature or Fire,
+		-- and the bar cannot change mid-fight while it is clickable.
+		offense = { "Stormstrike", "Earth Shock", "Flame Shock", "Frost Shock" },
 		survival = SURVIVE,
 	},
 	-- Caster monsters (the game gives monsters a class: Mage and the like cast). Grounding eats
@@ -136,7 +138,7 @@ Matchup.PROFILES = {
 		plan = "Interrupt  |  Ground a spell  |  Stay in melee",
 		totems = { "Searing Totem", "Grounding Totem", "Strength of Earth Totem", "Mana Spring Totem" },
 		priority = { "Stormstrike", "Flame Shock" },
-		offense = { "Stormstrike", "Earth Shock", "Flame Shock" },
+		offense = { "Stormstrike", "Earth Shock", "Flame Shock", "Frost Shock" },
 		survival = SURVIVE,
 	},
 }
@@ -660,9 +662,33 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 		lastSchool, lastSchoolAt = school, ns.Now()
 	end
 end)
--- The game says your target was immune: remember it for this monster.
+-- The game says your target was immune: remember it for this monster. Damage of a school
+-- landing on it proves the opposite: an "Immune" right next to a hit of the same school is only
+-- the spell's side effect (Frost Shock's slow on an elemental, sandy 2026-12-11), and a hit later
+-- takes a wrong mark back.
+local lastWound = {} -- school -> GetTime of your last hit of it on the target
 ns.On("UNIT_COMBAT", function(_, unit, action, _, _, school)
-	if unit ~= "target" or ns.IsSecret(action) or action ~= "IMMUNE" then
+	if unit ~= "target" or ns.IsSecret(action) then
+		return
+	end
+	if action == "WOUND" then
+		local s = not ns.IsSecret(school) and SCHOOL_BIT[school]
+		if s then
+			lastWound[s] = ns.Now()
+			local t = Matchup.ReadTarget()
+			local known = Matchup.Immune(t)
+			if known and known[s] and ns.db.immune then
+				local key = Matchup.MonsterKey(t)
+				local saved = key and ns.db.immune[key]
+				if saved and saved[s] then
+					saved[s] = nil
+					ns.Log("Unlearned: " .. tostring(t.name) .. " took " .. s .. " damage")
+				end
+			end
+		end
+		return
+	end
+	if action ~= "IMMUNE" then
 		return
 	end
 	local s = not ns.IsSecret(school) and SCHOOL_BIT[school]
@@ -670,12 +696,25 @@ ns.On("UNIT_COMBAT", function(_, unit, action, _, _, school)
 		s = lastSchool
 	end
 	local t = Matchup.ReadTarget()
-	if s and t.exists and not t.player then
+	if not (s and t.exists and not t.player) then
+		return
+	end
+	local at = ns.Now()
+	-- Judged a moment later: the hit of the same spell may be reported right after its "Immune".
+	local function Judge()
+		if math.abs((lastWound[s] or -100) - at) < 1.5 then
+			return -- the damage landed; only a side effect was shrugged off
+		end
 		Matchup.MarkImmune(t, s)
 		ns.Log("Learned: " .. tostring(t.name) .. " is immune to " .. s)
 		if ns.HUD and ns.HUD.Relayout then
 			ns.HUD.Relayout()
 		end
+	end
+	if C_Timer and type(C_Timer.After) == "function" then
+		C_Timer.After(0.6, Judge)
+	else
+		Judge()
 	end
 end)
 

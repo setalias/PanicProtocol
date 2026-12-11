@@ -648,17 +648,13 @@ function HUD.TotemGroup()
 	return parts.group ~= nil and ns.db.totemGroup and ns.db.totemGroup.enabled ~= false or false
 end
 
--- The tiles stay upright whatever the angle (sandy 2026-12-11), so on a slant they are spaced
--- further apart: just far enough that neither their width (sideways) nor their height with the
--- time strip and party dots (up and down) runs into the next one. Returns the factor on the
+-- The tiles stay upright whatever the angle (sandy 2026-12-11); how far apart they sit along the
+-- line is yours to set (db.totemGroup.spacing, pixels between tiles). Returns the factor on the
 -- usual spacing.
 function HUD.GroupStretch()
 	local size = ns.db.hud.size
-	local a = math.rad(ns.db.totemGroup.angle or 0)
-	local c, s = math.abs(math.cos(a)), math.abs(math.sin(a))
-	local w, h = size + GAP, size + STRIP_H + 11 + GAP
-	local step = math.min(c > 0.001 and w / c or math.huge, s > 0.001 and h / s or math.huge)
-	return step / (size + GAP)
+	local gap = ns.db.totemGroup.spacing or 28
+	return (size + gap) / (size + GAP)
 end
 
 -- Puts the group at its saved spot (or the default) and size, and sizes its drag area.

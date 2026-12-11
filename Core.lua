@@ -35,6 +35,7 @@ ns.DEFAULTS = {
 	totemGroup = {
 		enabled = true, -- the totems to drop in a group of their own (sandy 2026-12-11)
 		angle = 0, -- degrees: 0 left to right, 90 bottom to top, -90 top to bottom
+		spacing = 28, -- pixels between the tiles along the line
 		scale = 1,
 		point = nil, -- default: just under your character
 	},
@@ -214,6 +215,13 @@ ns.On("ADDON_LOADED", function(_, name)
 	if not ns.db.targetAnyV1 then
 		ns.db.targetAnyV1 = true
 		ns.db.hud.showOnTarget = true
+	end
+	-- Frost marks learned before side effects were told apart (Frost Shock's slow): forget once.
+	if not ns.db.immuneFixV1 then
+		ns.db.immuneFixV1 = true
+		for _, schools in pairs(ns.db.immune or {}) do
+			schools.frost = nil
+		end
 	end
 	-- The shield popup left the HUD for a spot in front of you (sandy 2026-12-09): forget an old drag once.
 	if not ns.db.shieldFaceV1 then
