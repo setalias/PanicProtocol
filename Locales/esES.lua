@@ -352,4 +352,11 @@ ns.AddLocale("esES", {
 	["Bars and extra slots"] = "Barras y huecos extra",
 	["HUD and totems"] = "HUD y tótems",
 	["Cues"] = "Avisos",
+	["Off: only when an enemy player is in the fight or one jumped you."] = "Desactivado: solo si hay un jugador enemigo en el combate o te atacó.",
+	["Off: they pack small beside your four totems."] = "Desactivado: van en pequeño junto a tus cuatro tótems.",
+	["Spare totems"] = "Tótems de reserva",
+	["Spare totems in every fight"] = "Tótems de reserva en cada combate",
+	["The game won't let addons add click spots once a fight is on, so a fight can lay out all your totems from the start. When you switch to an enemy that needs others, they light up here and you can click them."] = "En combate los addons no pueden añadir zonas de clic, así que un combate puede mostrar todos tus tótems desde el inicio. Si cambias a un enemigo que necesita otros, se iluminan aquí y puedes hacer clic en ellos.",
+	["in a fight"] = "en combate",
+	["spare totems: drag here"] = "tótems de reserva: arrastra aquí",
 })

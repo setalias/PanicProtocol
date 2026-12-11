@@ -2,6 +2,7 @@
 
 ## 0.1.1
 
+- Spare totems: every fight lays out all your totems from the start, small and clickable, in a group of their own you can move, angle, space and size (Totem positions page). Switch to an enemy that needs other totems (a rogue showing up mid-fight) and they light up there. "Spare totems in every fight" off keeps monster fights to your four.
 - Jumped right after a fight with nobody targeted (a rogue opening on you): the HUD lays out every totem for that fight, so the rogue's totems light up once you target them instead of staying on the last fight's plan.
 - Fixed: switching to a monster that wants another totem of the same element mid-fight (Grounding against a caster) no longer greys out that element's tile while its slot is empty.
 - Shield popup shows the shield you had up last, and either click recasts it (no more left for Water, right for Lightning).

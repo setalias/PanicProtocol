@@ -1040,6 +1040,29 @@ do
 	UnitIsPlayer, state.target, ns.db.hud.clickable = wasPlayer, wasTarget, wasClick
 	ns.Refresh()
 end
+-- Spare totems in every fight, in a group of their own (sandy 2026-12-11).
+do
+	local wasPlayer, wasClick = UnitIsPlayer, ns.db.hud.clickable
+	UnitIsPlayer = function() return false end
+	ns.db.hud.clickable = true
+	ns.versus = nil
+	state.combat, state.target = false, true
+	Fire("PLAYER_REGEN_ENABLED")
+	ns.Refresh()
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	ns.Refresh()
+	local spare
+	for _, icon in ipairs(ns.HUD.tiles.totems) do
+		if icon.spareIndex and icon.frame.shown then spare = icon end
+	end
+	Check("monster fight: spare totems laid out", spare ~= nil)
+	Check("spare totems sit in their own group", ns.HUD.SpareGroup())
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	UnitIsPlayer, ns.db.hud.clickable = wasPlayer, wasClick
+	ns.Refresh()
+end
 -- Totem picker (replaces TotemTimers): element buttons, flyouts, pins, times; secure parts out of combat.
 do
 	local P = ns.TotemPicker

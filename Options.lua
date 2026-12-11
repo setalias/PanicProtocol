@@ -434,6 +434,54 @@ local function BuildTotemGroup(page)
 		ns.HUD.PlaceGroup()
 		ns.HUD.ApplyClicks()
 	end, Percent)
+	-- Spare totems (sandy 2026-12-11): every totem you know, small, in a group of their own.
+	local S = function()
+		return ns.db.spareGroup
+	end
+	page:Section(L["Spare totems"], L["in a fight"])
+	page:Text(L["The game won't let addons add click spots once a fight is on, so a fight can lay out all your totems from the start. When you switch to an enemy that needs others, they light up here and you can click them."], 11)  -- luacheck: no max line length
+	page:Check(L["Spare totems in every fight"], L["Off: only when an enemy player is in the fight or one jumped you."], function()  -- luacheck: no max line length
+		return S().everyFight ~= false
+	end, function(v)
+		S().everyFight = v and true or false
+		ns.HUD.Relayout()
+	end)
+	page:Check(L["Own group"], L["Off: they pack small beside your four totems."], function()
+		return S().enabled ~= false
+	end, function(v)
+		S().enabled = v and true or false
+		ns.HUD.Relayout()
+	end)
+	page:Buttons({
+		{ L["Reset spot"], 100, function()
+			S().point = nil
+			ns.HUD.PlaceSpares()
+			ns.HUD.ApplyClicks()
+		end },
+	})
+	page:Slider(L["Angle"], L["0 is left to right, 90 bottom to top, -90 top to bottom."], -180, 180, 5, function()
+		return S().angle or 0
+	end, function(v)
+		S().angle = math.floor(v + 0.5)
+		ns.HUD.Relayout()
+	end, function(v)
+		return math.floor(v + 0.5) .. "\194\176"
+	end)
+	page:Slider(L["Spacing"], nil, 0, 40, 1, function()
+		return S().spacing or 4
+	end, function(v)
+		S().spacing = math.floor(v + 0.5)
+		ns.HUD.Relayout()
+	end, function(v)
+		return tostring(math.floor(v + 0.5))
+	end)
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
+		return S().scale or 1
+	end, function(v)
+		S().scale = Round(v)
+		ns.HUD.PlaceSpares()
+		ns.HUD.ApplyClicks()
+	end, Percent)
 end
 
 -- Totem picker (sandy 2026-12-11, replaces TotemTimers): its own bar of element flyouts and pins.

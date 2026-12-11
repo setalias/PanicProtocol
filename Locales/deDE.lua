@@ -352,4 +352,11 @@ ns.AddLocale("deDE", {
 	["Bars and extra slots"] = "Leisten und Zusatzplätze",
 	["HUD and totems"] = "HUD und Totems",
 	["Cues"] = "Hinweise",
+	["Off: only when an enemy player is in the fight or one jumped you."] = "Aus: nur wenn ein gegnerischer Spieler im Kampf ist oder dich angegriffen hat.",
+	["Off: they pack small beside your four totems."] = "Aus: sie sitzen klein neben deinen vier Totems.",
+	["Spare totems"] = "Ersatztotems",
+	["Spare totems in every fight"] = "Ersatztotems in jedem Kampf",
+	["The game won't let addons add click spots once a fight is on, so a fight can lay out all your totems from the start. When you switch to an enemy that needs others, they light up here and you can click them."] = "Im Kampf können Addons keine Klickflächen mehr hinzufügen, daher kann ein Kampf alle deine Totems von Anfang an auslegen. Wechselst du zu einem Gegner, der andere braucht, leuchten sie hier auf und sind anklickbar.",
+	["in a fight"] = "im Kampf",
+	["spare totems: drag here"] = "Ersatztotems: hier ziehen",
 })
