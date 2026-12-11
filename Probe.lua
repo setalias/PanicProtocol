@@ -518,6 +518,8 @@ local TALLY_EVENTS = {
 	"UNIT_HEALTH",
 	"LOSS_OF_CONTROL_ADDED",
 	"SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
+	"UNIT_COMBAT", -- (immune targets: does "IMMUNE" reach addons? sandy 2026-12-11, Magma Elemental)
+	"UNIT_COMBAT immune", -- (not an event: the UNIT_COMBAT lines on the target that said IMMUNE)
 }
 
 -- Turns the event tally into lines.
@@ -544,7 +546,9 @@ local fightStart, fightShots, ticker
 ns.OnReady(function()
 	local f = CreateFrame("Frame")
 	for _, event in ipairs(TALLY_EVENTS) do
-		pcall(f.RegisterEvent, f, event)
+		if not event:find(" ") then
+			pcall(f.RegisterEvent, f, event)
+		end
 	end
 	f:SetScript("OnEvent", function(_, event, ...)
 		if not tally then
@@ -554,6 +558,14 @@ ns.OnReady(function()
 			local unit, info = ...
 			if unit == "player" or unit == "target" then
 				Note(event, unit .. ": " .. AuraInfo(info))
+			end
+		elseif event == "UNIT_COMBAT" then
+			local unit, action = ...
+			if unit == "target" or unit == "player" then
+				Note(event, Args(...))
+				if not ns.IsSecret(action) and action == "IMMUNE" then
+					Note("UNIT_COMBAT immune", Args(...))
+				end
 			end
 		elseif event:find("^UNIT_SPELLCAST") or event == "UNIT_HEALTH" then
 			local unit = ...
