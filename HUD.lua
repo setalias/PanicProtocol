@@ -190,6 +190,7 @@ local function Draw(icon, s)
 		local along = icon.x + size * (icon.spot or 1) / 2 - (ROW_X + (main * (size + GAP) - GAP) / 2)
 		local across = icon.y or 0
 		local a = math.rad(ns.db.totemGroup.angle or 0)
+		along = along * HUD.GroupStretch() -- upright tiles on a slant need more room to not overlap
 		local gx = along * math.cos(a) - across * math.sin(a)
 		local gy = along * math.sin(a) + across * math.cos(a)
 		if f:GetParent() ~= parts.group then
@@ -647,6 +648,19 @@ function HUD.TotemGroup()
 	return parts.group ~= nil and ns.db.totemGroup and ns.db.totemGroup.enabled ~= false or false
 end
 
+-- The tiles stay upright whatever the angle (sandy 2026-12-11), so on a slant they are spaced
+-- further apart: just far enough that neither their width (sideways) nor their height with the
+-- time strip and party dots (up and down) runs into the next one. Returns the factor on the
+-- usual spacing.
+function HUD.GroupStretch()
+	local size = ns.db.hud.size
+	local a = math.rad(ns.db.totemGroup.angle or 0)
+	local c, s = math.abs(math.cos(a)), math.abs(math.sin(a))
+	local w, h = size + GAP, size + STRIP_H + 11 + GAP
+	local step = math.min(c > 0.001 and w / c or math.huge, s > 0.001 and h / s or math.huge)
+	return step / (size + GAP)
+end
+
 -- Puts the group at its saved spot (or the default) and size, and sizes its drag area.
 function HUD.PlaceGroup()
 	local g = parts.group
@@ -660,7 +674,7 @@ function HUD.PlaceGroup()
 		g:SetPoint("CENTER", UIParent, "CENTER", 0, -60)
 	end
 	local size = ns.db.hud.size
-	local len = math.max(1, parts.totemMain or 4) * (size + GAP)
+	local len = math.max(1, parts.totemMain or 4) * (size + GAP) * HUD.GroupStretch()
 	local a = math.rad(db.angle or 0)
 	g:SetSize(math.abs(len * math.cos(a)) + size, math.abs(len * math.sin(a)) + size)
 end
