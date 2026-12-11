@@ -645,16 +645,10 @@ end
 -- Attributes for a popup's button (a list of name, value), or nil when it can cast nothing.
 local function PopAction(key)
 	if key == "shield" then
-		local list = {}
-		if Spells.Known("water") then
-			list[#list + 1] = { "type1", "spell" }
-			list[#list + 1] = { "spell1", ns.Loc(Spells.LIST.water.name) }
-		end
-		if Spells.Known("lightning") then
-			list[#list + 1] = { "type2", "spell" }
-			list[#list + 1] = { "spell2", ns.Loc(Spells.LIST.lightning.name) }
-		end
-		return #list > 0 and list or nil
+		-- The shield you had up last (the one the popup shows), on any click (sandy 2026-12-11).
+		local shield = Detect.ShieldKey()
+		local entry = shield and Spells.LIST[shield]
+		return entry and { { "type", "spell" }, { "spell", ns.Loc(entry.name) } } or nil
 	end
 	local name
 	if key == "main" or key == "off" then

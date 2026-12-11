@@ -112,7 +112,7 @@ ns.AddLocale("frFR", {
 	["Keybinds on icons"] = "Raccourcis sur les icônes",
 	["Keybinds on icons on or off"] = "Raccourcis sur les icônes activés ou non",
 	["Know what monsters do"] = "Savoir ce que font les monstres",
-	["Left click Water Shield, right click Lightning Shield."] = "Clic gauche : Bouclier d'eau, clic droit : Bouclier de foudre.",
+	["Either click casts the shield you had up last."] = "N'importe quel clic lance le dernier bouclier que vous aviez.",
 	["Left click opens this window."] = "Le clic gauche ouvre cette fenêtre.",
 	["Lesser Healing Wave with your health percent: gold, red below 25%. No flashing."] = "Vague de soins inférieurs avec votre pourcentage de vie : doré, rouge sous 25%. Sans clignotement.",
 	["Lightning Bolt at 5 stacks"] = "Éclair à 5 charges",

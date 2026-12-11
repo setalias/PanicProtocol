@@ -112,7 +112,7 @@ ns.AddLocale("esES", {
 	["Keybinds on icons"] = "Atajos en los iconos",
 	["Keybinds on icons on or off"] = "Atajos en los iconos activados o no",
 	["Know what monsters do"] = "Saber qué hacen los monstruos",
-	["Left click Water Shield, right click Lightning Shield."] = "Clic izquierdo Escudo de agua, clic derecho Escudo de relámpagos.",
+	["Either click casts the shield you had up last."] = "Cualquier clic lanza el último escudo que tenías activo.",
 	["Left click opens this window."] = "Clic izquierdo abre esta ventana.",
 	["Lesser Healing Wave with your health percent: gold, red below 25%. No flashing."] = "Ola de sanación inferior con tu porcentaje de salud: dorado, rojo por debajo del 25%. Sin parpadeo.",
 	["Lightning Bolt at 5 stacks"] = "Descarga de relámpagos con 5 acumulaciones",

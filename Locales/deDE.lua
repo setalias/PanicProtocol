@@ -112,7 +112,7 @@ ns.AddLocale("deDE", {
 	["Keybinds on icons"] = "Tastenbelegung auf Symbolen",
 	["Keybinds on icons on or off"] = "Tastenbelegung auf Symbolen an oder aus",
 	["Know what monsters do"] = "Wissen, was Gegner tun",
-	["Left click Water Shield, right click Lightning Shield."] = "Linksklick Wasserschild, Rechtsklick Blitzschlagschild.",
+	["Either click casts the shield you had up last."] = "Jeder Klick wirkt den Schild, den du zuletzt aktiv hattest.",
 	["Left click opens this window."] = "Linksklick öffnet dieses Fenster.",
 	["Lesser Healing Wave with your health percent: gold, red below 25%. No flashing."] = "Geringe Welle der Heilung mit deiner Gesundheit in Prozent: gold, unter 25% rot. Kein Blinken.",
 	["Lightning Bolt at 5 stacks"] = "Blitzschlag bei 5 Stapeln",

@@ -2,6 +2,7 @@
 
 ## 0.1.1
 
+- Shield popup shows the shield you had up last, and either click recasts it (no more left for Water, right for Lightning).
 - Settings: the menu is grouped (PanicProtocol, HUD and totems, Cues), the Matchup HUD page is split into sections, and a search box finds any setting on any page.
 - Settings: "Reset page" at the bottom of the window puts the settings on the open page back to their defaults. The button then reads "Undo" until you leave the page.
 - The game's stun alert is left exactly as the game draws it unless you moved, resized or hid it.
