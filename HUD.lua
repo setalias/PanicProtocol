@@ -450,7 +450,7 @@ end)
 -- Re-checks gray/color each tick: redraws a tile only when it changed (a cooldown ending fires
 -- no event of its own).
 local function RefreshBusy()
-	for _, row in ipairs({ "offense", "fire" }) do
+	for _, row in ipairs({ "offense", "fire", "survival" }) do
 		for _, icon in ipairs(tiles[row]) do
 			if icon.spell and icon.frame:IsShown() and Busy(icon.spell) ~= icon.busy then
 				RefreshCooldown(icon)
@@ -795,6 +795,23 @@ local function Layout(profile, advice, armed)
 			icon.trinketSlot = slot
 			icon:SetIcon(tex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02")
 			ShowKey(icon, itemName)
+			RefreshCooldown(icon)
+		end
+	end
+	-- Totemic Call at the bottom right, after the dock: its cooldown on the strip (sandy 2026-12-11).
+	if ns.db.hud.recall ~= false then
+		local tex = Get(C_Spell.GetSpellTexture, ns.Loc("Totemic Call"))
+		if tex or mode ~= "live" then
+			local at = #tiles.survival > 0 and tiles.survival[1].frame:IsShown() and 2 or 1
+			local icon = Tile("survival", at)
+			icon.x = DockX(TrinketSlot() + at - 1)
+			icon.drawn = nil
+			Draw(icon, 1)
+			Plain(icon)
+			icon.trinketSlot = nil
+			icon.spell = "Totemic Call"
+			icon:SetIcon(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
+			ShowKey(icon, "Totemic Call")
 			RefreshCooldown(icon)
 		end
 	end

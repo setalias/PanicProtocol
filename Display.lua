@@ -8,6 +8,7 @@ local _, ns = ...
 local Spells = ns.Spells
 local Detect = ns.Detect
 local Kit = ns.Kit
+local FONT = "Fonts\\FRIZQT__.TTF"
 
 local Display = {}
 ns.Display = Display
@@ -135,25 +136,116 @@ local function FarTotem()
 	return nil
 end
 
--- Shows the Lightning Bolt popup (5 Maelstrom Weapon stacks).
-local function ShowBolt(preview)
+-- The Lightning Bolt popup charges up with your Maelstrom Weapon stacks (sandy 2026-12-11,
+-- Fable's design): hidden at 0-2; 3 and 4 small, dim and grey with the count under it; 5 full
+-- size, full color, glowing, "Bolt now (key)", with a small pop as it arrives. Size, alpha and
+-- color ease together; the icon grows upward from its bottom edge so it never nudges the shield
+-- popup below. Sizes are in the popup's own pixels (db.bolt.size is the full size).
+local CHARGE = {
+	[3] = { size = 28 / 42, alpha = 0.45, grey = 0.7 },
+	[4] = { size = 35 / 42, alpha = 0.75, grey = 0.3 },
+	[5] = { size = 1, alpha = 1, grey = 0 },
+}
+local EASE = 0.25
+local charge = { now = nil, from = nil, to = nil, t = 1, shown = 0 }
+
+-- Draws the bolt art at a share of its full size (k), alpha and grey.
+local function DrawBolt(k, alpha, grey)
+	local full = ns.db.bolt.size
+	local px = full * k
+	local icon = boltIcon.icon
+	icon:SetSize(px, px)
+	icon:SetAlpha(alpha)
+	if icon.SetDesaturation then
+		icon:SetDesaturation(grey)
+	else
+		icon:SetDesaturated(grey > 0.5)
+	end
+	boltIcon.shadow:SetSize(px * 1.9, px * 1.9)
+	boltIcon.shadow:SetAlpha(alpha)
+end
+
+-- One-time setup: the art anchored at the bottom (grows upward), and the stack number under it.
+local function SetupBolt()
+	if boltIcon.stackText then
+		return
+	end
+	local icon = boltIcon.icon
+	icon:ClearAllPoints()
+	icon:SetPoint("BOTTOM", boltIcon.frame, "BOTTOM", 0, 0)
+	boltIcon.shadow:ClearAllPoints()
+	boltIcon.shadow:SetPoint("CENTER", icon, "CENTER", 0, -2)
+	local n = boltIcon.frame:CreateFontString(nil, "OVERLAY")
+	n:SetPoint("TOP", boltIcon.frame, "BOTTOM", 0, -2)
+	n:SetTextColor(1, 1, 1)
+	n:SetShadowColor(0, 0, 0, 0.9)
+	n:SetShadowOffset(1, -1)
+	boltIcon.stackText = n
+	-- The ease: size, alpha and grey move together over EASE seconds; 5 overshoots a touch.
+	local driver = CreateFrame("Frame", nil, boltIcon.frame)
+	driver:SetScript("OnUpdate", function(_, dt)
+		if charge.t >= 1 or not charge.to then
+			return
+		end
+		charge.t = math.min(1, charge.t + dt / EASE)
+		local e = 1 - (1 - charge.t) * (1 - charge.t) -- ease out
+		local a, b = charge.from, charge.to
+		local k = a.size + (b.size - a.size) * e
+		if charge.pop then
+			k = k + math.sin(charge.t * math.pi) * (4 / 42) -- up to 46 px, back to 42
+		end
+		DrawBolt(k, a.alpha + (b.alpha - a.alpha) * e, a.grey + (b.grey - a.grey) * e)
+	end)
+end
+
+-- Shows the bolt popup at a stack count (3, 4 or 5).
+local function ShowBolt(stacks, preview)
+	SetupBolt()
+	stacks = math.max(3, math.min(5, stacks or 5))
 	boltIcon:SetIcon(Spells.Icon("lightningBolt"))
-	local key = ns.Keybinds and ns.Keybinds.For and ns.Keybinds.For(Spells.LIST.lightningBolt.name)
-	boltIcon:SetLabel(preview and "Maelstrom 5" or (key and ("Bolt now (" .. key .. ")") or "Bolt now"))
 	boltIcon:SetEstimated(false)
-	boltIcon:Glow(true)
+	local fresh = not boltIcon:IsShown() or boltIcon.out:IsPlaying()
+	if charge.now ~= stacks or fresh then
+		local to = CHARGE[stacks]
+		local from = (not fresh and charge.now and CHARGE[charge.now]) or to
+		charge.from, charge.to, charge.t = from, to, (from == to and stacks ~= 5) and 1 or 0
+		charge.pop = stacks == 5 and charge.now ~= 5
+		if fresh and stacks == 5 then
+			charge.from = { size = 1, alpha = 1, grey = 0 }
+		end
+		charge.now = stacks
+		if charge.t >= 1 then
+			DrawBolt(to.size, to.alpha, to.grey)
+		end
+	end
+	local size = ns.db.bolt.size
+	if stacks == 5 then
+		boltIcon.stackText:SetText("")
+		local key = ns.Keybinds and ns.Keybinds.For and ns.Keybinds.For(Spells.LIST.lightningBolt.name)
+		boltIcon:SetLabel(preview and "Maelstrom 5" or (key and ("Bolt now (" .. key .. ")") or "Bolt now"))
+		boltIcon:Glow(true)
+	else
+		boltIcon:SetLabel(nil)
+		boltIcon.stackText:SetFont(FONT, math.floor(size * (stacks == 3 and 12 or 13) / 42), "OUTLINE")
+		boltIcon.stackText:SetAlpha(stacks == 3 and 0.7 or 0.85)
+		boltIcon.stackText:SetText(stacks)
+		boltIcon:Glow(false) -- glow means "press now": only at 5
+	end
 	boltIcon:Appear()
 end
 
 -- Shows or hides the Lightning Bolt popup.
 function Display.RefreshBolt(combat)
 	local immune = ns.Matchup and ns.Matchup.Immune(ns.Matchup.ReadTarget())
-	local on = ns.db.bolt.enabled ~= false and (combat or ns.HUD.Pulling and ns.HUD.Pulling())
-		and not (immune and immune.nature) and Detect.Maelstrom() == true
-	Display.boltUp = on or false -- (tests read it)
+	local stacks = ns.db.bolt.enabled ~= false and (combat or ns.HUD.Pulling and ns.HUD.Pulling())
+		and not (immune and immune.nature) and Detect.MaelstromStacks() or nil
+	local on = type(stacks) == "number" and stacks >= 3
+	Display.boltUp = on and stacks >= 5 or false -- (tests read it)
+	Display.boltStacks = on and stacks or nil
 	if on then
-		ShowBolt()
+		ShowBolt(stacks)
 	elseif boltIcon:IsShown() then
+		charge.now = nil
 		boltIcon:Vanish()
 	end
 end
@@ -285,7 +377,9 @@ Display.SCENES = {
 		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "spell", name = "Earth Shock" },
 			cooling = { Stormstrike = 6 } }, storm = true },
 	{ key = "maelstrom", label = "Maelstrom 5", note = "Five Maelstrom Weapon stacks: instant Lightning Bolt.",
-		scene = { key = "FIGHT", name = "Glassweb Spider", glow = {} }, bolt = true },
+		scene = { key = "FIGHT", name = "Glassweb Spider", glow = {} }, bolt = 5 },
+	{ key = "building", label = "Maelstrom 3 and 4", note = "Building up: small and grey at 3, bigger at 4, no glow yet.",
+		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "spell", name = "Stormstrike" } }, bolt = 4 },
 	{ key = "cooldown", label = "Everything cooling", note = "Shocks and Stormstrike down: a totem next.",
 		scene = { key = "FIGHT", name = "Glassweb Spider", glow = { kind = "totem" },
 			cooling = { Stormstrike = 5, ["Earth Shock"] = 3, ["Flame Shock"] = 3, ["Frost Shock"] = 3 } },
@@ -348,7 +442,7 @@ function Display.Show(key)
 		rangeIcon:HideNow()
 	end
 	if s.bolt then
-		ShowBolt(true)
+		ShowBolt(s.bolt == true and 5 or s.bolt, true)
 	else
 		boltIcon:HideNow()
 	end
@@ -376,7 +470,7 @@ function Display.SetUnlocked(unlocked)
 		ShowStorm({ count = 2, source = "aura" }, true)
 		ShowRange("Strength of Earth Totem", true)
 		rangeIcon:SetLabel("Drag me (totem range)")
-		ShowBolt(true)
+		ShowBolt(5, true)
 		boltIcon:SetLabel("Drag me (bolt)")
 		ns.Reminders.Preview(false)
 		ns.HUD.SetUnlocked(true)

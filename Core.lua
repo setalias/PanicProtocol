@@ -65,6 +65,7 @@ ns.DEFAULTS = {
 	},
 	hud = {
 		enabled = true, -- the matchup panel below your character
+		recall = true, -- Totemic Call and its cooldown at the HUD's bottom right
 		showOnTarget = true, -- also out of combat while you target any enemy
 		showOnPull = true, -- also when you start an attack spell on any enemy out of combat
 		keybinds = true, -- your key on every icon

@@ -461,40 +461,63 @@ local function BoltID()
 end
 Detect.BoltID = BoltID
 
-function Detect.Maelstrom()
-	-- 1. The buff, where readable.
+-- Lightning Bolt's cast time with no stacks, learned out of combat (each stack takes a share off
+-- it, so the cast time in a fight tells the count: UNVERIFIED, sandy's 3/4/5 cue 2026-12-11).
+local baseCast = nil
+
+-- Maelstrom Weapon stacks: 0 to 5, or nil when it cannot be told.
+function Detect.MaelstromStacks()
+	local info = ns.Spells and ns.Spells.Info and ns.Spells.Info("Lightning Bolt")
+	local cast = info and ns.Num(info.castTime)
+	-- 1. The buff, where readable (out of combat). Also learns the plain cast time.
 	if not ns.InCombat() then
 		local U = C_UnitAuras
 		if type(U) == "table" and type(U.GetPlayerAuraBySpellID) == "function" then
 			local ok, aura = pcall(U.GetPlayerAuraBySpellID, MAELSTROM_BUFF)
 			if ok and aura == nil then
-				return false
+				if cast and cast > 0 then
+					baseCast = cast
+				end
+				return 0
 			end
 			local n = ok and type(aura) == "table" and ns.Num(aura.applications)
 			if n then
-				return n >= 5
+				return math.min(5, n)
 			end
 		end
 	end
-	-- 2. The game's proc glow.
+	-- 2. The game's proc glow: the bolt is instant.
 	if overlayOn then
-		return true
+		return 5
 	end
 	local id = BoltID()
 	local O = C_SpellActivationOverlay
 	if id and type(O) == "table" and type(O.IsSpellOverlayed) == "function" then
 		local ok, on = pcall(O.IsSpellOverlayed, id)
 		if ok and type(on) == "boolean" and not ns.IsSecret(on) and on then
-			return true
+			return 5
 		end
 	end
-	-- 3. Instant Lightning Bolt.
-	local info = ns.Spells and ns.Spells.Info and ns.Spells.Info("Lightning Bolt")
-	local cast = info and ns.Num(info.castTime)
+	-- 3. The bolt's cast time: instant = 5, else its share off the plain cast time.
 	if cast then
-		return cast == 0
+		if cast == 0 then
+			return 5
+		end
+		if baseCast and baseCast > 0 then
+			local n = math.floor((1 - cast / baseCast) * 5 + 0.5)
+			return math.max(0, math.min(4, n))
+		end
 	end
 	return nil
+end
+
+-- 5 stacks (instant Lightning Bolt): true, false, or nil when it cannot be told.
+function Detect.Maelstrom()
+	local n = Detect.MaelstromStacks()
+	if n == nil then
+		return nil
+	end
+	return n >= 5
 end
 
 -- Is this spell ID one of your Lightning Bolt ranks? (by name, where the ID is readable)

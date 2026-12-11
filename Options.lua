@@ -160,6 +160,9 @@ local function BuildHUD(page)
 		end)
 	page:Toggle("showOnPull", "Show when you start an attack",
 		"Out of combat, the HUD comes up as soon as you start casting an attack spell at an enemy.")
+	page:Toggle("recall", "Totemic Call", "Its cooldown at the HUD's bottom right.", function()
+		ns.HUD.Relayout()
+	end)
 	page:Toggle("showOnTarget", "Show when targeting an enemy",
 		"Out of combat too, so you can drop the right totems before the fight.", Apply)
 	page:Dropdown("Matchup", "Auto follows your target's class. A pick lasts until your next /reload.", function()

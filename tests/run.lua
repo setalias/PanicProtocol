@@ -724,6 +724,25 @@ do
 	Fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", 10392)
 	ns.Refresh()
 	Check("glow gone -> popup gone", not ns.Display.boltUp)
+	-- Stack count from the cast time: plain cast learned out of combat with no stacks.
+	state.combat = false
+	stacks, castTime = 0, 2500
+	Check("no stacks out of combat", ns.Detect.MaelstromStacks() == 0)
+	state.combat = true
+	castTime = 1000
+	ns.Refresh()
+	Check("cast 60% shorter -> 3 stacks, small grey bolt", ns.Detect.MaelstromStacks() == 3
+		and ns.Display.boltStacks == 3 and not ns.Display.boltUp)
+	castTime = 500
+	ns.Refresh()
+	Check("4 stacks", ns.Display.boltStacks == 4)
+	castTime = 2000
+	ns.Refresh()
+	Check("1 stack -> hidden", ns.Display.boltStacks == nil)
+	castTime = 0
+	ns.Refresh()
+	Check("instant -> 5, glowing", ns.Display.boltUp and ns.Display.boltStacks == 5)
+	castTime = 2000
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	ns.Refresh()
@@ -758,6 +777,28 @@ do
 	Check("learning goes to the log", ns.db.log[#ns.db.log]:find("immune to fire") ~= nil)
 	table.remove(ns.db.log)
 	UnitIsPlayer, UnitName, UnitGUID, state.target = wasPlayer, wasName, wasGUID, wasTarget
+end
+-- Totemic Call sits at the HUD's bottom right when you know it.
+do
+	state.known["Totemic Call"] = true
+	ns.HUD.Relayout()
+	local found
+	for _, icon in ipairs(ns.HUD.tiles.survival) do
+		if icon.spell == "Totemic Call" and icon.frame.shown then
+			found = icon
+		end
+	end
+	Check("Totemic Call tile in the dock", found ~= nil)
+	ns.db.hud.recall = false
+	ns.HUD.Relayout()
+	local still = false
+	for _, icon in ipairs(ns.HUD.tiles.survival) do
+		still = still or (icon.spell == "Totemic Call" and icon.frame.shown)
+	end
+	Check("Totemic Call tile can be turned off", not still)
+	ns.db.hud.recall = true
+	state.known["Totemic Call"] = nil
+	ns.HUD.Relayout()
 end
 -- Early weapon reminder: out of combat, inside the chosen minutes.
 do
