@@ -163,29 +163,6 @@ local function BuildHUD(page)
 	page:Toggle("recall", "Totemic Call", "Its cooldown at the HUD's bottom right.", function()
 		ns.HUD.Relayout()
 	end)
-	page:Section("Totem group")
-	page:Check("Own group", "The totems to drop sit in a group of their own. Move it with Move cues (or /panic unlock).",
-		function()
-			return ns.db.totemGroup.enabled ~= false
-		end, function(v)
-			ns.db.totemGroup.enabled = v
-			ns.HUD.Relayout()
-		end)
-	page:Slider("Angle", "0 is left to right, 90 bottom to top, -90 top to bottom.", -180, 180, 5, function()
-		return ns.db.totemGroup.angle or 0
-	end, function(v)
-		ns.db.totemGroup.angle = math.floor(v + 0.5)
-		ns.HUD.Relayout()
-	end, function(v)
-		return math.floor(v + 0.5) .. "\194\176"
-	end)
-	page:Slider("Size", nil, 0.5, 2.5, 0.05, function()
-		return ns.db.totemGroup.scale or 1
-	end, function(v)
-		ns.db.totemGroup.scale = Round(v)
-		ns.HUD.PlaceGroup()
-		ns.HUD.ApplyClicks()
-	end, Percent)
 	page:Toggle("showOnTarget", "Show when targeting an enemy",
 		"Out of combat too, so you can drop the right totems before the fight.", Apply)
 	page:Dropdown("Matchup", "Auto follows your target's class. A pick lasts until your next /reload.", function()
@@ -347,6 +324,49 @@ local function BuildCues(page)
 		end)
 end
 
+-- Totem positioning (sandy 2026-12-11: its own page): the group of totems to drop.
+local function BuildTotemGroup(page)
+	page:Buttons({
+		{ "Move", 100, function()
+			ns.Display.SetUnlocked(ns.db.locked ~= false)
+			Options.Refresh()
+		end },
+		{ "Reset spot", 100, function()
+			ns.db.totemGroup.point = nil
+			ns.HUD.PlaceGroup()
+			ns.HUD.ApplyClicks()
+		end },
+	})
+	page:Check("Own group", "The totems to drop sit in a group of their own. Off: back in the HUD.",
+		function()
+			return ns.db.totemGroup.enabled ~= false
+		end, function(v)
+			ns.db.totemGroup.enabled = v
+			ns.HUD.Relayout()
+		end)
+	page:Slider("Angle", "0 is left to right, 90 bottom to top, -90 top to bottom.", -180, 180, 5, function()
+		return ns.db.totemGroup.angle or 0
+	end, function(v)
+		ns.db.totemGroup.angle = math.floor(v + 0.5)
+		ns.HUD.Relayout()
+	end, function(v)
+		return math.floor(v + 0.5) .. "\194\176"
+	end)
+	page:Slider("Spacing", "Room between the totems along the line.", 0, 80, 1, function()
+		return ns.db.totemGroup.spacing or 28
+	end, function(v)
+		ns.db.totemGroup.spacing = math.floor(v + 0.5)
+		ns.HUD.Relayout()
+	end)
+	page:Slider("Size", nil, 0.5, 2.5, 0.05, function()
+		return ns.db.totemGroup.scale or 1
+	end, function(v)
+		ns.db.totemGroup.scale = Round(v)
+		ns.HUD.PlaceGroup()
+		ns.HUD.ApplyClicks()
+	end, Percent)
+end
+
 local function BuildStorm(page)
 	page:Section("Stormstrike")
 	page:Toggle("enabled", "Stormstrike cue", "Shows while Stormstrike is on your target, so you shock next.",
@@ -452,6 +472,8 @@ local PAGES = {
 	{ key = "preview", label = "Preview", subtitle = "Fight situations, without a fight.", build = BuildPreview },
 	{ key = "hud", label = "Matchup HUD", subtitle = "The panel that changes with who you fight.", build = BuildHUD,
 		db = DB("hud") },
+	{ key = "totemgroup", label = "Totem positions", subtitle = "Where the totems to drop sit: spot, angle, spacing.",
+		build = BuildTotemGroup },
 	{ key = "matchups", label = "Matchups", subtitle = "Your totems for each class, in order.", build = BuildMatchups },
 	{ key = "shield", label = "Shield", subtitle = "Water or Lightning Shield missing in combat.", build = BuildCues,
 		db = DB("shield") },
