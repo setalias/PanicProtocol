@@ -11,6 +11,8 @@ ns.AlertMover = AlertMover
 local mover
 local hooked = false
 local home -- the game's own spot for the alert, read before the first move
+local hiding = false -- true while our own SetAlpha(0) runs inside the hook
+local hid, scaled = false, false -- we made it invisible / gave it a size of ours
 
 local function Frame()
 	return _G.LossOfControlFrame
@@ -27,10 +29,11 @@ local function Hook(f)
 	end
 	hooked = true
 	hooksecurefunc(f, "SetAlpha", function(self, a)
-		if ns.db and ns.db.alert.hide and a ~= 0 and not self.ppAlpha then
-			self.ppAlpha = true
+		-- The flag lives here, not on the game's frame: nothing of ours is written onto it.
+		if ns.db and ns.db.alert.hide and a ~= 0 and not hiding then
+			hiding = true
 			self:SetAlpha(0)
-			self.ppAlpha = nil
+			hiding = false
 		end
 	end)
 	if f.HookScript then
@@ -48,13 +51,15 @@ function AlertMover.Apply()
 	if not (f and ns.db) or Locked() then
 		return
 	end
-	Hook(f)
+	local a = ns.db.alert
+	if a.hide then
+		Hook(f)
+	end
 	if not home then
 		local point, rel, relPoint, x, y = f:GetPoint(1)
 		home = point and { point, rel or UIParent, relPoint or point, x or 0, y or 0 }
 			or { "CENTER", UIParent, "CENTER", 0, 0 }
 	end
-	local a = ns.db.alert
 	if a.move and type(a.point) == "table" and a.point[1] then
 		f:ClearAllPoints()
 		f:SetPoint(a.point[1], UIParent, a.point[2], a.point[3], a.point[4])
@@ -63,8 +68,20 @@ function AlertMover.Apply()
 		f:SetPoint(home[1], home[2], home[3], home[4], home[5])
 	end
 	AlertMover.moved = a.move and a.point ~= nil
-	f:SetScale(a.scale or 1)
-	f:SetAlpha(a.hide and 0 or 1)
+	-- Size and visibility are only touched when a setting asks for it, or to undo what we did:
+	-- left alone, the game's own fade keeps running as it would without the addon.
+	local scale = a.scale or 1
+	if scale ~= 1 or scaled then
+		f:SetScale(scale)
+		scaled = scale ~= 1
+	end
+	if a.hide then
+		f:SetAlpha(0)
+		hid = true
+	elseif hid then
+		f:SetAlpha(1)
+		hid = false
+	end
 end
 
 -- The dark box you drag while unlocked, the alert's size.

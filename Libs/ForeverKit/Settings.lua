@@ -183,6 +183,45 @@ local function WheelScroll(scroll, content, delta)
 	scroll:SetVerticalScroll(math.min(MostScroll(scroll, content), math.max(0, at)))
 end
 
+-- The game's own menu sounds on our controls, so the window answers a click the way the game's
+-- menus do: a checkbox going on or off, a page picked in the menu.
+local SOUNDS = { on = "IG_MAINMENU_OPTION_CHECKBOX_ON", off = "IG_MAINMENU_OPTION_CHECKBOX_OFF",
+	tab = "IG_CHARACTER_INFO_TAB" }
+local function Sound(kind)
+	local id = type(SOUNDKIT) == "table" and SOUNDKIT[SOUNDS[kind]]
+	if id and type(PlaySound) == "function" then
+		pcall(PlaySound, id)
+	end
+end
+
+-- Fades frame in from alpha `from` to 1 over `seconds`. One hidden frame drives every fade and
+-- rests when there is none; a frame hidden meanwhile is left at full alpha.
+local fading, fader = {}, nil
+local function FadeIn(frame, seconds, from)
+	if not fader then
+		fader = CreateFrame("Frame")
+		fader:SetScript("OnUpdate", function(_, dt)
+			local any = false
+			for f, st in pairs(fading) do
+				st.t = st.t + (dt or 0)
+				if st.t >= st.len or not f:IsShown() then
+					f:SetAlpha(1)
+					fading[f] = nil
+				else
+					f:SetAlpha(st.from + (1 - st.from) * st.t / st.len)
+					any = true
+				end
+			end
+			if not any then
+				fader:Hide()
+			end
+		end)
+	end
+	fading[frame] = { t = 0, len = seconds, from = from }
+	frame:SetAlpha(from)
+	fader:Show()
+end
+
 -- ----------------------------------------------------------------- controls
 
 -- A flat button with a thin border that turns gold on hover.
@@ -232,6 +271,7 @@ local function Checkbox(parent, get, set, enabled)
 	b:SetScript("OnClick", function()
 		set(not get())
 		b.Paint()
+		Sound(get() and "on" or "off")
 	end)
 	b:SetScript("OnEnter", function()
 		paint(C.gold)
@@ -1192,6 +1232,9 @@ function Window:Select(key)
 	local page = pages[def.key]
 	page.scroll:Show()
 	page.scroll:SetVerticalScroll(0)
+	if page ~= old or fromSearch then
+		FadeIn(page.scroll, 0.15, 0.25) -- a new page eases in
+	end
 	self.frame.title:SetText(def.title or def.label)
 	self.frame.subtitle:SetText(def.subtitle or "")
 	for k, b in pairs(self.navButtons) do
@@ -1330,6 +1373,7 @@ function Window:NavButton(nav, def)
 		hover:Hide()
 	end)
 	b:SetScript("OnClick", function()
+		Sound("tab")
 		self:Select(def.key)
 	end)
 	self.navButtons[def.key] = b
@@ -1888,6 +1932,7 @@ function Window:Search(text)
 	local view = self:ResultsView()
 	if not self.searching then
 		self.searching = true
+		FadeIn(view.scroll, 0.15, 0.25)
 		local old = self.current and self.pages[self.current]
 		if old then
 			old.scroll:Hide()
@@ -2226,6 +2271,9 @@ end
 function Window:Open(key)
 	if not self.frame then
 		self:Create()
+	end
+	if not self.frame:IsShown() then
+		FadeIn(self.frame, 0.12, 0.2)
 	end
 	self.frame:Show()
 	self:Select(key or self.current or self.db().settingsPage)
