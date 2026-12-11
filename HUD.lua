@@ -182,6 +182,25 @@ local function Draw(icon, s)
 	local f = icon.frame
 	f:SetScale(k)
 	f:ClearAllPoints()
+	if icon.row == "totems" and HUD.TotemGroup() then
+		-- The totem group (sandy 2026-12-11): the same line of tiles, laid along any angle around
+		-- the group's center, in a frame of its own you can move and size.
+		local size = ns.db.hud.size
+		local main = math.max(1, parts.totemMain or 4)
+		local along = icon.x + size * (icon.spot or 1) / 2 - (ROW_X + (main * (size + GAP) - GAP) / 2)
+		local across = icon.y or 0
+		local a = math.rad(ns.db.totemGroup.angle or 0)
+		local gx = along * math.cos(a) - across * math.sin(a)
+		local gy = along * math.sin(a) + across * math.cos(a)
+		if f:GetParent() ~= parts.group then
+			f:SetParent(parts.group)
+		end
+		f:SetPoint("CENTER", parts.group, "CENTER", gx / k, gy / k)
+		return
+	end
+	if f:GetParent() ~= hud then
+		f:SetParent(hud)
+	end
 	f:SetPoint("CENTER", parts.rows[icon.row], "LEFT", (icon.x + ns.db.hud.size * (icon.spot or 1) / 2) / k,
 		(icon.y or 0) / k)
 end
@@ -219,6 +238,9 @@ end
 -- Right edge of the last tile shown in a row, from the row's left.
 local function RowRight(row)
 	local right = 0
+	if row == "totems" and HUD.TotemGroup() then
+		return 0 -- in their own group, outside the panel
+	end
 	for _, icon in ipairs(tiles[row]) do
 		if icon.frame:IsShown() then
 			right = math.max(right, icon.x + ns.db.hud.size * (icon.spot or 1))
@@ -554,6 +576,10 @@ local function Build()
 		parts.rows[row] = holder
 	end
 	parts.rows.survival = parts.rows.fire -- the trinket slot shares the fire row
+	parts.group = CreateFrame("Frame", "PanicProtocolTotems", hud)
+	parts.group:SetSize(size * 4, size)
+	parts.group:SetMovable(true)
+	parts.group:SetClampedToScreen(true)
 
 	-- Fades.
 	local fadeIn = hud:CreateAnimationGroup()
@@ -595,6 +621,34 @@ function HUD.Place()
 	if HUD.ApplyClicks then
 		HUD.ApplyClicks()
 	end
+end
+
+-- -------------------------------------------------------------------- the totem group
+-- The totems to drop can live in a group of their own (db.totemGroup): moved anywhere (near
+-- your character, where the mouse sits), laid along any angle, sized on its own. It is a child
+-- of the panel, so it fades in and out with it.
+
+-- True when the totems sit in their own group.
+function HUD.TotemGroup()
+	return parts.group ~= nil and ns.db.totemGroup and ns.db.totemGroup.enabled ~= false or false
+end
+
+-- Puts the group at its saved spot (or the default) and size, and sizes its drag area.
+function HUD.PlaceGroup()
+	local g = parts.group
+	if not g then
+		return
+	end
+	local db = ns.db.totemGroup
+	g:SetScale(db.scale or 1)
+	if not Kit.RestorePoint(db, g, "point") then
+		g:ClearAllPoints()
+		g:SetPoint("CENTER", UIParent, "CENTER", 0, -60)
+	end
+	local size = ns.db.hud.size
+	local len = math.max(1, parts.totemMain or 4) * (size + GAP)
+	local a = math.rad(db.angle or 0)
+	g:SetSize(math.abs(len * math.cos(a)) + size, math.abs(len * math.sin(a)) + size)
 end
 
 -- -------------------------------------------------------------------- the dock
@@ -658,6 +712,9 @@ local function Arrange()
 		local used = false
 		for _, icon in ipairs(tiles[row]) do
 			used = used or icon.frame:IsShown()
+		end
+		if row == "totems" and HUD.TotemGroup() then
+			used = false -- the totems sit in their own group
 		end
 		if row == "fire" then
 			used = used or HUD.Docked() or (tiles.survival[1] and tiles.survival[1].frame:IsShown()) or false
@@ -723,6 +780,8 @@ local function Layout(profile, advice, armed)
 	end
 	local n = 0
 	local main = #advice -- your four keep full spots; the rest of the grid packs small
+	parts.totemMain = main
+	HUD.PlaceGroup()
 	for _, name in ipairs(totems) do
 		local element = Matchup.TOTEM_ELEMENT[name]
 		if element then
@@ -900,7 +959,8 @@ function HUD.ApplyClicks()
 				-- The full spot, whatever size the tile is drawn at right now.
 				local x, y = f:GetCenter()
 				local k = (f:GetEffectiveScale() or 1) / (uiScale or 1)
-				local side = ns.db.hud.size * (icon.spot or 1) * (hud:GetEffectiveScale() or 1) / (uiScale or 1)
+				local side = ns.db.hud.size * (icon.spot or 1) * ((f:GetParent() or hud):GetEffectiveScale() or 1)
+					/ (uiScale or 1)
 				b:ClearAllPoints()
 				if x and y then
 					b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
@@ -1531,11 +1591,22 @@ function HUD.SetUnlocked(unlocked)
 			f:StopMovingOrSizing()
 			Kit.SavePoint(ns.db.hud, f, "point")
 		end)
+		local g = parts.group
+		g:EnableMouse(HUD.TotemGroup())
+		g:RegisterForDrag("LeftButton")
+		g:SetScript("OnDragStart", g.StartMoving)
+		g:SetScript("OnDragStop", function(f)
+			f:StopMovingOrSizing()
+			Kit.SavePoint(ns.db.totemGroup, f, "point")
+		end)
 	else
 		mode = "live"
 		current.key, current.sig = nil, nil
 		hud:SetScript("OnDragStart", nil)
 		hud:SetScript("OnDragStop", nil)
+		parts.group:EnableMouse(false)
+		parts.group:SetScript("OnDragStart", nil)
+		parts.group:SetScript("OnDragStop", nil)
 		hud:Hide()
 	end
 	HUD.ApplyClicks()
@@ -1544,7 +1615,9 @@ end
 -- Back to the default spot.
 function HUD.ResetSpot()
 	ns.db.hud.point = nil
+	ns.db.totemGroup.point = nil
 	HUD.Place()
+	HUD.PlaceGroup()
 end
 
 -- A fight is starting: the last moment to set up the click buttons for it.
