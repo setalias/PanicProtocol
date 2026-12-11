@@ -32,6 +32,12 @@ ns.DEFAULTS = {
 		size = 42,
 		point = nil,
 	},
+	totemGroup = {
+		enabled = true, -- the totems to drop in a group of their own (sandy 2026-12-11)
+		angle = 0, -- degrees: 0 left to right, 90 bottom to top, -90 top to bottom
+		scale = 1,
+		point = nil, -- default: just under your character
+	},
 	rangeCue = {
 		enabled = true, -- in a fight: the totem you walked out of pops up right of the shield popup
 		scale = 1,

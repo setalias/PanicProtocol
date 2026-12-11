@@ -163,6 +163,29 @@ local function BuildHUD(page)
 	page:Toggle("recall", "Totemic Call", "Its cooldown at the HUD's bottom right.", function()
 		ns.HUD.Relayout()
 	end)
+	page:Section("Totem group")
+	page:Check("Own group", "The totems to drop sit in a group of their own. Move it with Move cues (or /panic unlock).",
+		function()
+			return ns.db.totemGroup.enabled ~= false
+		end, function(v)
+			ns.db.totemGroup.enabled = v
+			ns.HUD.Relayout()
+		end)
+	page:Slider("Angle", "0 is left to right, 90 bottom to top, -90 top to bottom.", -180, 180, 5, function()
+		return ns.db.totemGroup.angle or 0
+	end, function(v)
+		ns.db.totemGroup.angle = math.floor(v + 0.5)
+		ns.HUD.Relayout()
+	end, function(v)
+		return math.floor(v + 0.5) .. "\194\176"
+	end)
+	page:Slider("Size", nil, 0.5, 2.5, 0.05, function()
+		return ns.db.totemGroup.scale or 1
+	end, function(v)
+		ns.db.totemGroup.scale = Round(v)
+		ns.HUD.PlaceGroup()
+		ns.HUD.ApplyClicks()
+	end, Percent)
 	page:Toggle("showOnTarget", "Show when targeting an enemy",
 		"Out of combat too, so you can drop the right totems before the fight.", Apply)
 	page:Dropdown("Matchup", "Auto follows your target's class. A pick lasts until your next /reload.", function()

@@ -10,6 +10,7 @@
 - The HUD comes up whenever you target an enemy (not only players), out of combat too, so you can drop the right totems before you engage.
 - Maelstrom Weapon: Lightning Bolt pops up above the shield popup and charges up with your stacks: small and grey at 3, bigger at 4, full size and glowing with its key at 5 (Stormstrike page).
 - Totemic Call and its cooldown at the HUD's bottom right.
+- The totems to drop sit in a group of their own: move it anywhere, lay it at any angle, size it (Matchup HUD page, Totem group).
 - Blizzard's Cooldown Manager buff icons stay hidden (they could come back now and then, also in fights).
 - Shield popup pops up above your character again, where you are looking, instead of in the HUD. "Keep it in the HUD" on the Shield page puts it back.
 - Monster fights split into melee and caster monsters, each with its own totems and press order. Searing goes first against monsters; caster monsters get Grounding.
