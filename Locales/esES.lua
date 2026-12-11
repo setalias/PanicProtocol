@@ -344,4 +344,12 @@ ns.AddLocale("esES", {
 	["Totem picker"] = "Selector de tótems",
 	["totem picker"] = "selector de tótems",
 	["Up"] = "Arriba",
+	["Dragging"] = "Arrastrar",
+	["When it shows"] = "Cuándo se muestra",
+	["On the icons"] = "En los iconos",
+	["Your totems"] = "Tus tótems",
+	["Your target"] = "Tu objetivo",
+	["Bars and extra slots"] = "Barras y huecos extra",
+	["HUD and totems"] = "HUD y tótems",
+	["Cues"] = "Avisos",
 })
