@@ -33,15 +33,18 @@ local function Curves(threshold)
 	if not (CU and type(CU.CreateColorCurve) == "function" and type(CU.CreateCurve) == "function") then
 		return nil
 	end
-	local step = _G.Enum and _G.Enum.LuaCurveType and _G.Enum.LuaCurveType.Step
 	local out = {}
-	-- White with alpha 1 below the threshold, 0 at or above it (icon art).
-	out.show = CU.CreateColorCurve()
-	if step then
-		out.show:SetType(step)
+	-- White with alpha 1 below the threshold, 0 at or above it (icon art). Sharp linear edges,
+	-- not a Step curve: a Step curve left the red beat up after healing (sandy 2026-12-11).
+	local function Edge(x, r, g, b)
+		local c = CU.CreateColorCurve()
+		c:AddPoint(0, C(r, g, b, 1))
+		c:AddPoint(math.max(0.001, x - 0.001), C(r, g, b, 1))
+		c:AddPoint(x, C(r, g, b, 0))
+		c:AddPoint(1, C(r, g, b, 0))
+		return c
 	end
-	out.show:AddPoint(0, C(1, 1, 1, 1))
-	out.show:AddPoint(threshold, C(1, 1, 1, 0))
+	out.show = Edge(threshold, 1, 1, 1)
 	-- Red at 0-20%, orange to the middle, yellow at the threshold; alpha 0 above it.
 	out.color = CU.CreateColorCurve()
 	local points = {
@@ -61,12 +64,7 @@ local function Curves(threshold)
 		end
 	end
 	-- The fast red beat: only below URGENT (and the threshold).
-	out.urgent = CU.CreateColorCurve()
-	if step then
-		out.urgent:SetType(step)
-	end
-	out.urgent:AddPoint(0, C(1, 0.1, 0.05, 1))
-	out.urgent:AddPoint(math.min(URGENT, threshold), C(1, 0.1, 0.05, 0))
+	out.urgent = Edge(math.min(URGENT, threshold), 1, 0.1, 0.05)
 	-- Percent for the text, 0..100.
 	out.pct = CU.CreateCurve()
 	out.pct:AddPoint(0, 0)
@@ -242,8 +240,36 @@ function HealthCue.Refresh()
 		f:SetAlpha(0)
 		return
 	end
-	f:SetAlpha(1)
 	local th = Threshold()
+	-- Your health as a plain number when the game allows it (out of combat): then it is simple,
+	-- and the cue is gone the moment you are back above the threshold.
+	local okH, hp = ns.Try(UnitHealth, "player")
+	local okM, hpMax = ns.Try(UnitHealthMax, "player")
+	if okH and okM and type(hp) == "number" and type(hpMax) == "number" and not ns.IsSecret(hp)
+		and not ns.IsSecret(hpMax) and hpMax > 0 then
+		local pct = hp / hpMax
+		HealthCue.plain = pct
+		if pct >= th or not (ns.InCombat() or db.outOfCombat) then
+			f:SetAlpha(0)
+			HealthCue.iconAlpha = 0
+			return
+		end
+		local r, g, b = PreviewColors(pct)
+		f:SetAlpha(1)
+		icon:SetVertexColor(1, 1, 1, 1)
+		halo.tex:SetVertexColor(r, g, b, 1)
+		urgent.tex:SetVertexColor(1, 0.1, 0.05, pct < URGENT and 1 or 0)
+		text:SetText(math.floor(pct * 100 + 0.5) .. "%")
+		text:SetTextColor(r, g, b, 1)
+		HealthCue.iconAlpha = 1
+		return
+	end
+	HealthCue.plain = nil
+	if not ns.InCombat() and not db.outOfCombat then
+		f:SetAlpha(0)
+		return
+	end
+	f:SetAlpha(1)
 	if builtFor ~= th then
 		curves, builtFor = Curves(th), th
 	end

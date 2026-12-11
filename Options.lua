@@ -433,6 +433,13 @@ local function BuildHealth(page)
 			ns.db.health.enabled = v and true or false
 			ns.HealthCue.Refresh()
 		end)
+	page:Check("Also between fights", "Off: only in a fight. Either way it goes away once you are back above the line.",
+		function()
+			return ns.db.health.outOfCombat == true
+		end, function(v)
+			ns.db.health.outOfCombat = v and true or false
+			ns.HealthCue.Refresh()
+		end)
 	page:Slider("Show below", nil, 10, 90, 5, function()
 		return ns.db.health.threshold or 50
 	end, function(v)

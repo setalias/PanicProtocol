@@ -48,6 +48,7 @@ ns.DEFAULTS = {
 	health = {
 		enabled = true, -- your health percent pops up below the threshold (sandy 2026-12-11)
 		threshold = 50, -- percent
+		outOfCombat = false, -- also between fights (sandy: it should go away after the fight)
 		size = 40,
 		scale = 1,
 		point = nil, -- default: just under the shield popup

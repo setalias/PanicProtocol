@@ -898,6 +898,8 @@ do
 		return { r = r, g = g, b = b, a = a, GetRGBA = function(self) return self.r, self.g, self.b, self.a end }
 	end
 	_G.UnitHealthPercent = function(_, _, curve) return curve:Evaluate(hp) end
+	local wasCombat = state.combat
+	state.combat = true -- health is secret: the curves decide
 	ns.HealthCue.Apply()
 	ns.HealthCue.Refresh()
 	local frame = _G.PanicProtocolHealth
@@ -907,6 +909,23 @@ do
 	hp = 0.3
 	ns.HealthCue.Refresh()
 	Check("30% health -> icon shows", IconAlpha() == 1)
+	hp = 0.6
+	ns.HealthCue.Refresh()
+	Check("healed back to 60% mid-fight -> gone", IconAlpha() == 0)
+	-- Out of combat the plain numbers decide: gone after the fight unless asked for.
+	state.combat = false
+	_G.UnitHealth, _G.UnitHealthMax = function() return 30 end, function() return 100 end
+	ns.HealthCue.Refresh()
+	Check("after the fight at 30% -> gone (default)", IconAlpha() == 0)
+	ns.db.health.outOfCombat = true
+	ns.HealthCue.Refresh()
+	Check("after the fight at 30%, out of combat on -> shows", IconAlpha() == 1)
+	_G.UnitHealth = function() return 80 end
+	ns.HealthCue.Refresh()
+	Check("healed to 80% -> gone", IconAlpha() == 0)
+	ns.db.health.outOfCombat = false
+	_G.UnitHealth, _G.UnitHealthMax = nil, nil
+	state.combat = wasCombat
 	ns.Display.Show("health")
 	Check("low health preview", ns.HealthCue.Previewing())
 	ns.Display.Show("health")
