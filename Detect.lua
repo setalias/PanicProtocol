@@ -440,3 +440,98 @@ ns.On("PLAYER_TARGET_CHANGED", function()
 		ns.Refresh()
 	end
 end)
+
+-- ---------------------------------------------------------------- Maelstrom Weapon
+-- At 5 stacks of Maelstrom Weapon your next Lightning Bolt is instant (sandy 2026-12-11: the HUD
+-- forgot it). Buffs are hidden in combat, so this asks every way the game might still tell:
+--   1. out of combat the buff itself (stack count readable)
+--   2. the game's own proc glow on Lightning Bolt (IsSpellOverlayed, or the glow events)
+--   3. Lightning Bolt's cast time dropping to 0
+-- Which of these work in a Forever fight is UNVERIFIED (the probe reports all three).
+-- Detect.Maelstrom() -> true (5 stacks), false, or nil when it cannot be told.
+
+local MAELSTROM_BUFF = 408505
+local overlayOn = false -- the game's glow on Lightning Bolt is up (from the glow events)
+
+-- Your Lightning Bolt's spell ID (highest rank you know), or nil.
+local function BoltID()
+	local info = ns.Spells and ns.Spells.Info and ns.Spells.Info("Lightning Bolt")
+	local id = info and ns.Num(info.spellID)
+	return id
+end
+Detect.BoltID = BoltID
+
+function Detect.Maelstrom()
+	-- 1. The buff, where readable.
+	if not ns.InCombat() then
+		local U = C_UnitAuras
+		if type(U) == "table" and type(U.GetPlayerAuraBySpellID) == "function" then
+			local ok, aura = pcall(U.GetPlayerAuraBySpellID, MAELSTROM_BUFF)
+			if ok and aura == nil then
+				return false
+			end
+			local n = ok and type(aura) == "table" and ns.Num(aura.applications)
+			if n then
+				return n >= 5
+			end
+		end
+	end
+	-- 2. The game's proc glow.
+	if overlayOn then
+		return true
+	end
+	local id = BoltID()
+	local O = C_SpellActivationOverlay
+	if id and type(O) == "table" and type(O.IsSpellOverlayed) == "function" then
+		local ok, on = pcall(O.IsSpellOverlayed, id)
+		if ok and type(on) == "boolean" and not ns.IsSecret(on) and on then
+			return true
+		end
+	end
+	-- 3. Instant Lightning Bolt.
+	local info = ns.Spells and ns.Spells.Info and ns.Spells.Info("Lightning Bolt")
+	local cast = info and ns.Num(info.castTime)
+	if cast then
+		return cast == 0
+	end
+	return nil
+end
+
+-- Is this spell ID one of your Lightning Bolt ranks? (by name, where the ID is readable)
+local function IsBolt(spellID)
+	if spellID == nil or ns.IsSecret(spellID) then
+		return false
+	end
+	if spellID == BoltID() then
+		return true
+	end
+	local S = C_Spell
+	if type(S) == "table" and type(S.GetSpellName) == "function" then
+		local ok, name = pcall(S.GetSpellName, spellID)
+		return ok and not ns.IsSecret(name) and name == ns.Loc("Lightning Bolt") or false
+	end
+	return false
+end
+
+ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", function(_, spellID)
+	if IsBolt(spellID) then
+		overlayOn = true
+		if ns.Refresh then
+			ns.Refresh()
+		end
+	end
+end)
+ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", function(_, spellID)
+	if IsBolt(spellID) then
+		overlayOn = false
+		if ns.Refresh then
+			ns.Refresh()
+		end
+	end
+end)
+-- Casting the instant bolt (or Chain Lightning, or a heal) spends the stacks.
+ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
+	if unit == "player" and IsBolt(spellID) then
+		overlayOn = false
+	end
+end)

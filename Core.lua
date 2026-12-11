@@ -26,6 +26,12 @@ ns.DEFAULTS = {
 		size = 42, -- sandy's pick: 75% of the old 56
 		point = nil, -- saved spot { point, relativePoint, x, y }
 	},
+	bolt = {
+		enabled = true, -- 5 Maelstrom Weapon stacks: Lightning Bolt pops up above the shield popup
+		scale = 1,
+		size = 42,
+		point = nil,
+	},
 	rangeCue = {
 		enabled = true, -- in a fight: the totem you walked out of pops up right of the shield popup
 		scale = 1,
