@@ -118,6 +118,7 @@ ns.DEFAULTS = {
 	},
 	hud = {
 		enabled = true, -- the matchup panel below your character
+		racial = true, -- your racial lights up when you target an enemy player and it is ready (sandy 2026-12-11)
 		recall = true, -- Totemic Call and its cooldown at the HUD's bottom right
 		showOnTarget = true, -- also out of combat while you target any enemy
 		showOnPull = true, -- also when you start an attack spell on any enemy out of combat
@@ -330,6 +331,10 @@ local SPELL_ID = {
 	["Water Shield"] = 408510, ["Earth Shield"] = 974, ["Lesser Healing Wave"] = 8004,
 	["Windfury Weapon"] = 8232, ["Flametongue Weapon"] = 8024, ["Frostbrand Weapon"] = 8033,
 	["Rockbiter Weapon"] = 8017,
+	-- Racials (sandy 2026-12-11: a reminder when you target an enemy player).
+	["Blood Fury"] = 20572, ["Berserking"] = 26297, ["War Stomp"] = 20549, ["Will of the Forsaken"] = 7744,
+	["Stoneform"] = 20594, ["Escape Artist"] = 20589, ["Shadowmeld"] = 20580, ["Cannibalize"] = 20577,
+	["Perception"] = 20600,
 }
 local toLocal, toEnglish -- built on first use, only on non-English clients
 

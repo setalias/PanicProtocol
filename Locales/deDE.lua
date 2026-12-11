@@ -359,4 +359,6 @@ ns.AddLocale("deDE", {
 	["The game won't let addons add click spots once a fight is on, so a fight can lay out all your totems from the start. When you switch to an enemy that needs others, they light up here and you can click them."] = "Im Kampf können Addons keine Klickflächen mehr hinzufügen, daher kann ein Kampf alle deine Totems von Anfang an auslegen. Wechselst du zu einem Gegner, der andere braucht, leuchten sie hier auf und sind anklickbar.",
 	["in a fight"] = "im Kampf",
 	["spare totems: drag here"] = "Ersatztotems: hier ziehen",
+	["Racial"] = "Volksfähigkeit",
+	["Lights up when you target an enemy player and it is ready. Click to use it."] = "Leuchtet auf, wenn du einen gegnerischen Spieler anvisierst und sie bereit ist. Klicken zum Benutzen.",
 })

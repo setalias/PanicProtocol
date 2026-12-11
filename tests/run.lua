@@ -1072,6 +1072,30 @@ do
 	UnitIsPlayer, ns.db.hud.clickable = wasPlayer, wasClick
 	ns.Refresh()
 end
+-- Racial: lights up against an enemy player when ready (sandy 2026-12-11).
+do
+	state.combat = false
+	state.known["Blood Fury"] = true
+	local wasPlayer = UnitIsPlayer
+	UnitIsPlayer = function() return true end
+	ns.versus = nil
+	state.target = true
+	ns.HUD.Relayout()
+	ns.Refresh()
+	local racial
+	for _, icon in ipairs(ns.HUD.tiles.survival) do
+		if icon.racial and icon.frame.shown then racial = icon end
+	end
+	Check("racial tile laid out", racial ~= nil and racial.spell == "Blood Fury")
+	Check("racial lights up against an enemy player", racial and racial.lit == true)
+	UnitIsPlayer = function() return false end
+	ns.Refresh()
+	Check("racial stays quiet against a monster", racial and racial.lit == false)
+	UnitIsPlayer = wasPlayer
+	state.known["Blood Fury"] = nil
+	ns.HUD.Relayout()
+	ns.Refresh()
+end
 -- Totem picker (replaces TotemTimers): element buttons, flyouts, pins, times; secure parts out of combat.
 do
 	local P = ns.TotemPicker
