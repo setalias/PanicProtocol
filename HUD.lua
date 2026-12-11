@@ -344,6 +344,21 @@ local function Busy(name)
 	return ns.Now() < (cdUntil[name] or 0), info
 end
 
+-- Seconds left on a spell's own cooldown (not the global one), or nil when it is ready.
+function HUD.CooldownLeft(name)
+	local busy, info = Busy(name)
+	if not busy then
+		return nil
+	end
+	local now = ns.Now()
+	local left = (cdUntil[name] or 0) - now
+	if left <= 0 and type(info) == "table" and type(info.startTime) == "number" and type(info.duration) == "number"
+		and not ns.IsSecret(info.startTime) and not ns.IsSecret(info.duration) then
+		left = info.startTime + info.duration - now
+	end
+	return left > 0 and left or nil
+end
+
 -- True when a spell you know is off cooldown right now (false while it, or the shock it shares a
 -- cooldown with, is still cooling down).
 function HUD.Ready(name)

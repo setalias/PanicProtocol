@@ -1096,6 +1096,13 @@ do
 	ns.HUD.Relayout()
 	ns.Refresh()
 end
+-- Out of range popup counts down to Totemic Call.
+do
+	state.combat = false
+	ns.Display.Show("everything")
+	Check("range popup shows the Totemic Call countdown", ns.Display.callShown == "12")
+	ns.Display.Show("everything")
+end
 -- Totem picker (replaces TotemTimers): element buttons, flyouts, pins, times; secure parts out of combat.
 do
 	local P = ns.TotemPicker

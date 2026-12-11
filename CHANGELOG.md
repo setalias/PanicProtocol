@@ -2,6 +2,7 @@
 
 ## 0.1.1
 
+- The out of range popup counts down the seconds until Totemic Call (which pulls your totems to you) is ready.
 - Tiles the fight doesn't ask for (spare totems, shocks you don't need, the racial while not ready) are invisible until needed, still in their spot and clickable. Faded while unlocked and in previews. "Hide tiles until needed" on the Matchup HUD page.
 - Racial: your racial (Blood Fury, Berserking, War Stomp, Stoneform and the rest) sits after Totemic Call and lights up when you target an enemy player while it is ready. Click to use it. Matchup HUD page to turn off.
 - Spare totems: every fight lays out all your totems from the start, small and clickable, in a group of their own you can move, angle, space and size (Totem positions page). Switch to an enemy that needs other totems (a rogue showing up mid-fight) and they light up there. "Spare totems in every fight" off keeps monster fights to your four.

@@ -114,6 +114,13 @@ local function ShowRange(name, preview)
 		rangeIcon:SetIcon(ok and not ns.IsSecret(tex) and tex or 136098)
 	end
 	rangeIcon:SetLabel(preview and L["Totem range"] or L["Out of range"])
+	-- Seconds until Totemic Call (pulls your totems to you) is ready, on the icon (sandy 2026-12-11).
+	local left = ns.HUD.CooldownLeft and ns.HUD.CooldownLeft("Totemic Call")
+	if preview then
+		left = 12
+	end
+	Display.callShown = left and ns.HUD.Clock(left) or nil -- (tests read it)
+	rangeIcon:SetCount(Display.callShown)
 	rangeIcon:SetEstimated(false)
 	rangeIcon:Glow(preview or ns.UpkeepGlow())
 	rangeIcon:Appear()
