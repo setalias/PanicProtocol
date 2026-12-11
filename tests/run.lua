@@ -16,6 +16,7 @@ local function Obj()
 			if k == "Show" then self.shown = true
 			elseif k == "Hide" then self.shown = false
 			elseif k == "IsShown" then return self.shown
+			elseif k == "SetShown" then self.shown = (...) and true or false
 			elseif k == "SetScript" then local s, fn = ...; self.scripts[s] = fn
 			elseif k == "GetScript" then return self.scripts[(...)]
 			elseif k == "RegisterEvent" then self.events[(...)] = true
@@ -1057,6 +1058,41 @@ do
 	ns.db.picker.enabled = true
 	P.Rebuild()
 	Check("picker: time text", P.TimeText(287) == "4:47" and P.TimeText(9.2) == "10" and P.TimeText(nil) == "")
+end
+-- Reset page: the settings a page shows go back to default (also those saved in another part of
+-- the settings), what the addon learned and other pages stay, and Undo brings them back.
+do
+	local db = ns.db
+	db.hud.bars, db.hud.size, db.health.threshold = false, 44, 30
+	db.shield.dock, db.shield.outOfCombat = true, true
+	db.totemDurations["Searing Totem"] = 55
+	db.matchups.MAGE = { plan = "mine" }
+	ns.Options.Open("hud")
+	local win = ns.Options.window()
+	local b = win.resetButton
+	Check("reset: the HUD page has a Reset page button", b and b.shown ~= false and b.label.text == "Reset page")
+	b.scripts.OnClick(b)
+	Check("reset: the HUD page's settings are back", db.hud.bars == true)
+	Check("reset: other pages stay", db.health.threshold == 30 and db.shield.outOfCombat == true)
+	Check("reset: learned data and matchups stay", db.totemDurations["Searing Totem"] == 55
+		and db.matchups.MAGE.plan == "mine")
+	Check("reset: the button offers Undo", b.label.text == "Undo")
+	b.scripts.OnClick(b)
+	Check("reset: Undo brings them back", db.hud.bars == false)
+	ns.Options.Open("health")
+	b.scripts.OnClick(b)
+	Check("reset: the health page resets its own part", db.health.threshold == 50 and db.hud.bars == false)
+	ns.Options.Open("matchups")
+	Check("reset: Matchups has no Reset page (it has Reset this class)", b.shown == false)
+	ns.Options.Open("general")
+	local locked = db.locked
+	db.scale, db.gridSize = 1.5, 16
+	b.scripts.OnClick(b)
+	Check("reset: General", db.scale == 1 and db.gridSize == 8 and db.locked == locked)
+	db.hud.bars, db.hud.size, db.shield.dock, db.shield.outOfCombat = true, 36, false, false
+	db.totemDurations["Searing Totem"], db.matchups.MAGE = nil, nil
+	ns.Options.ApplyAll()
+	win:Close()
 end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))

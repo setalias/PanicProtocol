@@ -16,12 +16,16 @@
 --     version = "v1.2.3",                 -- optional: shown quietly at the foot of the left column
 --     suite = "MyAddon",                  -- optional: this window's Kit.RegisterSuite key (see below)
 --     search = false,                     -- optional: no search box (it is there by default)
+--     defaults = DEFAULTS,                -- optional: the saved settings' defaults; adds "Reset page"
+--     onReset = fn(pageKey),              -- optional: settings changed under you (reset or undo): apply them
 --   })
 --
 -- A page def may also carry: shown(page) and hidden(page) (the page came up / went away, also
 -- with the window), tick(page) (once a second while it shows), and pinned = { height, build =
 -- fn(frame, page) } for an area that stays at the top of the page and does not scroll, and
--- aliases = { "oldkey" } for keys that used to name a page of their own.
+-- aliases = { "oldkey" } for keys that used to name a page of their own. "Reset page": a page
+-- with its own db brings its own defaults (and onReset); reset = { db = fn, defaults = table }
+-- names another saved table to reset in; reset = false leaves the button out.
 --   S:Open(key)  S:Toggle()  S:IsShown()  S:Refresh()  S.pages[key]  S.frame
 --
 -- A page is a list of items stacked top to bottom. Each item has place(y, width), which
@@ -281,6 +285,7 @@ local function Checkbox(parent, get, set, enabled)
 	end)
 	b.get = get -- for tests
 	b.isCheck = true
+	b.Value = get -- what the setting is now (for "Reset page")
 	return b
 end
 Kit.Checkbox = Checkbox
@@ -344,6 +349,7 @@ local function SliderControl(parent, min, max, step, get, set, format)
 		holder.Refresh()
 	end)
 	holder.slider = sl
+	holder.Value = get -- what the setting is now (for "Reset page")
 	return holder
 end
 
@@ -392,6 +398,7 @@ local function DropdownControl(parent, list, get, set, emptyText, width)
 			end
 		end)
 	end)
+	b.Value = get -- what the setting is now (for "Reset page")
 	return b
 end
 
@@ -426,6 +433,7 @@ local function EditControl(parent, width, maxLetters, get, apply)
 			box:SetText(get())
 		end
 	end
+	box.Value = get -- what the setting is now (for "Reset page")
 	return box
 end
 
@@ -469,6 +477,7 @@ local function CyclerControl(parent, list, get, set, width)
 	end
 	box.Refresh = dd.Refresh
 	box.dropdown = dd
+	box.Value = get -- what the setting is now (for "Reset page")
 	return box
 end
 
@@ -516,6 +525,7 @@ local function ColorControl(parent, get, set)
 			end,
 		})
 	end)
+	b.Value = get -- what the setting is now (for "Reset page")
 	return b
 end
 
@@ -671,6 +681,9 @@ function Page:Row(label, note, make, enabled)
 		blocker:Hide()
 	end
 	local load = control and (control.Refresh or control.Paint) or nil
+	if control and type(control.Value) == "function" then
+		self.probes[#self.probes + 1] = control.Value
+	end
 	-- A gold wash that pulses twice: how a row found by the search says "here".
 	local glow
 	local function Flash()
@@ -755,6 +768,7 @@ end
 -- onChange(value) runs after the setting is saved.
 function Page:Toggle(key, label, note, onChange, enabled)
 	local db = self.db
+	self.toggleKeys[key] = true
 	return self:Check(label, note, function()
 		return db()[key] ~= false
 	end, function(v)
@@ -794,6 +808,16 @@ function Page:ToggleRow(label, note, items)
 			for _, b in ipairs(boxes) do
 				b.check.Paint()
 			end
+		end
+		holder.Value = function()
+			local states = {}
+			for i, b in ipairs(boxes) do
+				states[i] = db()[b.key] ~= false
+			end
+			return states
+		end
+		for _, it in ipairs(items) do
+			self.toggleKeys[it[1]] = true
 		end
 		return holder
 	end)
@@ -1154,8 +1178,8 @@ function Window:NewPage(def)
 			self:Select(key)
 		end
 	end)
-	local page = setmetatable({ def = def, items = {}, sections = {}, index = {}, scroll = scroll,
-		content = content, window = self, db = def.db or self.db }, Page)
+	local page = setmetatable({ def = def, items = {}, sections = {}, index = {}, probes = {},
+		toggleKeys = {}, scroll = scroll, content = content, window = self, db = def.db or self.db }, Page)
 	scroll:SetScript("OnSizeChanged", function(_, width)
 		if width and width > 0 then
 			content:SetWidth(width)
@@ -1243,6 +1267,7 @@ function Window:Select(key)
 	page:Refresh()
 	self:PaintPower()
 	self:LayoutNav()
+	self:PaintReset(true)
 	if def.shown then
 		def.shown(page)
 	end
@@ -1932,6 +1957,7 @@ function Window:Search(text)
 	local view = self:ResultsView()
 	if not self.searching then
 		self.searching = true
+		self:PaintReset(true)
 		FadeIn(view.scroll, 0.15, 0.25)
 		local old = self.current and self.pages[self.current]
 		if old then
@@ -2159,7 +2185,251 @@ function Window:CreateFooter()
 		win.footerButtons[i] = b
 		last = b
 	end
+	self:CreateReset(footer, last)
 	return footer
+end
+
+-- ------------------------------------------------------------ reset page
+--
+-- "Reset page" in the footer puts the settings shown on the open page back to their defaults.
+-- It needs no list of keys: every saved value that differs from its default is tried in turn,
+-- and it stays reset only when a control on this page then shows something else. Whatever the
+-- page does not show (lists, saved spots, other pages) is left alone. The same button then
+-- reads "Undo" until the page or the window goes away.
+
+-- A deep copy of a saved value.
+local function Copy(value)
+	if type(value) ~= "table" then
+		return value
+	end
+	local out = {}
+	for k, v in pairs(value) do
+		out[k] = Copy(v)
+	end
+	return out
+end
+
+-- True when two saved values are the same, tables compared by content.
+local function Same(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then
+		return a == b
+	end
+	for k, v in pairs(a) do
+		if not Same(v, b[k]) then
+			return false
+		end
+	end
+	for k in pairs(b) do
+		if a[k] == nil then
+			return false
+		end
+	end
+	return true
+end
+
+-- Collects into out every saved value in db that differs from defaults: { t = table, k = key,
+-- d = default }. Tables of named settings are walked; lists and empty tables count as one value.
+local function Differing(defaults, db, out, depth)
+	for k, d in pairs(defaults) do
+		local v = db[k]
+		if type(d) == "table" and next(d) ~= nil and d[1] == nil and depth < 4 then
+			if type(v) == "table" then
+				Differing(d, v, out, depth + 1)
+			else
+				out[#out + 1] = { t = db, k = k, d = d }
+			end
+		elseif not Same(v, d) then
+			out[#out + 1] = { t = db, k = k, d = d }
+		end
+	end
+end
+
+-- The saved table "Reset page" works on and its defaults, or nil when the page cannot be
+-- reset. A page def's reset = { db = fn, defaults = table } names both; reset = false turns it
+-- off. Otherwise a page with its own db needs its own defaults (the window's are for the
+-- window's db and would not fit), and any other page uses the window's.
+function Page:ResetScope()
+	local def, window = self.def, self.window
+	local db, defaults
+	if def.reset == false then
+		return nil
+	elseif type(def.reset) == "table" then
+		db, defaults = def.reset.db, def.reset.defaults
+	elseif def.db then
+		db, defaults = def.db, def.defaults
+	else
+		db, defaults = window.db, def.defaults or window.defaults
+	end
+	if type(defaults) == "function" then
+		defaults = defaults()
+	end
+	if type(db) == "function" then
+		db = db()
+	end
+	if type(db) ~= "table" or type(defaults) ~= "table" then
+		return nil
+	end
+	return db, defaults
+end
+
+-- True when this page can be reset: it has defaults and controls that show saved values.
+function Page:CanReset()
+	return #self.probes > 0 and self:ResetScope() ~= nil
+end
+
+-- What every control on the page shows now.
+function Page:Values()
+	local out = {}
+	for i, probe in ipairs(self.probes) do
+		local ok, value = pcall(probe)
+		if ok then
+			out[i] = Copy(value)
+		end
+	end
+	return out
+end
+
+-- Puts the settings this page shows back to their defaults. Returns the undo list:
+-- { { t = table, k = key, v = old value } }, empty when the page was at its defaults already.
+function Page:ResetToDefaults()
+	local undo = {}
+	local db, defaults = self:ResetScope()
+	if not db then
+		return undo
+	end
+	local tries = {}
+	Differing(defaults, db, tries, 0)
+	-- An on/off setting with no default listed is on until it is saved as off.
+	if db == self.db() then
+		for key in pairs(self.toggleKeys) do
+			if defaults[key] == nil and rawget(db, key) == false then
+				tries[#tries + 1] = { t = db, k = key }
+			end
+		end
+	end
+	local count = #self.probes
+	local before = self:Values()
+	-- Twice: a setting can be hidden behind another one until that one is back.
+	for _ = 1, 2 do
+		for _, try in ipairs(tries) do
+			if not try.done then
+				local old = rawget(try.t, try.k)
+				try.t[try.k] = Copy(try.d)
+				local after = self:Values()
+				local changed = false
+				for i = 1, count do
+					if not Same(before[i], after[i]) then
+						changed = true
+						break
+					end
+				end
+				if changed then
+					try.done = true
+					undo[#undo + 1] = { t = try.t, k = try.k, v = old }
+					before = after
+				else
+					try.t[try.k] = old
+				end
+			end
+		end
+	end
+	return undo
+end
+
+-- The footer's "Reset page" button and the quiet line beside it. before is the footer button
+-- the line must stop short of.
+function Window:CreateReset(footer, before)
+	local C = theme
+	local b = FlatButton(footer, Kit.L["Reset page"], 110, function()
+		self:ResetPage()
+	end)
+	b:SetPoint("LEFT", PAD, 0)
+	b.label:SetTextColor(C.dim[1], C.dim[2], C.dim[3])
+	b:HookScript("OnEnter", function()
+		b.label:SetTextColor(C.text[1], C.text[2], C.text[3])
+		GameTooltip:SetOwner(b, "ANCHOR_TOP")
+		if self.undo then
+			GameTooltip:AddLine(Kit.L["Undo"])
+			GameTooltip:AddLine(Kit.L["Brings back the settings you just reset."], 1, 1, 1, true)
+		else
+			GameTooltip:AddLine(Kit.L["Reset page"])
+			GameTooltip:AddLine(Kit.L["Puts every setting on this page back to its default. Lists and positions stay."],
+				1, 1, 1, true)
+		end
+		GameTooltip:Show()
+	end)
+	b:HookScript("OnLeave", function()
+		if not self.undo then
+			b.label:SetTextColor(C.dim[1], C.dim[2], C.dim[3])
+		end
+		GameTooltip:Hide()
+	end)
+	local said = Text(footer, F.note, C.dim)
+	said:SetPoint("LEFT", b, "RIGHT", 10, 0)
+	said:SetPoint("RIGHT", before, "LEFT", -10, 0)
+	said:SetWordWrap(false)
+	self.resetButton, self.resetSaid = b, said
+end
+
+-- Shows "Reset page" or "Undo", or neither on a page with nothing to reset. forget drops a
+-- pending undo and the line beside the button (the page or the window went away).
+function Window:PaintReset(forget)
+	local b = self.resetButton
+	if not b then
+		return
+	end
+	local C = theme
+	if forget then
+		self.undo = nil
+		self.resetSaid:SetText("")
+	end
+	local page = self.current and self.pages[self.current]
+	b:SetShown(not self.searching and page ~= nil and page:CanReset())
+	b.label:SetText(self.undo and Kit.L["Undo"] or Kit.L["Reset page"])
+	local color = self.undo and C.gold or C.dim
+	b.label:SetTextColor(color[1], color[2], color[3])
+end
+
+-- Tells the addon that saved settings changed under it, then shows them.
+function Window:AfterReset(page)
+	local changed = page.def.onReset or self.onReset
+	if changed then
+		local ok, err = pcall(changed, page.def.key)
+		if not ok and self.onError then
+			self.onError("settings reset " .. tostring(page.def.key) .. ": " .. tostring(err))
+		end
+	end
+	self:Refresh()
+end
+
+-- The footer button was clicked: reset the open page, or undo the reset just made.
+function Window:ResetPage()
+	local page = self.current and self.pages[self.current]
+	if not page or self.searching then
+		return
+	end
+	Sound("on")
+	if self.undo then
+		for i = #self.undo, 1, -1 do
+			local u = self.undo[i]
+			u.t[u.k] = u.v
+		end
+		self.undo = nil
+		self.resetSaid:SetText(Kit.L["Your settings are back."])
+	else
+		local undo = page:ResetToDefaults()
+		if #undo == 0 then
+			self.resetSaid:SetText(Kit.L["This page is already at its defaults."])
+			self:PaintReset()
+			return
+		end
+		self.undo = undo
+		self.resetSaid:SetText(#undo == 1 and Kit.L["1 setting is back to its default."]
+			or Kit.L["%d settings are back to their defaults."]:format(#undo))
+	end
+	FadeIn(self.resetSaid, 0.3, 0)
+	self:AfterReset(page)
+	self:PaintReset()
 end
 
 -- The resize grip, bottom right: three short diagonal lines. Remembers the size.
@@ -2256,6 +2526,7 @@ function Window:Create()
 		if searching then
 			self:EndSearch(true)
 		end
+		self:PaintReset(true) -- an undo does not outlive the window
 		local page = self.current and self.pages[self.current]
 		if page and page.def.hidden and not searching then
 			page.def.hidden(page)
@@ -2327,6 +2598,8 @@ function Kit.NewSettings(opts)
 		onError = opts.onError,
 		onShow = opts.onShow,
 		onHide = opts.onHide,
+		defaults = opts.defaults,
+		onReset = opts.onReset,
 		version = type(opts.version) == "string" and opts.version ~= "" and opts.version or nil,
 		suite = opts.suite,
 		noSearch = opts.search == false,
@@ -2339,7 +2612,8 @@ function Kit.NewSettings(opts)
 end
 
 -- Building, showing and refreshing run with the window's own palette as the theme.
-for _, name in ipairs({ "Create", "Select", "Refresh", "Search", "EndSearch", "Jump", "LayoutNav", "PaintOutline" }) do
+for _, name in ipairs({ "Create", "Select", "Refresh", "Search", "EndSearch", "Jump", "LayoutNav",
+	"PaintOutline", "PaintReset", "ResetPage" }) do
 	local raw = Window[name]
 	Window[name] = function(self, ...)
 		Themed(self, raw, self, ...)

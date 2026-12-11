@@ -5,7 +5,7 @@
 -- This file: secret-value guards, text helpers, money, events, the log and saved window spots.
 -- Nothing here reads the game at file scope.
 
-local MAJOR, MINOR = "ForeverKit-1", 13 -- raise on every kit change, so the newest copy wins
+local MAJOR, MINOR = "ForeverKit-1", 15 -- raise on every kit change, so the newest copy wins
 
 local ADDON, ns = ...
 local Kit = LibStub:NewLibrary(MAJOR, MINOR)
@@ -143,6 +143,15 @@ Add("deDE", {
 	["1 setting found. Click it to go there."] = "1 Einstellung gefunden. Klick sie an, um hinzuspringen.",
 	["%d settings found. Click one to go there."] = "%d Einstellungen gefunden. Klick eine an, um hinzuspringen.",
 	["Click to open its settings."] = "Klicken, um die Einstellungen zu öffnen.",
+	["Reset page"] = "Seite zurücksetzen",
+	["Undo"] = "Rückgängig",
+	["Brings back the settings you just reset."] = "Stellt die eben zurückgesetzten Einstellungen wieder her.",
+	["Puts every setting on this page back to its default. Lists and positions stay."] =
+		"Setzt jede Einstellung dieser Seite auf den Standard zurück. Listen und Positionen bleiben.",
+	["Your settings are back."] = "Deine Einstellungen sind wieder da.",
+	["This page is already at its defaults."] = "Diese Seite steht bereits auf Standard.",
+	["1 setting is back to its default."] = "1 Einstellung steht wieder auf Standard.",
+	["%d settings are back to their defaults."] = "%d Einstellungen stehen wieder auf Standard.",
 	["Close"] = "Schließen",
 	["Remove"] = "Entfernen",
 	["Clear all"] = "Alle entfernen",
@@ -162,6 +171,15 @@ Add("frFR", {
 	["1 setting found. Click it to go there."] = "1 réglage trouvé. Cliquez dessus pour y aller.",
 	["%d settings found. Click one to go there."] = "%d réglages trouvés. Cliquez sur l'un d'eux pour y aller.",
 	["Click to open its settings."] = "Cliquez pour ouvrir ses réglages.",
+	["Reset page"] = "Réinitialiser la page",
+	["Undo"] = "Annuler",
+	["Brings back the settings you just reset."] = "Rétablit les réglages que vous venez de réinitialiser.",
+	["Puts every setting on this page back to its default. Lists and positions stay."] =
+		"Remet chaque réglage de cette page à sa valeur par défaut. Les listes et les positions restent.",
+	["Your settings are back."] = "Vos réglages sont rétablis.",
+	["This page is already at its defaults."] = "Cette page est déjà aux valeurs par défaut.",
+	["1 setting is back to its default."] = "1 réglage est revenu à sa valeur par défaut.",
+	["%d settings are back to their defaults."] = "%d réglages sont revenus à leur valeur par défaut.",
 	["Close"] = "Fermer",
 	["Remove"] = "Retirer",
 	["Clear all"] = "Tout effacer",
@@ -181,6 +199,15 @@ Add("esES", {
 	["1 setting found. Click it to go there."] = "1 ajuste encontrado. Haz clic para ir a él.",
 	["%d settings found. Click one to go there."] = "%d ajustes encontrados. Haz clic en uno para ir a él.",
 	["Click to open its settings."] = "Haz clic para abrir sus ajustes.",
+	["Reset page"] = "Restablecer página",
+	["Undo"] = "Deshacer",
+	["Brings back the settings you just reset."] = "Recupera los ajustes que acabas de restablecer.",
+	["Puts every setting on this page back to its default. Lists and positions stay."] =
+		"Devuelve cada ajuste de esta página a su valor por defecto. Las listas y las posiciones se quedan.",
+	["Your settings are back."] = "Tus ajustes han vuelto.",
+	["This page is already at its defaults."] = "Esta página ya está en sus valores por defecto.",
+	["1 setting is back to its default."] = "1 ajuste ha vuelto a su valor por defecto.",
+	["%d settings are back to their defaults."] = "%d ajustes han vuelto a su valor por defecto.",
 	["Close"] = "Cerrar",
 	["Remove"] = "Quitar",
 	["Clear all"] = "Borrar todo",

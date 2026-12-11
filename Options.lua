@@ -730,6 +730,55 @@ local PAGES = {
 		db = DB("totems") },
 }
 
+-- ----------------------------------------------------------------- reset page
+
+-- The settings "Reset page" may put back: ns.DEFAULTS without what the addon learned on this
+-- client (totem times, monster traits, spell IDs), your matchups (they have their own reset) and
+-- the lock, which the Unlock buttons own.
+local function Resettable()
+	local skip = { locked = true, totemDurations = true, totemBuffs = true, totemRadius = true, traits = true,
+		matchups = true, cooldowns = true, probe = true }
+	local inner = { storm = { ids = true }, picker = { face = true } }
+	local out = {}
+	for key, value in pairs(ns.DEFAULTS) do
+		if not skip[key] then
+			if inner[key] then
+				local copy = {}
+				for k, v in pairs(value) do
+					if not inner[key][k] then
+						copy[k] = v
+					end
+				end
+				value = copy
+			end
+			out[key] = value
+		end
+	end
+	return out
+end
+
+-- Settings changed under the addon ("Reset page" or its undo): every piece follows, as if each
+-- setting had been set by hand. Each step is on its own, so one that fails does not stop the rest.
+local function ApplyAll()
+	local steps = {
+		{ ns.Keybinds, "Scan" }, { ns.TotemRange, "Build" }, { ns.Display, "ApplyScales" }, { ns.AlertMover, "Apply" },
+		{ ns.CDM, "ApplyHide" }, { ns.StormAura, "Build" }, { ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" },
+		{ ns.HealthCue, "Refresh" }, { ns.TotemPicker, "Rebuild" }, { ns.TotemPicker, "Place" },
+		{ ns.TotemPicker, "ApplyFade" }, { ns.HUD, "PlaceGroup" }, { ns.HUD, "ApplyClicks" }, { ns.HUD, "Relayout" },
+		{ ns.Display, "Refresh" },
+	}
+	for _, step in ipairs(steps) do
+		local fn = step[1] and step[1][step[2]]
+		if type(fn) == "function" then
+			local ok, err = pcall(fn)
+			if not ok then
+				ns.Log("reset: " .. step[2] .. ": " .. tostring(err))
+			end
+		end
+	end
+end
+Options.ApplyAll = ApplyAll -- for tests
+
 -- ----------------------------------------------------------------- the window
 
 local win
@@ -738,6 +787,14 @@ local function Window()
 	if win then
 		return win
 	end
+	-- Pages save in parts of the settings (db.hud, db.shield) and show others too, so "Reset
+	-- page" works on the whole table. Matchups has "Reset this class" instead.
+	local scope = { db = DB(), defaults = Resettable() }
+	for _, def in ipairs(PAGES) do
+		if def.build then
+			def.reset = def.key ~= "matchups" and scope or false
+		end
+	end
 	win = Kit.NewSettings({
 		name = "PanicProtocolSettings",
 		db = DB(),
@@ -745,6 +802,7 @@ local function Window()
 		header = { texture = "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\logo", width = 1024, height = 370,
 			texWidth = 1024, texHeight = 512, margin = 4, x = 8, fadeFrom = 0.7 },
 		pages = PAGES,
+		onReset = ApplyAll,
 		footer = { { L["Test"], 80, function()
 			ns.Display.Test()
 		end } },
@@ -753,6 +811,9 @@ local function Window()
 		suite = "PanicProtocol",
 	})
 	Options.pages = win.pages -- for tests
+	Options.window = function() -- for tests
+		return win
+	end
 	return win
 end
 
