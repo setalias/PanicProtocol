@@ -164,6 +164,17 @@ local function BuildGeneral(page)
 	end)
 end
 
+-- A class file as a name ("ROGUE" -> "Rogue"; FIGHT reads as monsters).
+local function ClassLabel(key)
+	if key == "FIGHT" then
+		return L["Melee monsters (PvE)"]
+	elseif key == "CASTER" then
+		return L["Caster monsters (PvE)"]
+	end
+	local names = _G.LOCALIZED_CLASS_NAMES_MALE
+	return type(names) == "table" and names[key] or (key:sub(1, 1) .. key:sub(2):lower())
+end
+
 local function BuildHUD(page)
 	page:Section(L["When it shows"])
 	page:Toggle("enabled", L["Show the HUD"], L["The panel below your character that changes with who you fight."], Apply)
@@ -174,7 +185,7 @@ local function BuildHUD(page)
 	page:Dropdown(L["Matchup"], L["Auto follows your target's class. A pick lasts until your next /reload."], function()
 		local list = { { "auto", L["Auto (target's class)"] } }
 		for _, class in ipairs(ns.Matchup.CLASSES) do
-			list[#list + 1] = { class, class:sub(1, 1) .. class:sub(2):lower() }
+			list[#list + 1] = { class, ClassLabel(class) } -- the game's own class names
 		end
 		return list
 	end, function()
@@ -249,17 +260,6 @@ local function BuildHUD(page)
 		function()
 			ns.HUD.Relayout()
 		end)
-end
-
--- A class file as a name ("ROGUE" -> "Rogue"; FIGHT reads as monsters).
-local function ClassLabel(key)
-	if key == "FIGHT" then
-		return L["Melee monsters (PvE)"]
-	elseif key == "CASTER" then
-		return L["Caster monsters (PvE)"]
-	end
-	local names = _G.LOCALIZED_CLASS_NAMES_MALE
-	return type(names) == "table" and names[key] or (key:sub(1, 1) .. key:sub(2):lower())
 end
 
 local ELEMENT_NAMES = { earth = "Earth", fire = "Fire", water = "Water", air = "Air" }
