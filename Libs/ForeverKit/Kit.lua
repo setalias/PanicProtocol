@@ -5,7 +5,7 @@
 -- This file: secret-value guards, text helpers, money, events, the log and saved window spots.
 -- Nothing here reads the game at file scope.
 
-local MAJOR, MINOR = "ForeverKit-1", 15 -- raise on every kit change, so the newest copy wins
+local MAJOR, MINOR = "ForeverKit-1", 16 -- raise on every kit change, so the newest copy wins
 
 local ADDON, ns = ...
 local Kit = LibStub:NewLibrary(MAJOR, MINOR)
@@ -18,6 +18,17 @@ end
 Kit.MINOR = MINOR
 -- Where the kit's own textures live, in whichever addon's folder this copy came from.
 Kit.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Libs\\ForeverKit\\media\\"
+
+-- -------------------------------------------------------------------- block list
+
+-- Players who may not use these addons: one line per player, "Name-Realm" in quotes with a
+-- comma after it, spelled as the /who list shows it (case and spaces do not matter):
+--     "Texan-Doug",
+-- For a listed player every addon that uses the kit quietly does not start: no events, no
+-- windows, no commands, nothing in chat. After editing: raise MINOR above and sync the kit
+-- into every addon.
+Kit.BLOCKED = {
+}
 
 -- -------------------------------------------------------------------- secret values
 
@@ -93,6 +104,49 @@ function Kit.Version(addon)
 		return "dev"
 	end
 	return version
+end
+
+-- -------------------------------------------------------------------- block list check
+
+-- "Name-Realm" in lower case without spaces or apostrophes, so list entries and the game's
+-- own spelling of a realm compare equal.
+local function BlockKey(text)
+	return (text:lower():gsub("[%s']", ""))
+end
+
+-- True when the player is on Kit.BLOCKED. Unknown until the game knows the character's name
+-- and realm; asks again until then and keeps the answer after.
+function Kit.IsBlocked()
+	if Kit.blocked ~= nil then
+		return Kit.blocked
+	end
+	local name, realm
+	if type(UnitFullName) == "function" then
+		name, realm = UnitFullName("player")
+	end
+	name = Kit.String(name)
+	if not name and type(UnitName) == "function" then
+		name = Kit.String((UnitName("player")))
+	end
+	realm = Kit.String(realm)
+	if not realm and type(GetNormalizedRealmName) == "function" then
+		realm = Kit.String(GetNormalizedRealmName())
+	end
+	if not realm and type(GetRealmName) == "function" then
+		realm = Kit.String(GetRealmName())
+	end
+	if not name or name == "" or name == UNKNOWNOBJECT or not realm or realm == "" then
+		return false
+	end
+	local me = BlockKey(name .. "-" .. realm)
+	Kit.blocked = false
+	for _, entry in ipairs(Kit.BLOCKED or {}) do
+		if type(entry) == "string" and BlockKey(entry) == me then
+			Kit.blocked = true
+			break
+		end
+	end
+	return Kit.blocked
 end
 
 -- -------------------------------------------------------------------- translations
@@ -259,6 +313,10 @@ function Kit.NewEvents(onError)
 	local frame = CreateFrame("Frame")
 	local handlers = {}
 	frame:SetScript("OnEvent", function(_, event, ...)
+		if Kit.IsBlocked() then
+			frame:UnregisterAllEvents()
+			return
+		end
 		for _, handler in ipairs(handlers[event] or {}) do
 			local ok, err = pcall(handler, event, ...)
 			if not ok and onError then
