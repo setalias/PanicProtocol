@@ -8,7 +8,8 @@
 - The Stormstrike cue sits left of the shield popup above your character, so there is one place to look, and no longer says "Shock now" while your shocks are cooling down.
 - Immune monsters: when a monster shrugs off a school (Magma Elementals and Nature), the HUD swaps Earth Shock for Frost Shock and skips the Lightning Bolt popup. Learned from the game where it says Immune, or mark it with /panic immune.
 - The HUD comes up whenever you target an enemy (not only players), out of combat too, so you can drop the right totems before you engage.
-- Maelstrom Weapon: at 5 stacks Lightning Bolt pops up above the shield popup, with its key (Stormstrike page).
+- Maelstrom Weapon: Lightning Bolt pops up above the shield popup and charges up with your stacks: small and grey at 3, bigger at 4, full size and glowing with its key at 5 (Stormstrike page).
+- Totemic Call and its cooldown at the HUD's bottom right.
 - Blizzard's Cooldown Manager buff icons stay hidden (they could come back now and then, also in fights).
 - Shield popup pops up above your character again, where you are looking, instead of in the HUD. "Keep it in the HUD" on the Shield page puts it back.
 - Monster fights split into melee and caster monsters, each with its own totems and press order. Searing goes first against monsters; caster monsters get Grounding.
