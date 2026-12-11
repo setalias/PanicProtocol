@@ -45,6 +45,7 @@ TotemRange.lua
 Display.lua
 AlertMover.lua
 HealthCue.lua
+TotemPicker.lua
 StormAura.lua
 Options.lua
 Commands.lua

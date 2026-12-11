@@ -519,6 +519,9 @@ function Display.SetUnlocked(unlocked)
 	if ns.HealthCue then
 		ns.HealthCue.SetUnlocked(unlocked)
 	end
+	if ns.TotemPicker then
+		ns.TotemPicker.SetUnlocked(unlocked)
+	end
 	if ns.Options and ns.Options.SyncLock then
 		ns.Options.SyncLock()
 	end
@@ -537,6 +540,9 @@ function Display.ResetSpots()
 	end
 	if ns.HealthCue then
 		ns.HealthCue.Reset()
+	end
+	if ns.TotemPicker then
+		ns.TotemPicker.Reset()
 	end
 	ns.HUD.ResetSpot()
 	if shieldIcon then
@@ -582,6 +588,9 @@ end
 function Display.ApplyScales()
 	if ns.HealthCue then
 		ns.HealthCue.Place()
+	end
+	if ns.TotemPicker then
+		ns.TotemPicker.Place()
 	end
 	if shieldIcon then
 		Place(shieldIcon, "shield")

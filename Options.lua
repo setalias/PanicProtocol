@@ -431,6 +431,134 @@ local function BuildTotemGroup(page)
 	end, Percent)
 end
 
+-- Totem picker (sandy 2026-12-11, replaces TotemTimers): its own bar of element flyouts and pins.
+local function BuildPicker(page)
+	local function Rebuild()
+		ns.TotemPicker.Rebuild()
+	end
+	local P = function()
+		return ns.db.picker
+	end
+	KeepLock(page:Buttons({
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
+			ns.TotemPicker.Reset()
+		end },
+	}))
+	page:Section(L["Totem picker"])
+	page:Text(L["Changes made in a fight wait until it ends."], 11)
+	page:Check(L["Show it"], L["Any totem in a click or two, with the time left under it."], function()
+		return P().enabled ~= false
+	end, function(v)
+		P().enabled = v and true or false
+		Rebuild()
+	end)
+	page:Check(L["Element buttons"], L["One button per element: it casts the totem on it, hover for the others. Off: only the pinned totems."],  -- luacheck: no max line length
+		function()
+			return P().elements ~= false
+		end, function(v)
+			P().elements = v and true or false
+			Rebuild()
+		end)
+	page:Section(L["Pinned totems"])
+	local ORDINAL = { L["1st"], L["2nd"], L["3rd"] }
+	for i = 1, 3 do
+		page:Dropdown(ORDINAL[i], i == 1 and L["One press, no flyout."] or nil, function()
+			local list = { { "none", L["None"] } }
+			for _, group in ipairs(ns.Matchup.AllTotems()) do
+				for _, name in ipairs(group[2]) do
+					list[#list + 1] = { name, IconMarkup(name) .. TotemLabel(name) .. "  |cff888888"
+						.. L[ELEMENT_NAMES[group[1]]] .. "|r" }
+				end
+			end
+			return list
+		end, function()
+			return P().pins[i] or "none"
+		end, function(v)
+			local pins = P().pins
+			for j = #pins + 1, i - 1 do
+				pins[j] = false
+			end
+			pins[i] = v ~= "none" and v or false
+			Rebuild()
+		end)
+	end
+	page:Section(L["Flyouts"])
+	page:Dropdown(L["Open with"], nil, function()
+		return { { "hover", L["Hover"] }, { "click", L["Right click"] } }
+	end, function()
+		return P().openOn or "hover"
+	end, function(v)
+		P().openOn = v
+		Rebuild()
+	end)
+	page:Dropdown(L["Direction"], nil, function()
+		return { { "up", L["Up"] }, { "down", L["Down"] }, { "left", L["Left"] }, { "right", L["Right"] } }
+	end, function()
+		return P().direction or "up"
+	end, function(v)
+		P().direction = v
+		Rebuild()
+	end)
+	page:Slider(L["Close after"], L["How long a flyout stays once the mouse leaves it."], 0.2, 1, 0.1, function()
+		return P().delay or 0.4
+	end, function(v)
+		P().delay = Round(v)
+		Rebuild()
+	end, function(v)
+		return ("%.1f s"):format(v)
+	end)
+	page:Section(L["Look"])
+	local function Px(v)
+		return tostring(math.floor(v + 0.5))
+	end
+	page:Slider(L["Button size"], nil, 20, 48, 1, function()
+		return P().size or 30
+	end, function(v)
+		P().size = math.floor(v + 0.5)
+		Rebuild()
+	end, Px)
+	page:Slider(L["Flyout size"], nil, 18, 40, 1, function()
+		return P().flySize or 26
+	end, function(v)
+		P().flySize = math.floor(v + 0.5)
+		Rebuild()
+	end, Px)
+	page:Slider(L["Spacing"], nil, 0, 12, 1, function()
+		return P().spacing or 4
+	end, function(v)
+		P().spacing = math.floor(v + 0.5)
+		Rebuild()
+	end, Px)
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
+		return P().scale or 1
+	end, function(v)
+		P().scale = Round(v)
+		ns.TotemPicker.Place()
+	end, Percent)
+	page:Slider(L["Between fights"], L["How visible the bar is out of combat."], 0, 100, 5, function()
+		return P().idleAlpha or 100
+	end, function(v)
+		P().idleAlpha = math.floor(v + 0.5)
+		ns.TotemPicker.ApplyFade()
+	end, function(v)
+		return math.floor(v + 0.5) .. "%"
+	end)
+	for _, t in ipairs({
+		{ "times", L["Time under the buttons"], L["Time left on the totem standing in that element."] },
+		{ "sweep", L["Cooldown sweep"], nil },
+		{ "range", L["Range warning"], L["The time turns red when you walked out of that totem."] },
+		{ "remember", L["Follow your last totem"], L["Between fights each button shows the totem you dropped last in its element."] },  -- luacheck: no max line length
+	}) do
+		page:Check(t[2], t[3], function()
+			return P()[t[1]] ~= false
+		end, function(v)
+			P()[t[1]] = v and true or false
+			Rebuild()
+		end)
+	end
+end
+
 local function BuildHealth(page)
 	KeepLock(page:Buttons({
 		{ L["Unlock"], 100, ToggleLock },
@@ -577,6 +705,8 @@ local PAGES = {
 		db = DB("hud") },
 	{ key = "totemgroup", label = L["Totem positions"], subtitle = L["Where the totems to drop sit: spot, angle, spacing."],  -- luacheck: no max line length
 		build = BuildTotemGroup },
+	{ key = "picker", label = L["Totem picker"], subtitle = L["Any totem in a click or two, with its time."],
+		build = BuildPicker },
 	{ key = "matchups", label = L["Matchups"], subtitle = L["Your totems for each class, in order."], build = BuildMatchups },  -- luacheck: no max line length
 	{ key = "shield", label = L["Shield"], subtitle = L["Water or Lightning Shield missing in combat."], build = BuildCues,
 		db = DB("shield") },

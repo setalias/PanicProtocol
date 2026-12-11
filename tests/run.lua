@@ -1020,6 +1020,44 @@ do
 	SlashCmdList.PANICPROTOCOL("clear")
 	Check("/panic clear closes a scene", not ns.Display.Testing())
 end
+-- Totem picker (replaces TotemTimers): element buttons, flyouts, pins, times; secure parts out of combat.
+do
+	local P = ns.TotemPicker
+	state.combat = false
+	IDS["Stoneclaw Totem"], IDS["Earthbind Totem"], IDS["Searing Totem"] = 6390, 2484, 3599
+	state.known["Stoneclaw Totem"], state.known["Earthbind Totem"], state.known["Searing Totem"] = true, true, true
+	P.Rebuild()
+	local match = true
+	for _, e in ipairs({ "earth", "fire", "water", "air" }) do
+		match = match and (P.mains[e].shown == (#P.KnownTotems(e) > 0))
+	end
+	Check("picker: a button for each element you know a totem of", match and P.mains.earth.shown
+		and P.mains.fire.shown)
+	Check("picker: earth flyout lists the earth totems you know", #P.KnownTotems("earth") == 2)
+	Check("picker: Stoneclaw and Earthbind pinned", P.pins[1].shown and P.State(P.pins[1]).totem == "Stoneclaw Totem"
+		and P.pins[2].shown and P.State(P.pins[2]).totem == "Earthbind Totem")
+	Check("picker: bar is up", _G.PanicProtocolPicker.shown)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-p1", 2484)
+	P.Refresh()
+	Check("picker: Earthbind pin shows its time", P.State(P.pins[2]).timeShown == "45")
+	Check("picker: Stoneclaw pin shows no time (Earthbind stands)", P.State(P.pins[1]).timeShown == nil)
+	Check("picker: earth button shows the time of what stands", P.State(P.mains.earth).timeShown == "45")
+	state.combat = true
+	ns.db.picker.pins[2] = false
+	P.Rebuild()
+	Check("picker: in a fight a rebuild waits", P.Pending() and P.pins[2].shown)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Check("picker: after the fight the pin is gone", not P.Pending() and not P.pins[2].shown)
+	Check("picker: earth face follows the totem you dropped", P.State(P.mains.earth).totem == "Earthbind Totem")
+	ns.db.picker.pins[2] = "Earthbind Totem"
+	ns.db.picker.enabled = false
+	P.Rebuild()
+	Check("picker: off hides the bar", not _G.PanicProtocolPicker.shown)
+	ns.db.picker.enabled = true
+	P.Rebuild()
+	Check("picker: time text", P.TimeText(287) == "4:47" and P.TimeText(9.2) == "10" and P.TimeText(nil) == "")
+end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)

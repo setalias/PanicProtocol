@@ -56,6 +56,25 @@ ns.DEFAULTS = {
 		scale = 1,
 		point = nil, -- default: just under the shield popup
 	},
+	picker = {
+		enabled = true, -- totem picker bar (sandy 2026-12-11, replaces TotemTimers)
+		elements = true, -- one button per element with a flyout; off leaves only the pins
+		pins = { "Stoneclaw Totem", "Earthbind Totem" }, -- one press, no flyout
+		openOn = "hover", -- or "click" (right click)
+		direction = "up", -- where flyouts open: up, down, left, right
+		delay = 0.4, -- seconds a flyout stays after the mouse leaves
+		size = 30,
+		flySize = 26,
+		spacing = 4,
+		times = true, -- time left under each button
+		sweep = true, -- cooldown sweep
+		range = true, -- time turns red when you walked out of that totem
+		remember = true, -- out of combat the face follows the totem you dropped last
+		idleAlpha = 100, -- percent between fights
+		scale = 1,
+		face = {}, -- element -> last pick
+		point = nil,
+	},
 	snap = true, -- dropped pieces snap to an invisible grid (sandy 2026-12-11)
 	gridSize = 8, -- pixels
 	alert = {
