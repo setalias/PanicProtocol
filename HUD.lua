@@ -586,7 +586,7 @@ local function Build()
 	local handle = parts.group:CreateTexture(nil, "BACKGROUND")
 	handle:SetPoint("TOPLEFT", -8, 8)
 	handle:SetPoint("BOTTOMRIGHT", 8, -12)
-	handle:SetColorTexture(0.05, 0.03, 0.1, 0.55)
+	handle:SetColorTexture(0.02, 0.01, 0.05, 0.85)
 	handle:Hide()
 	local hint = parts.group:CreateFontString(nil, "OVERLAY")
 	hint:SetFont(FONT, 12, "OUTLINE")
@@ -1622,6 +1622,19 @@ function HUD.SetUnlocked(unlocked)
 		local g = parts.group
 		g:EnableMouse(HUD.TotemGroup())
 		parts.groupHandle:SetShown(HUD.TotemGroup())
+		-- Grab the group anywhere, the totem icons too (sandy 2026-12-11).
+		for _, icon in ipairs(tiles.totems) do
+			local f = icon.frame
+			f:EnableMouse(HUD.TotemGroup())
+			f:RegisterForDrag("LeftButton")
+			f:SetScript("OnDragStart", function()
+				g:StartMoving()
+			end)
+			f:SetScript("OnDragStop", function()
+				g:StopMovingOrSizing()
+				Kit.SavePoint(ns.db.totemGroup, g, "point")
+			end)
+		end
 		parts.groupHint:SetShown(HUD.TotemGroup())
 		g:SetFrameLevel(hud:GetFrameLevel() + 20)
 		g:RegisterForDrag("LeftButton")
@@ -1638,6 +1651,11 @@ function HUD.SetUnlocked(unlocked)
 		parts.group:EnableMouse(false)
 		parts.groupHandle:Hide()
 		parts.groupHint:Hide()
+		for _, icon in ipairs(tiles.totems) do
+			icon.frame:SetScript("OnDragStart", nil)
+			icon.frame:SetScript("OnDragStop", nil)
+			icon:SetMovable(false) -- back to hover only (tooltips), clicks pass through
+		end
 		parts.group:SetScript("OnDragStart", nil)
 		parts.group:SetScript("OnDragStop", nil)
 		hud:Hide()
