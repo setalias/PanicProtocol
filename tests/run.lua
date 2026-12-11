@@ -1060,6 +1060,15 @@ do
 	Check("spare totems sit in their own group", ns.HUD.SpareGroup())
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
+	SlashCmdList.PANICPROTOCOL("unlock")
+	local shownSpare
+	for _, icon in ipairs(ns.HUD.tiles.totems) do
+		if icon.spareIndex and icon.frame.shown then shownSpare = icon end
+	end
+	Check("unlocked: spare totems show, to place their group", shownSpare ~= nil)
+	SlashCmdList.PANICPROTOCOL("lock")
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
 	UnitIsPlayer, ns.db.hud.clickable = wasPlayer, wasClick
 	ns.Refresh()
 end

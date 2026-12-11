@@ -368,7 +368,8 @@ end
 -- weapon popup), storm (the Stormstrike cue on).
 Display.SCENES = {
 	{ key = "everything", label = L["Everything"], note = L["Every piece at once."],
-		scene = { key = "ROGUE" }, shield = true, weapon = true, storm = true, range = true, bolt = true, health = 0.32 },
+		scene = { key = "ROGUE", grid = true }, shield = true, weapon = true, storm = true, range = true, bolt = true,
+		health = 0.32 },
 	{ key = "player", label = L["Player fight"], note = L["A Rogue: the full fight grid, Flame Shock first."],
 		scene = { key = "ROGUE", grid = true, glow = { kind = "spell", name = "Flame Shock" } } },
 	{ key = "group", label = L["Group fight"], note = L["A Rogue and a Priest: totems for both."],
