@@ -30,6 +30,7 @@ HUD.lua
 TotemRange.lua
 Display.lua
 AlertMover.lua
+HealthCue.lua
 StormAura.lua
 Options.lua
 Commands.lua

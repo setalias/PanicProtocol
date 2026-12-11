@@ -873,6 +873,50 @@ do
 	ns.AlertMover.Reset()
 	Check("reset: back to the game's spot", ns.db.alert.point == nil and not ns.AlertMover.moved)
 end
+-- Low health cue: the game's curves decide (health is secret in combat).
+do
+	local hp = 0.8
+	local function Curve(color)
+		local c = { points = {} }
+		function c:SetType(t) self.step = t == "step" end
+		function c:AddPoint(x, y) self.points[#self.points + 1] = { x, y } end
+		function c:Evaluate(x)
+			local best = self.points[1][2]
+			for _, p in ipairs(self.points) do
+				if p[1] <= x then best = p[2] end
+			end
+			if not color and not self.step and #self.points == 2 then
+				return x * 100
+			end
+			return best
+		end
+		return c
+	end
+	C_CurveUtil = { CreateColorCurve = function() return Curve(true) end, CreateCurve = function() return Curve(false) end }
+	Enum.LuaCurveType = { Step = "step", Linear = "linear" }
+	_G.CreateColor = function(r, g, b, a)
+		return { r = r, g = g, b = b, a = a, GetRGBA = function(self) return self.r, self.g, self.b, self.a end }
+	end
+	_G.UnitHealthPercent = function(_, _, curve) return curve:Evaluate(hp) end
+	ns.HealthCue.Apply()
+	ns.HealthCue.Refresh()
+	local frame = _G.PanicProtocolHealth
+	local function IconAlpha() return ns.HealthCue.iconAlpha end
+	Check("health cue built", frame ~= nil)
+	Check("80% health -> icon invisible", IconAlpha() == 0)
+	hp = 0.3
+	ns.HealthCue.Refresh()
+	Check("30% health -> icon shows", IconAlpha() == 1)
+	ns.Display.Show("health")
+	Check("low health preview", ns.HealthCue.Previewing())
+	ns.Display.Show("health")
+	Check("preview closes", not ns.HealthCue.Previewing())
+	ns.Display.SetUnlocked(true)
+	Check("unlocked: health cue draggable", ns.HealthCue.Previewing())
+	ns.Display.SetUnlocked(false)
+	Check("locked: back to live", not ns.HealthCue.Previewing())
+	_G.UnitHealthPercent, C_CurveUtil = nil, nil
+end
 -- Totemic Call sits at the HUD's bottom right when you know it.
 do
 	state.known["Totemic Call"] = true
