@@ -1103,6 +1103,26 @@ do
 	Check("range popup shows the Totemic Call countdown", ns.Display.callShown == "12")
 	ns.Display.Show("everything")
 end
+-- Maelstrom Weapon: a countdown from the last new stack.
+do
+	local was = ns.Detect.MaelstromStacks
+	local n = 3
+	ns.Detect.MaelstromStacks = function() return n end
+	state.combat = true
+	ns.Display.RefreshBolt(true)
+	Check("Maelstrom countdown starts at 30", ns.Display.boltLeft == "30")
+	state.now = state.now + 10
+	ns.Display.RefreshBolt(true)
+	Check("Maelstrom countdown runs down", ns.Display.boltLeft == "20")
+	n = 4
+	ns.Display.RefreshBolt(true)
+	Check("a new stack starts it over", ns.Display.boltLeft == "30")
+	n = 0
+	ns.Display.RefreshBolt(true)
+	Check("no stacks, no countdown", ns.Display.boltLeft == nil)
+	ns.Detect.MaelstromStacks = was
+	state.combat = false
+end
 -- Totem picker (replaces TotemTimers): element buttons, flyouts, pins, times; secure parts out of combat.
 do
 	local P = ns.TotemPicker

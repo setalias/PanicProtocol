@@ -243,6 +243,35 @@ local function ShowBolt(stacks, preview)
 	boltIcon:Appear()
 end
 
+-- Maelstrom Weapon runs out 30 s after its last new stack (probe: duration 30). In a fight the
+-- buff is hidden, so the time is kept from when the stack count last went up: a hit at 5 stacks
+-- that refreshes the buff can't be seen, so at 5 the time may run out early (sandy 2026-12-11).
+local MAELSTROM_TIME = 30
+local maelstrom = { stacks = 0, at = 0 }
+
+-- Seconds until Maelstrom Weapon runs out (stacks: the count right now), or nil.
+local function MaelstromLeft(stacks)
+	local now = ns.Now()
+	if not stacks or stacks <= 0 then
+		maelstrom.stacks, maelstrom.at = 0, 0
+		return nil
+	end
+	if not ns.InCombat() and C_UnitAuras and type(C_UnitAuras.GetPlayerAuraBySpellID) == "function" then
+		local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, 408505)
+		local ends = ok and type(aura) == "table" and ns.Num(aura.expirationTime)
+		if ends and ends > 0 then
+			maelstrom.stacks, maelstrom.at = stacks, ends - MAELSTROM_TIME
+			return ends - now
+		end
+	end
+	if stacks > maelstrom.stacks or maelstrom.at == 0 then
+		maelstrom.at = now
+	end
+	maelstrom.stacks = stacks
+	local left = maelstrom.at + MAELSTROM_TIME - now
+	return left > 0 and left or nil
+end
+
 -- Shows or hides the Lightning Bolt popup.
 function Display.RefreshBolt(combat)
 	local immune = ns.Matchup and ns.Matchup.Immune(ns.Matchup.ReadTarget())
@@ -251,8 +280,11 @@ function Display.RefreshBolt(combat)
 	local on = type(stacks) == "number" and stacks >= 3
 	Display.boltUp = on and stacks >= 5 or false -- (tests read it)
 	Display.boltStacks = on and stacks or nil
+	local left = MaelstromLeft(type(stacks) == "number" and stacks or 0)
+	Display.boltLeft = on and left and ns.HUD.Clock(left) or nil -- (tests read it)
 	if on then
 		ShowBolt(stacks)
+		boltIcon:SetCount(Display.boltLeft)
 	elseif boltIcon:IsShown() then
 		charge.now = nil
 		boltIcon:Vanish()
@@ -461,6 +493,7 @@ function Display.Show(key)
 	end
 	if s.bolt then
 		ShowBolt(s.bolt == true and 5 or s.bolt, true)
+		boltIcon:SetCount("18")
 	else
 		boltIcon:HideNow()
 	end
@@ -492,6 +525,7 @@ function Display.SetUnlocked(unlocked)
 		ShowRange("Strength of Earth Totem", true)
 		rangeIcon:SetLabel("range")
 		ShowBolt(5, true)
+		boltIcon:SetCount("18")
 		boltIcon:SetLabel("bolt")
 		ns.Reminders.Preview(false)
 		ns.HUD.SetUnlocked(true)
