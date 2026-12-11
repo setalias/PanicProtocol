@@ -1367,6 +1367,16 @@ end
 
 local OFF_ALPHA = 0.28 -- a tile the current fight does not ask for (still clickable)
 
+-- How visible a tile is while the fight doesn't ask for it: not at all in the live HUD (sandy
+-- 2026-12-11: invisible until needed, in its spot, still clickable), faint in previews and while
+-- unlocked so you can see the layout.
+local function OffAlpha()
+	if mode == "live" and ns.db.hud.hideOff ~= false then
+		return 0
+	end
+	return OFF_ALPHA
+end
+
 -- Totem tiles: needed = bright + glow, standing = dim, not advised = faint. Glows go out in
 -- rank order. Returns how many glows were used.
 local function RefreshTotems(glows)
@@ -1376,7 +1386,7 @@ local function RefreshTotems(glows)
 			Draw(icon, icon.off and OFF_SCALE or 1)
 			if icon.off then
 				icon:EndFlagMode()
-				icon.frame:SetAlpha(OFF_ALPHA)
+				icon.frame:SetAlpha(OffAlpha())
 				icon.icon:SetDesaturated(true)
 				icon:Glow(false)
 			else
@@ -1425,7 +1435,7 @@ local function RefreshOffense(glows)
 	local stormOn = storm.state == "on"
 	for _, icon in ipairs(tiles.offense) do
 		if icon.spell and icon.frame:IsShown() then
-			icon.frame:SetAlpha(icon.off and OFF_ALPHA or 1)
+			icon.frame:SetAlpha(icon.off and OffAlpha() or 1)
 			Draw(icon, icon.off and OFF_SCALE or 1)
 			if icon.off then
 				icon:Glow(false)
@@ -1477,7 +1487,7 @@ local function RefreshRacial(glows, target)
 		if icon.racial and icon.frame:IsShown() then
 			local vsPlayer = target and target.exists and target.player and target.hostile and not target.dead
 			local on = vsPlayer and not icon.busy and HUD.Ready(icon.spell) and glows < MAX_GLOWS and true or false
-			icon.frame:SetAlpha(on and 1 or 0.35)
+			icon.frame:SetAlpha(on and 1 or math.min(0.35, OffAlpha()))
 			icon:Glow(on)
 			icon.lit = on
 			glows = glows + (on and 1 or 0)

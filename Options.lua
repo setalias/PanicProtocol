@@ -238,6 +238,10 @@ local function BuildHUD(page)
 	page:Toggle("recall", ns.Loc("Totemic Call"), L["Its cooldown at the HUD's bottom right."], function()
 		ns.HUD.Relayout()
 	end)
+	page:Toggle("hideOff", L["Hide tiles until needed"],
+		L["Tiles the fight doesn't ask for are invisible but stay in place and clickable. Off: shown faded."], function()
+		ns.HUD.Relayout()
+	end)
 	page:Toggle("racial", L["Racial"],
 		L["Lights up when you target an enemy player and it is ready. Click to use it."], function()
 		ns.HUD.Relayout()
