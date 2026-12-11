@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 - Now in German, French and Spanish: settings, HUD plans, threat icons, cues and chat replies follow your game language. Spell names come from the game itself.
 - Low health cue: below 50% (your pick, 10 to 90) a Lesser Healing Wave icon pops up with your health percent, yellow to orange to red, with a heartbeat glow and a second, faster beat below 25%. Move it on its own with Unlock. Settings > Low health, preview under Preview > Low health.
