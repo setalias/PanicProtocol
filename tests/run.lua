@@ -378,7 +378,12 @@ Check("keybind short form", ns.Keybinds.Short("SHIFT-BUTTON4") == "SM4")
 state.combat = false
 function UnitIsPlayer() return false end
 ns.Refresh()
-Check("out of combat, no enemy player -> HUD fades", ns.HUD.parts.fadeOut.playing)
+Check("out of combat, enemy monster targeted -> HUD stays up", not ns.HUD.parts.fadeOut.playing)
+local wasCT = UnitCreatureType
+function UnitCreatureType() return "Critter" end
+ns.Refresh()
+Check("a critter targeted -> HUD fades", ns.HUD.parts.fadeOut.playing)
+UnitCreatureType = wasCT
 state.combat = false
 ns.Refresh()
 GetTotemInfo = nil

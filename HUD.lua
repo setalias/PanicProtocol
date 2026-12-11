@@ -1227,7 +1227,9 @@ local function Wanted(combat, target)
 	if db.showOnPull ~= false and ns.Now() < pullUntil and target.exists and target.hostile then
 		return true -- you have started an attack spell on it: the fight is about to start
 	end
-	return db.showOnTarget and target.exists and target.player and target.hostile and true or false
+	-- Any enemy you target (sandy 2026-12-11: see what to drop before you engage), not critters or corpses.
+	return db.showOnTarget ~= false and target.exists and target.hostile and not target.dead
+		and not target.critter and true or false
 end
 
 -- You start casting a harmful spell at something you can attack (Lightning Bolt at a bear):
