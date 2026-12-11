@@ -537,6 +537,8 @@ function Matchup.ReadTarget()
 	t.name = Plain(UnitName, "target")
 	t.player = Plain(UnitIsPlayer, "target")
 	t.hostile = Plain(UnitCanAttack, "player", "target")
+	t.dead = Plain(UnitIsDead, "target")
+	t.critter = type(UnitCreatureType) == "function" and Plain(UnitCreatureType, "target") == "Critter" or nil
 	if type(UnitClass) == "function" then
 		local ok, className, classFile = pcall(UnitClass, "target")
 		if ok and not ns.IsSecret(classFile) and type(classFile) == "string" then

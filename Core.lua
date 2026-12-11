@@ -65,7 +65,7 @@ ns.DEFAULTS = {
 	},
 	hud = {
 		enabled = true, -- the matchup panel below your character
-		showOnTarget = true, -- also out of combat while you target an enemy player
+		showOnTarget = true, -- also out of combat while you target any enemy
 		showOnPull = true, -- also when you start an attack spell on any enemy out of combat
 		keybinds = true, -- your key on every icon
 		scale = 1,
@@ -202,6 +202,11 @@ ns.On("ADDON_LOADED", function(_, name)
 	if not ns.db.stormFaceV2 then
 		ns.db.stormFaceV2 = true
 		ns.db.storm.point = nil
+	end
+	-- Showing on target now covers every enemy, on for everyone once (sandy 2026-12-11).
+	if not ns.db.targetAnyV1 then
+		ns.db.targetAnyV1 = true
+		ns.db.hud.showOnTarget = true
 	end
 	-- The shield popup left the HUD for a spot in front of you (sandy 2026-12-09): forget an old drag once.
 	if not ns.db.shieldFaceV1 then
