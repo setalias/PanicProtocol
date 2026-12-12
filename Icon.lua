@@ -25,13 +25,13 @@ ns.icons = {} -- every icon built, for the global cooldown sweep
 -- is not on its own cooldown, timed by the game's own global cooldown where readable, else 1.5 s.
 -- Called on your casts.
 local GCD_SPELL, GCD_LENGTH = 61304, 1.5
-local gcdUntil = 0
+local gcdAt = -10 -- when the last sweep started
 function ns.SweepGCD()
 	if not ns.db or ns.db.hud.gcd == false then
 		return
 	end
 	local now = ns.Now()
-	if now < gcdUntil - 0.2 then
+	if now - gcdAt < 0.4 then
 		return -- already sweeping (a cast's start and its success both land here)
 	end
 	-- Only when the game says the global cooldown really started: procs and passive effects
@@ -54,12 +54,20 @@ function ns.SweepGCD()
 	elseif ns.IsSecret(active) or active ~= true then
 		return
 	end
-	gcdUntil = start + length
+	-- The game's own timer for it (a duration object, readable in a fight): totems and hasted
+	-- casts have a shorter global cooldown than 1.5 s (sandy 2026-12-12: the sweep ran ~25% slow).
+	local dur
+	if C_Spell and type(C_Spell.GetSpellCooldownDuration) == "function" then
+		local ok, object = pcall(C_Spell.GetSpellCooldownDuration, GCD_SPELL)
+		dur = ok and object or nil
+	end
+	gcdAt = now
 	for _, icon in ipairs(ns.icons) do
 		if not icon.noGCD and icon.frame:IsShown() then
 			if icon.busy then
 				icon.gcd:Clear()
-			else
+			elseif not (dur ~= nil and type(icon.gcd.SetCooldownFromDurationObject) == "function"
+				and pcall(icon.gcd.SetCooldownFromDurationObject, icon.gcd, dur)) then
 				icon.gcd:SetCooldown(start, length)
 			end
 		end
