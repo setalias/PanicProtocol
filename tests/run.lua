@@ -1237,6 +1237,17 @@ do
 		if icon.frame == _G.PanicProtocolTotemSequence then swept = icon.gcd ~= nil end
 	end
 	Check("four totems button gets the global cooldown sweep", swept)
+	-- Spare totems keep tooltips while the rest of the HUD has them off.
+	do
+		local spare = { spareIndex = 1 }
+		setmetatable(spare, { __index = getmetatable(ns.HUD.tiles.totems[1]).__index })
+		ns.db.tooltips = false
+		Check("spare totems keep their own tooltip setting", spare:TipAllowed() == true
+			and ns.HUD.tiles.totems[1].spareIndex == nil and ns.HUD.tiles.totems[1]:TipAllowed() == nil)
+		ns.db.spareGroup.tooltips = false
+		Check("spare tooltips can be turned off", spare:TipAllowed() == false)
+		ns.db.tooltips, ns.db.spareGroup.tooltips = true, true
+	end
 	-- The global cooldown a totem triggers is learned where it reads and used in a fight.
 	do
 		local was = C_Spell.GetSpellCooldown

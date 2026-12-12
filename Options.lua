@@ -454,6 +454,11 @@ local function BuildTotemGroup(page)
 		S().everyFight = v and true or false
 		ns.HUD.Relayout()
 	end)
+	page:Check(L["Tooltips on spare totems"], L["Separate from the tooltip setting for the rest of the HUD."], function()
+		return S().tooltips ~= false
+	end, function(v)
+		S().tooltips = v and true or false
+	end)
 	page:Check(L["Own group"], L["Off: they pack small beside your four totems."], function()
 		return S().enabled ~= false
 	end, function(v)

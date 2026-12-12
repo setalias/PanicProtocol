@@ -43,6 +43,7 @@ ns.DEFAULTS = {
 		point = nil, -- default: just under your character
 	},
 	spareGroup = {
+		tooltips = true, -- tooltips on the spare totems, apart from db.tooltips (sandy 2026-12-12)
 		everyFight = true, -- every fight lays out all your totems, the spares clickable (sandy 2026-12-11)
 		enabled = true, -- spares in a group of their own, apart from your four (sandy 2026-12-11)
 		angle = 0,
@@ -399,9 +400,13 @@ end
 
 -- Shows the game's own tooltip at owner for one of our (English) spell names, or for an
 -- equipped item slot. Nothing when tooltips are off.
-function ns.ShowTip(owner, spell, slot)
+-- allowed: true or false overrides the tooltip setting (the spare totems have their own).
+function ns.ShowTip(owner, spell, slot, allowed)
 	local tip = _G.GameTooltip
-	if not (ns.db and ns.db.tooltips ~= false and tip and (spell or slot)) then
+	if allowed == nil then
+		allowed = ns.db and ns.db.tooltips ~= false
+	end
+	if not (ns.db and allowed and tip and (spell or slot)) then
 		return
 	end
 	tip:SetOwner(owner, "ANCHOR_RIGHT")

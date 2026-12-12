@@ -406,13 +406,22 @@ local function HoverOnly(f)
 	pcall(f.SetMouseClickEnabled, f, false)
 end
 
+-- The spare totems have their own tooltip setting (sandy 2026-12-12, default on); nil for the rest.
+function Icon:TipAllowed()
+	if self.spareIndex then
+		return ns.db.spareGroup == nil or ns.db.spareGroup.tooltips ~= false
+	end
+	return nil
+end
+
 -- Gives the icon a tooltip: what() returns one of our spell names, or nil and an equipped slot.
 function Icon:SetTip(what)
 	local f = self.frame
 	self.tip = what
 	HoverOnly(f)
 	f:SetScript("OnEnter", function(frame)
-		ns.ShowTip(frame, what())
+		local spell, slot = what()
+		ns.ShowTip(frame, spell, slot, self:TipAllowed())
 	end)
 	f:SetScript("OnLeave", ns.HideTip)
 end
