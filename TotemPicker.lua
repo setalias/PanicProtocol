@@ -608,7 +608,7 @@ end)
 -- One button (sandy 2026-12-12): /castsequence of the four totems the HUD recommends, in its
 -- order, so pressing it again and again drops all four. A secure macro button: its macro can only
 -- change out of combat, so in a fight it keeps the four it had when the fight started. The
--- sequence starts over whenever you enter or leave combat (reset=combat).
+-- sequence starts over when you leave combat (reset=combat).
 
 local seq, seqMover
 local seqList = {} -- the totems in the macro now (English names)
@@ -786,19 +786,37 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 		return
 	end
 	local _, name = ns.Matchup.TotemElement(spellID)
-	if name and name == seqList[seqStep] then
-		seqStep = seqStep % #seqList + 1
+	if not name then
+		return
+	end
+	-- The step after the totem you dropped: the expected one, else wherever it sits in the list,
+	-- so the face finds its place again if it ever loses it.
+	local at = name == seqList[seqStep] and seqStep or nil
+	if not at then
+		for i, n in ipairs(seqList) do
+			if n == name then
+				at = i
+				break
+			end
+		end
+	end
+	if at then
+		seqStep = at % #seqList + 1
 		seqLast = ns.Now()
 		SeqFace()
 	end
 end)
-for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
-	ns.On(event, function()
-		seqStep = 1 -- reset=combat: the game starts the sequence over
-		Picker.RefreshSequence(event == "PLAYER_REGEN_DISABLED")
-		SeqFace()
-	end)
-end
+-- reset=combat starts the sequence over when you LEAVE combat. A fight that starts mid-sequence
+-- (your first totem pulled) keeps its place (sandy 2026-12-12: the face sat on Searing Totem).
+ns.On("PLAYER_REGEN_DISABLED", function()
+	Picker.RefreshSequence(true)
+	SeqFace()
+end)
+ns.On("PLAYER_REGEN_ENABLED", function()
+	seqStep = 1
+	Picker.RefreshSequence()
+	SeqFace()
+end)
 -- The advice follows your target: keep the macro in step between fights.
 local seqSince = 0
 local seqDriver = CreateFrame("Frame")
