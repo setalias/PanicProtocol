@@ -160,7 +160,8 @@ end
 local function Tip(b)
 	b:SetScript("OnEnter", function(self)
 		local spell = self:GetAttribute("spell")
-		ns.ShowTip(self, spell and ns.Eng(spell) or St(self).totem)
+		-- The picker has its own tooltip switch, apart from the HUD's (sandy 2026-12-12).
+		ns.ShowTip(self, spell and ns.Eng(spell) or St(self).totem, nil, ns.db.picker.tooltips ~= false)
 	end)
 	b:SetScript("OnLeave", ns.HideTip)
 end
@@ -672,7 +673,7 @@ local function BuildSeq()
 	ns.icons[#ns.icons + 1] = { frame = seq, gcd = gcd } -- a plain table, swept with the icons
 	seq:SetScript("OnEnter", function(self)
 		local tip = _G.GameTooltip
-		if not (tip and ns.db.tooltips ~= false) then
+		if not (tip and SDB().tooltips ~= false) then
 			return
 		end
 		tip:SetOwner(self, "ANCHOR_RIGHT")

@@ -43,7 +43,6 @@ ns.DEFAULTS = {
 		point = nil, -- default: just under your character
 	},
 	spareGroup = {
-		tooltips = true, -- tooltips on the spare totems, apart from db.tooltips (sandy 2026-12-12)
 		everyFight = true, -- every fight lays out all your totems, the spares clickable (sandy 2026-12-11)
 		enabled = true, -- spares in a group of their own, apart from your four (sandy 2026-12-11)
 		angle = 0,
@@ -82,6 +81,7 @@ ns.DEFAULTS = {
 		idleAlpha = 100, -- percent between fights
 		scale = 1,
 		face = {}, -- element -> last pick
+		tooltips = true, -- tooltips on the picker's totems, apart from the HUD's (sandy 2026-12-12)
 		sequence = true, -- the four totems button: /castsequence of the HUD's four (sandy 2026-12-12)
 		seqSize = 36,
 		seqPoint = nil,
