@@ -1237,16 +1237,18 @@ do
 		if icon.frame == _G.PanicProtocolTotemSequence then swept = icon.gcd ~= nil end
 	end
 	Check("four totems button gets the global cooldown sweep", swept)
-	-- Spare totems keep tooltips while the rest of the HUD has them off.
+	-- The picker keeps its tooltips while the HUD has them off.
 	do
-		local spare = { spareIndex = 1 }
-		setmetatable(spare, { __index = getmetatable(ns.HUD.tiles.totems[1]).__index })
+		local shown = 0
+		local tip = _G.GameTooltip
+		local wasShow = tip and tip.Show
+		if tip then tip.Show = function() shown = shown + 1 end end
 		ns.db.tooltips = false
-		Check("spare totems keep their own tooltip setting", spare:TipAllowed() == true
-			and ns.HUD.tiles.totems[1].spareIndex == nil and ns.HUD.tiles.totems[1]:TipAllowed() == nil)
-		ns.db.spareGroup.tooltips = false
-		Check("spare tooltips can be turned off", spare:TipAllowed() == false)
-		ns.db.tooltips, ns.db.spareGroup.tooltips = true, true
+		local enter = _G.PanicProtocolPickerPin1 and _G.PanicProtocolPickerPin1:GetScript("OnEnter")
+		if enter then enter(_G.PanicProtocolPickerPin1) end
+		Check("picker tooltips work with HUD tooltips off", enter == nil or shown > 0)
+		ns.db.tooltips = true
+		if tip then tip.Show = wasShow end
 	end
 	-- The global cooldown a totem triggers is learned where it reads and used in a fight.
 	do

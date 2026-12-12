@@ -454,11 +454,6 @@ local function BuildTotemGroup(page)
 		S().everyFight = v and true or false
 		ns.HUD.Relayout()
 	end)
-	page:Check(L["Tooltips on spare totems"], L["Separate from the tooltip setting for the rest of the HUD."], function()
-		return S().tooltips ~= false
-	end, function(v)
-		S().tooltips = v and true or false
-	end)
 	page:Check(L["Own group"], L["Off: they pack small beside your four totems."], function()
 		return S().enabled ~= false
 	end, function(v)
@@ -556,6 +551,11 @@ local function BuildPicker(page)
 			ns.db.hideGameTotemBar = v and true or false
 			ns.TotemPicker.ApplyGameBar()
 		end)
+	page:Check(L["Tooltips on the picker"], L["Separate from the tooltip setting for the HUD."], function()
+		return P().tooltips ~= false
+	end, function(v)
+		P().tooltips = v and true or false
+	end)
 	page:Section(L["Four totems button"])
 	page:Check(L["Show it"], L["One button: each press drops the next of the HUD's four totems, in its order. In a fight it keeps the four it had when the fight started."],  -- luacheck: no max line length
 		function()
