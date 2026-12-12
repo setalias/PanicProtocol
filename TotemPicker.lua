@@ -828,3 +828,39 @@ seqDriver:SetScript("OnUpdate", function(_, dt)
 		end
 	end
 end)
+
+-- The game's own totem bar (Call of the Elements, MultiCastActionBarFrame): hidden while ours is
+-- up (sandy 2026-12-12, default on). Parked on a hidden frame out of combat only (a protected
+-- frame can't be moved in a fight); turning it back on gives it back to its old parent.
+local parking, gameBarParent, gameBarPending
+function Picker.ApplyGameBar()
+	local gameBar = _G.MultiCastActionBarFrame
+	if not (ns.db and gameBar and gameBar.SetParent) then
+		return
+	end
+	if ns.InCombat() then
+		gameBarPending = true
+		return
+	end
+	gameBarPending = false
+	local hide = ns.db.enabled and ns.db.hideGameTotemBar ~= false
+	if hide then
+		if not parking then
+			parking = CreateFrame("Frame")
+			parking:Hide()
+		end
+		if gameBar:GetParent() ~= parking then
+			gameBarParent = gameBar:GetParent()
+			gameBar:SetParent(parking)
+		end
+	elseif parking and gameBar:GetParent() == parking then
+		gameBar:SetParent(gameBarParent or UIParent)
+		gameBar:Show()
+	end
+end
+ns.On("PLAYER_ENTERING_WORLD", Picker.ApplyGameBar)
+ns.On("PLAYER_REGEN_ENABLED", function()
+	if gameBarPending then
+		Picker.ApplyGameBar()
+	end
+end)

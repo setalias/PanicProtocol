@@ -1237,6 +1237,20 @@ do
 		if icon.frame == _G.PanicProtocolTotemSequence then swept = icon.gcd ~= nil end
 	end
 	Check("four totems button gets the global cooldown sweep", swept)
+	-- The game's own totem bar is parked while PanicProtocol is on, and given back when turned off.
+	local parent = { name = "UIParent" }
+	local gameBar = { p = parent }
+	function gameBar:SetParent(x) self.p = x end
+	function gameBar:GetParent() return self.p end
+	function gameBar:Show() self.shownAgain = true end
+	_G.MultiCastActionBarFrame = gameBar
+	ns.TotemPicker.ApplyGameBar()
+	Check("game totem bar parked by default", gameBar.p ~= parent)
+	ns.db.hideGameTotemBar = false
+	ns.TotemPicker.ApplyGameBar()
+	Check("game totem bar back when the option is off", gameBar.p == parent and gameBar.shownAgain)
+	ns.db.hideGameTotemBar = true
+	_G.MultiCastActionBarFrame = nil
 	-- A totem with a cooldown of its own (Grounding) shows it on its tile.
 	ns.HUD.Preview(nil, "MAGE", { cooling = { ["Grounding Totem"] = 12 } })
 	local ground
