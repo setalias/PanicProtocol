@@ -81,6 +81,9 @@ ns.DEFAULTS = {
 		idleAlpha = 100, -- percent between fights
 		scale = 1,
 		face = {}, -- element -> last pick
+		sequence = true, -- the four totems button: /castsequence of the HUD's four (sandy 2026-12-12)
+		seqSize = 36,
+		seqPoint = nil,
 		point = nil,
 	},
 	snap = true, -- dropped pieces snap to an invisible grid (sandy 2026-12-11)

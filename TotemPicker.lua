@@ -563,6 +563,9 @@ function Picker.SetUnlocked(on)
 		mover:Hide()
 	end
 	Picker.Rebuild()
+	if Picker.RefreshSequence then
+		Picker.RefreshSequence()
+	end
 end
 
 -- Back to the default spot.
@@ -571,7 +574,11 @@ function Picker.Reset()
 		return
 	end
 	DB().point = nil
+	DB().seqPoint = nil
 	Picker.Place()
+	if Picker.RefreshSequence then
+		Picker.RefreshSequence()
+	end
 end
 
 -- True while a rebuild waits for the fight to end (tests).
@@ -594,4 +601,184 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 end)
 ns.On("PLAYER_REGEN_DISABLED", function()
 	Picker.ApplyFade()
+end)
+
+-- -------------------------------------------------------------------- the four totems button
+-- One button (sandy 2026-12-12): /castsequence of the four totems the HUD recommends, in its
+-- order, so pressing it again and again drops all four. A secure macro button: its macro can only
+-- change out of combat, so in a fight it keeps the four it had when the fight started. The
+-- sequence starts over whenever you enter or leave combat (reset=combat).
+
+local seq, seqMover
+local seqList = {} -- the totems in the macro now (English names)
+local seqStep = 1 -- which one the next press drops (from your own casts)
+Picker.seqList = seqList
+
+local function SDB()
+	return ns.db.picker
+end
+
+-- The four totems the HUD recommends right now, known ones only.
+function Picker.SequenceTotems()
+	local out = {}
+	for _, name in ipairs((ns.HUD and ns.HUD.advice) or {}) do
+		if ns.Matchup.TOTEM_ELEMENT[name] and ns.Matchup.Known(name) and #out < 4 then
+			out[#out + 1] = name
+		end
+	end
+	return out
+end
+
+-- The macro text for a list of totems.
+function Picker.SequenceMacro(list)
+	local names = {}
+	for i, name in ipairs(list) do
+		names[i] = ns.Loc(name)
+	end
+	return "/castsequence reset=combat " .. table.concat(names, ", ")
+end
+
+local function BuildSeq()
+	if seq or not ns.db then
+		return
+	end
+	seq = CreateFrame("Button", "PanicProtocolTotemSequence", UIParent, "SecureActionButtonTemplate")
+	seq:RegisterForClicks("AnyUp", "AnyDown")
+	seq:SetAttribute("type", "macro")
+	seq:SetFrameStrata("MEDIUM")
+	seq:SetClampedToScreen(true)
+	seq:SetMovable(true)
+	Dress(seq, SDB().seqSize or 36)
+	St(seq).time:Hide()
+	local count = seq:CreateFontString(nil, "OVERLAY")
+	count:SetFont(FONT, 11, "OUTLINE")
+	count:SetPoint("BOTTOMRIGHT", seq, "BOTTOMRIGHT", -1, 2)
+	count:SetTextColor(1, 0.86, 0.35)
+	St(seq).count = count
+	seq:SetScript("OnEnter", function(self)
+		local tip = _G.GameTooltip
+		if not (tip and ns.db.tooltips ~= false) then
+			return
+		end
+		tip:SetOwner(self, "ANCHOR_RIGHT")
+		tip:AddLine(L["Four totems"])
+		for i, name in ipairs(seqList) do
+			local c = i == seqStep and "|cffffd100" or "|cffcccccc"
+			tip:AddLine(c .. i .. ". " .. ns.Loc(name) .. "|r")
+		end
+		tip:Show()
+	end)
+	seq:SetScript("OnLeave", ns.HideTip)
+	seqMover = CreateFrame("Frame", "PanicProtocolTotemSequenceMover", seq)
+	seqMover:SetAllPoints()
+	seqMover:SetFrameLevel(seq:GetFrameLevel() + 40)
+	local bg = seqMover:CreateTexture(nil, "BACKGROUND")
+	bg:SetAllPoints()
+	bg:SetColorTexture(1, 0.82, 0, 0.12)
+	local label = seqMover:CreateFontString(nil, "OVERLAY")
+	label:SetFont(FONT, 10, "OUTLINE")
+	label:SetPoint("BOTTOM", seqMover, "TOP", 0, 4)
+	label:SetTextColor(1, 0.82, 0)
+	label:SetText(L["four totems"])
+	seqMover:EnableMouse(true)
+	seqMover:RegisterForDrag("LeftButton")
+	seqMover:SetScript("OnDragStart", function()
+		if not Locked() then
+			seq:StartMoving()
+		end
+	end)
+	seqMover:SetScript("OnDragStop", function()
+		seq:StopMovingOrSizing()
+		if not Locked() then
+			ns.Snap(seq)
+			ns.Kit.SavePoint(SDB(), seq, "seqPoint")
+		end
+	end)
+	seqMover:Hide()
+end
+
+-- Shows the next totem the button drops.
+local function SeqFace()
+	if not seq then
+		return
+	end
+	local name = seqList[seqStep] or seqList[1]
+	St(seq).icon:SetTexture(name and Art(name) or "Interface\\Icons\\Spell_Totem_WardOfDraining")
+	St(seq).count:SetText(#seqList > 0 and (seqStep .. "/" .. #seqList) or "")
+	St(seq).totem = name
+end
+
+-- Sets the button's spot, size, macro and visibility from the settings and the HUD's advice.
+-- Out of combat only (it waits otherwise).
+function Picker.RefreshSequence()
+	if not ns.db then
+		return
+	end
+	BuildSeq()
+	if Locked() then
+		pending = true
+		return
+	end
+	local db = SDB()
+	Dress(seq, db.seqSize or 36)
+	St(seq).time:Hide()
+	if not ns.Kit.RestorePoint(db, seq, "seqPoint") then
+		seq:ClearAllPoints()
+		seq:SetPoint("CENTER", UIParent, "CENTER", -150, -60)
+	end
+	seq:SetScale(ns.Scale and ns.Scale("picker") or 1)
+	local list = Picker.SequenceTotems()
+	local changed = #list ~= #seqList
+	for i = 1, math.max(#list, #seqList) do
+		changed = changed or list[i] ~= seqList[i]
+		seqList[i] = list[i]
+	end
+	if changed then
+		seqStep = 1
+		seq:SetAttribute("macrotext", #list > 0 and Picker.SequenceMacro(list) or nil)
+	end
+	Picker.seqMacro = #list > 0 and Picker.SequenceMacro(list) or nil -- (tests read it)
+	local on = ns.db.enabled and db.sequence ~= false and (#list > 0 or unlocked)
+	if on then
+		seq:Show()
+	else
+		seq:Hide()
+	end
+	if unlocked then
+		seqMover:Show()
+	else
+		seqMover:Hide()
+	end
+	SeqFace()
+end
+
+-- Your casts move the button's face along the sequence (the game keeps its own place).
+ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
+	if unit ~= "player" or ns.IsSecret(spellID) or #seqList == 0 then
+		return
+	end
+	local _, name = ns.Matchup.TotemElement(spellID)
+	if name and name == seqList[seqStep] then
+		seqStep = seqStep % #seqList + 1
+		SeqFace()
+	end
+end)
+for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
+	ns.On(event, function()
+		seqStep = 1 -- reset=combat: the game starts the sequence over
+		Picker.RefreshSequence()
+		SeqFace()
+	end)
+end
+-- The advice follows your target: keep the macro in step between fights.
+local seqSince = 0
+local seqDriver = CreateFrame("Frame")
+seqDriver:SetScript("OnUpdate", function(_, dt)
+	seqSince = seqSince + (dt or 0)
+	if seqSince >= 0.5 then
+		seqSince = 0
+		if ns.db and not Locked() then
+			Picker.RefreshSequence()
+		end
+	end
 end)
