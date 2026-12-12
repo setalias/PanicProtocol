@@ -623,11 +623,32 @@ local function SDB()
 end
 
 -- The four totems the HUD recommends right now, known ones only.
-function Picker.SequenceTotems()
+-- all: every advised totem; else only those not already up: a totem of yours that stands, with
+-- more than SEQ_KEEP seconds left and you within its range, is skipped (sandy 2026-12-12). Read
+-- out of combat; in a fight the macro holds what it had.
+local SEQ_KEEP = 20
+local function StillUp(name)
+	local M = ns.Matchup
+	local element = M.TOTEM_ELEMENT[name]
+	if not element or M.dropped[element] ~= name or M.SlotFilled(element) ~= true then
+		return false
+	end
+	local left = M.TimeLeft(element, name)
+	if not left or left <= SEQ_KEEP then
+		return false
+	end
+	return not (ns.TotemRange and ns.TotemRange.Far(element, name) == true)
+end
+Picker.StillUp = StillUp
+
+function Picker.SequenceTotems(all)
 	local out = {}
+	local skip = not all and SDB().seqSkipUp ~= false
 	for _, name in ipairs((ns.HUD and ns.HUD.advice) or {}) do
 		if ns.Matchup.TOTEM_ELEMENT[name] and ns.Matchup.Known(name) and #out < 4 then
-			out[#out + 1] = name
+			if not (skip and StillUp(name)) then
+				out[#out + 1] = name
+			end
 		end
 	end
 	return out
@@ -762,6 +783,12 @@ function Picker.RefreshSequence(fighting)
 	-- Mid-sequence the list holds: the totems you just dropped change the advice, and a new
 	-- macro would start the game's sequence over (sandy 2026-12-12: the 4th never dropped).
 	local list = seqStep > 1 and seqList or Picker.SequenceTotems()
+	-- All four up: the button keeps the whole list (a press refreshes them) but sits faded.
+	local allUp = #list == 0
+	if allUp then
+		list = Picker.SequenceTotems(true)
+	end
+	seq:SetAlpha(allUp and #list > 0 and 0.4 or 1)
 	local changed = #list ~= #seqList
 	for i = 1, math.max(#list, #seqList) do
 		changed = changed or list[i] ~= seqList[i]
