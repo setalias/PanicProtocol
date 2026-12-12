@@ -2,6 +2,7 @@
 
 ## 0.1.2
 
+- Totems that put no buff on you (Tremor, the cleansing totems) also get the green in range dot, from your distance to them. Totems that hit enemies (Searing, Magma, Earthbind, Stoneclaw) still get none.
 - The global cooldown sweep follows the game's own global cooldown (shorter for totems) instead of a fixed 1.5 seconds, and back to back casts each get their sweep.
 - The game's own totem bar (Call of the Elements) is hidden while PanicProtocol is on. Turn it back on with "Hide the game's totem bar" on the Totem picker page.
 - Totems with a cooldown of their own (Grounding, Earthbind, Stoneclaw) show it on their HUD tile: cooldown sweep, grey while not standing, and the seconds on the time bar. The HUD won't ask for a totem that is still cooling down.
