@@ -2,6 +2,7 @@
 
 ## 0.1.1
 
+- Totems with a cooldown of their own (Grounding, Earthbind, Stoneclaw) show it on their HUD tile: cooldown sweep, grey while not standing, and the seconds on the time bar. The HUD won't ask for a totem that is still cooling down.
 - Four totems button: one movable button that drops the HUD's four totems in its recommended order, one per press, shown with the rest of the HUD (/castsequence, starts over when you enter or leave combat or after 30 seconds without a press). In a fight it keeps the four it had when the fight started. Settings > Totem picker. Bind a key with a macro: /click PanicProtocolTotemSequence
 - The Lightning Bolt popup counts down until Maelstrom Weapon runs out (30 seconds from your last new stack; in a fight a hit at 5 stacks that refreshes it can't be seen, so at 5 it may read short).
 - The out of range popup counts down the seconds until Totemic Call (which pulls your totems to you) is ready.
