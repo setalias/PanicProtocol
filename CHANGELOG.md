@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1
+## 0.1.2
 
 - The game's own totem bar (Call of the Elements) is hidden while PanicProtocol is on. Turn it back on with "Hide the game's totem bar" on the Totem picker page.
 - Totems with a cooldown of their own (Grounding, Earthbind, Stoneclaw) show it on their HUD tile: cooldown sweep, grey while not standing, and the seconds on the time bar. The HUD won't ask for a totem that is still cooling down.
@@ -9,6 +9,9 @@
 - The out of range popup counts down the seconds until Totemic Call (which pulls your totems to you) is ready.
 - Tiles the fight doesn't ask for (spare totems, shocks you don't need, the racial while not ready) are invisible until needed, still in their spot and clickable. Faded while unlocked and in previews. "Hide tiles until needed" on the Matchup HUD page.
 - Racial: your racial (Blood Fury, Berserking, War Stomp, Stoneform and the rest) sits after Totemic Call and lights up when you target an enemy player while it is ready. Click to use it. Matchup HUD page to turn off.
+
+## 0.1.1
+
 - Spare totems: every fight lays out all your totems from the start, small and clickable, in a group of their own you can move, angle, space and size (Totem positions page). Switch to an enemy that needs other totems (a rogue showing up mid-fight) and they light up there. "Spare totems in every fight" off keeps monster fights to your four.
 - Jumped right after a fight with nobody targeted (a rogue opening on you): the HUD lays out every totem for that fight, so the rogue's totems light up once you target them instead of staying on the last fight's plan.
 - Fixed: switching to a monster that wants another totem of the same element mid-fight (Grounding against a caster) no longer greys out that element's tile while its slot is empty.
