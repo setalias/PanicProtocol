@@ -363,4 +363,8 @@ ns.AddLocale("frFR", {
 	["Lights up when you target an enemy player and it is ready. Click to use it."] = "S'allume quand vous ciblez un joueur ennemi et qu'il est prêt. Cliquez pour l'utiliser.",
 	["Hide tiles until needed"] = "Masquer les tuiles jusqu'au besoin",
 	["Tiles the fight doesn't ask for are invisible but stay in place and clickable. Off: shown faded."] = "Les tuiles dont le combat n'a pas besoin sont invisibles mais restent en place et cliquables. Désactivé : affichées pâles.",
+	["Four totems button"] = "Bouton des quatre totems",
+	["Four totems"] = "Quatre totems",
+	["four totems"] = "quatre totems",
+	["One button: each press drops the next of the HUD's four totems, in its order. In a fight it keeps the four it had when the fight started."] = "Un bouton : chaque pression pose le totem suivant parmi les quatre du HUD, dans son ordre. En combat, il garde les quatre du début du combat.",
 })

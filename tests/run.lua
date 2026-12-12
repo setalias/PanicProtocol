@@ -1196,6 +1196,31 @@ do
 	ns.Options.ApplyAll()
 	win:Close()
 end
+-- Four totems button: /castsequence of the HUD's four, in order.
+do
+	local P = ns.TotemPicker
+	state.combat = false
+	ns.HUD.advice = { "Searing Totem", "Stoneclaw Totem", "Earthbind Totem" }
+	P.RefreshSequence()
+	Check("four totems button: castsequence in the recommended order",
+		P.seqMacro == "/castsequence reset=combat Searing Totem, Stoneclaw Totem, Earthbind Totem")
+	Check("four totems button is up", _G.PanicProtocolTotemSequence.shown)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-s1", 3599)
+	Check("its face moves to the next totem", P.State(_G.PanicProtocolTotemSequence).totem == "Stoneclaw Totem")
+	state.combat = true
+	ns.HUD.advice = { "Earthbind Totem" }
+	P.RefreshSequence()
+	Check("in a fight the macro holds", P.seqList[1] == "Searing Totem")
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	ns.HUD.advice = { "Earthbind Totem" }
+	P.RefreshSequence()
+	Check("after the fight it follows the advice", P.seqList[1] == "Earthbind Totem" and P.seqList[2] == nil)
+	ns.db.picker.sequence = false
+	P.RefreshSequence()
+	Check("four totems button off hides it", not _G.PanicProtocolTotemSequence.shown)
+	ns.db.picker.sequence = true
+end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)

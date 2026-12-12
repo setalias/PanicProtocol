@@ -544,6 +544,22 @@ local function BuildPicker(page)
 			Rebuild()
 		end)
 	end
+	page:Section(L["Four totems button"])
+	page:Check(L["Show it"], L["One button: each press drops the next of the HUD's four totems, in its order. In a fight it keeps the four it had when the fight started."],  -- luacheck: no max line length
+		function()
+			return P().sequence ~= false
+		end, function(v)
+			P().sequence = v and true or false
+			ns.TotemPicker.RefreshSequence()
+		end)
+	page:Slider(L["Button size"], nil, 20, 64, 1, function()
+		return P().seqSize or 36
+	end, function(v)
+		P().seqSize = math.floor(v + 0.5)
+		ns.TotemPicker.RefreshSequence()
+	end, function(v)
+		return tostring(math.floor(v + 0.5))
+	end)
 	page:Section(L["Flyouts"])
 	page:Dropdown(L["Open with"], nil, function()
 		return { { "hover", L["Hover"] }, { "click", L["Right click"] } }

@@ -363,4 +363,8 @@ ns.AddLocale("deDE", {
 	["Lights up when you target an enemy player and it is ready. Click to use it."] = "Leuchtet auf, wenn du einen gegnerischen Spieler anvisierst und sie bereit ist. Klicken zum Benutzen.",
 	["Hide tiles until needed"] = "Kacheln erst bei Bedarf zeigen",
 	["Tiles the fight doesn't ask for are invisible but stay in place and clickable. Off: shown faded."] = "Kacheln, die der Kampf nicht braucht, sind unsichtbar, bleiben aber an ihrem Platz und anklickbar. Aus: blass angezeigt.",
+	["Four totems button"] = "Knopf für vier Totems",
+	["Four totems"] = "Vier Totems",
+	["four totems"] = "vier Totems",
+	["One button: each press drops the next of the HUD's four totems, in its order. In a fight it keeps the four it had when the fight started."] = "Ein Knopf: Jeder Druck setzt das nächste der vier HUD-Totems, in seiner Reihenfolge. Im Kampf behält er die vier vom Kampfbeginn.",
 })
