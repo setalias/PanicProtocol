@@ -658,6 +658,15 @@ local function BuildSeq()
 	count:SetPoint("BOTTOMRIGHT", seq, "BOTTOMRIGHT", -1, 2)
 	count:SetTextColor(1, 0.86, 0.35)
 	St(seq).count = count
+	-- The global cooldown sweep, like the HUD tiles (sandy 2026-12-12): ns.SweepGCD starts it.
+	local gcd = CreateFrame("Cooldown", nil, seq, "CooldownFrameTemplate")
+	gcd:SetAllPoints(St(seq).icon)
+	gcd:SetDrawEdge(false)
+	gcd:SetDrawBling(false)
+	gcd:SetSwipeColor(0, 0, 0, 0.4)
+	gcd:SetHideCountdownNumbers(true)
+	ns.icons = ns.icons or {}
+	ns.icons[#ns.icons + 1] = { frame = seq, gcd = gcd } -- a plain table, swept with the icons
 	seq:SetScript("OnEnter", function(self)
 		local tip = _G.GameTooltip
 		if not (tip and ns.db.tooltips ~= false) then
