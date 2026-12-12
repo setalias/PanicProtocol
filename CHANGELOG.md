@@ -2,6 +2,7 @@
 
 ## 0.1.2
 
+- Both on-use trinkets show on the HUD. Only the PvP trinket glows while you are stunned.
 - Fixed: targeting, untargeting and targeting again quickly could leave the HUD invisible for a whole fight.
 - The totem picker has its own tooltip setting (on by default), apart from the HUD's: Totem picker page.
 - Totems that put no buff on you (Tremor, the cleansing totems) also get the green in range dot, from your distance to them. Totems that hit enemies (Searing, Magma, Earthbind, Stoneclaw) still get none.
