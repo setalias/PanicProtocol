@@ -612,6 +612,9 @@ end)
 local seq, seqMover
 local seqList = {} -- the totems in the macro now (English names)
 local seqStep = 1 -- which one the next press drops (from your own casts)
+local seqLast = 0 -- when you last dropped one of them
+local seqDragging = false
+local SEQ_RESET = 30 -- seconds without a press before the sequence starts over (macro reset=30)
 Picker.seqList = seqList
 
 local function SDB()
@@ -635,7 +638,7 @@ function Picker.SequenceMacro(list)
 	for i, name in ipairs(list) do
 		names[i] = ns.Loc(name)
 	end
-	return "/castsequence reset=combat " .. table.concat(names, ", ")
+	return "/castsequence reset=" .. SEQ_RESET .. "/combat " .. table.concat(names, ", ")
 end
 
 local function BuildSeq()
@@ -684,10 +687,12 @@ local function BuildSeq()
 	seqMover:RegisterForDrag("LeftButton")
 	seqMover:SetScript("OnDragStart", function()
 		if not Locked() then
+			seqDragging = true
 			seq:StartMoving()
 		end
 	end)
 	seqMover:SetScript("OnDragStop", function()
+		seqDragging = false
 		seq:StopMovingOrSizing()
 		if not Locked() then
 			ns.Snap(seq)
@@ -720,14 +725,21 @@ function Picker.RefreshSequence()
 		return
 	end
 	local db = SDB()
-	Dress(seq, db.seqSize or 36)
-	St(seq).time:Hide()
-	if not ns.Kit.RestorePoint(db, seq, "seqPoint") then
-		seq:ClearAllPoints()
-		seq:SetPoint("CENTER", UIParent, "CENTER", -150, -60)
+	if not seqDragging then -- (re-placing it mid-drag threw it back every half second)
+		Dress(seq, db.seqSize or 36)
+		St(seq).time:Hide()
+		if not ns.Kit.RestorePoint(db, seq, "seqPoint") then
+			seq:ClearAllPoints()
+			seq:SetPoint("CENTER", UIParent, "CENTER", -150, -60)
+		end
+		seq:SetScale(ns.Scale and ns.Scale("picker") or 1)
 	end
-	seq:SetScale(ns.Scale and ns.Scale("picker") or 1)
-	local list = Picker.SequenceTotems()
+	if seqStep > 1 and ns.Now() - seqLast > SEQ_RESET then
+		seqStep = 1 -- the game started it over too
+	end
+	-- Mid-sequence the list holds: the totems you just dropped change the advice, and a new
+	-- macro would start the game's sequence over (sandy 2026-12-12: the 4th never dropped).
+	local list = seqStep > 1 and seqList or Picker.SequenceTotems()
 	local changed = #list ~= #seqList
 	for i = 1, math.max(#list, #seqList) do
 		changed = changed or list[i] ~= seqList[i]
@@ -760,6 +772,7 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	local _, name = ns.Matchup.TotemElement(spellID)
 	if name and name == seqList[seqStep] then
 		seqStep = seqStep % #seqList + 1
+		seqLast = ns.Now()
 		SeqFace()
 	end
 end)
