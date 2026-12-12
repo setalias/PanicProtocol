@@ -1204,7 +1204,14 @@ do
 	P.RefreshSequence()
 	Check("four totems button: castsequence in the recommended order",
 		P.seqMacro == "/castsequence reset=30/combat Searing Totem, Stoneclaw Totem, Earthbind Totem")
-	Check("four totems button is up", _G.PanicProtocolTotemSequence.shown)
+	local wasUp = ns.HUD.Up
+	ns.HUD.Up = function() return false end
+	P.RefreshSequence()
+	Check("four totems button hides with the HUD", not _G.PanicProtocolTotemSequence.shown)
+	ns.HUD.Up = function() return true end
+	P.RefreshSequence()
+	Check("four totems button is up with the HUD", _G.PanicProtocolTotemSequence.shown)
+	ns.HUD.Up = wasUp
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-s1", 3599)
 	Check("its face moves to the next totem", P.State(_G.PanicProtocolTotemSequence).totem == "Stoneclaw Totem")
 	ns.HUD.advice = { "Stoneclaw Totem", "Searing Totem", "Earthbind Totem" }

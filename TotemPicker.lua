@@ -715,7 +715,8 @@ end
 
 -- Sets the button's spot, size, macro and visibility from the settings and the HUD's advice.
 -- Out of combat only (it waits otherwise).
-function Picker.RefreshSequence()
+-- fighting: a fight is starting (the last moment to show it for the fight).
+function Picker.RefreshSequence(fighting)
 	if not ns.db then
 		return
 	end
@@ -750,7 +751,9 @@ function Picker.RefreshSequence()
 		seq:SetAttribute("macrotext", #list > 0 and Picker.SequenceMacro(list) or nil)
 	end
 	Picker.seqMacro = #list > 0 and Picker.SequenceMacro(list) or nil -- (tests read it)
-	local on = ns.db.enabled and db.sequence ~= false and (#list > 0 or unlocked)
+	-- Up with the rest of the HUD (sandy 2026-12-12): in a fight, or when it is up for your target.
+	local hudUp = fighting or (ns.HUD and ns.HUD.Up and ns.HUD.Up())
+	local on = ns.db.enabled and db.sequence ~= false and ((#list > 0 and hudUp) or unlocked)
 	if on then
 		seq:Show()
 	else
@@ -779,7 +782,7 @@ end)
 for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
 	ns.On(event, function()
 		seqStep = 1 -- reset=combat: the game starts the sequence over
-		Picker.RefreshSequence()
+		Picker.RefreshSequence(event == "PLAYER_REGEN_DISABLED")
 		SeqFace()
 	end)
 end
