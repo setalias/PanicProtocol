@@ -384,10 +384,10 @@ local function TileSpell(icon)
 	return icon.spell or (icon.element and icon.options and icon.options[1]) or nil
 end
 
--- Grey for a totem tile: sitting out, walked out of, or cooling down while not standing.
+-- Grey for a totem tile: sitting out, walked out of, or on its own cooldown (solid grey until it
+-- can be cast again, standing or not: sandy 2026-12-12 saw it blink between grey and color).
 local function TotemGrey(icon, busy)
-	local mine = Matchup.dropped[icon.element] == TileSpell(icon)
-	return icon.off == true or icon.far == true or (busy and not mine) or false
+	return icon.off == true or icon.far == true or busy == true
 end
 
 local function RefreshCooldown(icon)
@@ -1456,14 +1456,15 @@ local function RefreshTotems(glows)
 			-- The game decides: dim and no glow while the totem stands.
 			icon.frame:SetAlphaFromBoolean(filled, 0.4, 1)
 			icon.glowFrame:SetAlphaFromBoolean(filled, 0, 1)
-			icon.icon:SetDesaturated(false)
+			icon.icon:SetDesaturated(icon.busy == true)
+			canGlow = canGlow and not icon.busy
 			icon:Glow(canGlow)
 			glows = glows + (canGlow and 1 or 0)
 		elseif filled then
 			-- Standing: dim but in color, so it reads apart from the grey tiles that sit out
 			-- (grey when you have walked out of its range).
 			icon.frame:SetAlpha(0.45)
-			icon.icon:SetDesaturated(icon.far == true)
+			icon.icon:SetDesaturated(icon.far == true or icon.busy == true)
 			icon:Glow(false)
 		elseif icon.busy then
 			-- On its own cooldown (Grounding, Earthbind...): grey with the sweep, no glow.
@@ -1634,7 +1635,7 @@ function HUD.UpdateTimes()
 				end
 				if icon.far ~= far then
 					icon.far = far
-					icon.icon:SetDesaturated(far)
+					icon.icon:SetDesaturated(far or icon.busy == true)
 					icon.plate:SetColorTexture(far and 0.4 or 0.03, far and 0.04 or 0.02, far and 0.04 or 0.06, 0.92)
 				end
 				if icon.timeTint ~= tint then
