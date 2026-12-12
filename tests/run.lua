@@ -1316,6 +1316,19 @@ do
 	ns.HUD.EndPreview()
 	ns.db.picker.sequence = true
 end
+do
+	-- EllesmereUI's unlock mode unlocks and relocks the pieces; a hand unlock stays.
+	ns.db.locked = true
+	ns.Options.EllesmereUnlock(true)
+	Check("EllesmereUI unlock opens ours", ns.db.locked == false)
+	ns.Options.EllesmereUnlock(false)
+	Check("EllesmereUI close locks ours", ns.db.locked == true)
+	ns.Display.SetUnlocked(true)
+	ns.Options.EllesmereUnlock(true)
+	ns.Options.EllesmereUnlock(false)
+	Check("hand unlock stays after EllesmereUI closes", ns.db.locked == false)
+	ns.Display.SetUnlocked(false)
+end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)

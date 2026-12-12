@@ -2,6 +2,7 @@
 
 ## 0.1.2
 
+- New: when EllesmereUI's unlock mode opens, PanicProtocol's pieces unlock too and lock again when it closes (General page, on by default).
 - Both on-use trinkets show on the HUD. Only the PvP trinket glows while you are stunned.
 - Fixed: targeting, untargeting and targeting again quickly could leave the HUD invisible for a whole fight.
 - The totem picker has its own tooltip setting (on by default), apart from the HUD's: Totem picker page.
