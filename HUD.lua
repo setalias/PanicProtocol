@@ -1753,6 +1753,10 @@ local function FadeIn()
 		hud:SetAlpha(0)
 		hud:Show()
 		parts.fadeIn:Play()
+	elseif not parts.fadeIn:IsPlaying() then
+		-- A fade in cut short by a fade out, then that cut short too (target, untarget, target
+		-- again quickly) left the panel shown at alpha 0 for the whole fight (sandy 2026-12-12).
+		hud:SetAlpha(1)
 	end
 end
 
