@@ -26,7 +26,21 @@ ns.icons = {} -- every icon built, for the global cooldown sweep
 -- Called on your casts.
 local GCD_SPELL, GCD_LENGTH = 61304, 1.5
 local gcdAt = -10 -- when the last sweep started
-function ns.SweepGCD()
+local gcdSource -- what timed the last sweep: read, learned or object
+-- The global cooldown a spell triggers, in seconds, learned where it reads (out of combat) into
+-- db.gcdLengths by spell name: totems and hasted casts are shorter than 1.5 s (sandy 2026-12-12).
+local function SpellName(spellID)
+	if spellID == nil or ns.IsSecret(spellID) or not (C_Spell and C_Spell.GetSpellName) then
+		return nil
+	end
+	local ok, name = pcall(C_Spell.GetSpellName, spellID)
+	if ok and type(name) == "string" and not ns.IsSecret(name) then
+		return name
+	end
+	return nil
+end
+
+function ns.SweepGCD(spellID)
 	if not ns.db or ns.db.hud.gcd == false then
 		return
 	end
@@ -51,8 +65,25 @@ function ns.SweepGCD()
 			return
 		end
 		start, length = s, d
+		local name = SpellName(spellID)
+		if name and d <= 1.5 then
+			ns.db.gcdLengths = ns.db.gcdLengths or {}
+			local rounded = math.floor(d * 100 + 0.5) / 100 -- the probe report lists them
+			ns.db.gcdLengths[name] = rounded
+		end
+		gcdSource = "read"
 	elseif ns.IsSecret(active) or active ~= true then
 		return
+	else
+		-- In a fight the numbers are hidden: what this spell's global cooldown was last time.
+		local name = SpellName(spellID)
+		local learned = name and ns.db.gcdLengths and ns.db.gcdLengths[name]
+		if learned then
+			length = learned
+			gcdSource = "learned"
+		else
+			gcdSource = "object"
+		end
 	end
 	-- The game's own timer for it (a duration object, readable in a fight): totems and hasted
 	-- casts have a shorter global cooldown than 1.5 s (sandy 2026-12-12: the sweep ran ~25% slow).
@@ -66,7 +97,7 @@ function ns.SweepGCD()
 		if not icon.noGCD and icon.frame:IsShown() then
 			if icon.busy then
 				icon.gcd:Clear()
-			elseif not (dur ~= nil and type(icon.gcd.SetCooldownFromDurationObject) == "function"
+			elseif gcdSource ~= "object" or not (dur ~= nil and type(icon.gcd.SetCooldownFromDurationObject) == "function"
 				and pcall(icon.gcd.SetCooldownFromDurationObject, icon.gcd, dur)) then
 				icon.gcd:SetCooldown(start, length)
 			end

@@ -265,6 +265,12 @@ end
 -- What the matchup HUD can read: target identity, health, casts, crowd control, trinket, cooldowns.
 local function HudFacts(lines)
 	lines[#lines + 1] = "[hud reads]"
+	local gcds = {}
+	for name, length in pairs(ns.db.gcdLengths or {}) do
+		gcds[#gcds + 1] = name .. "=" .. length
+	end
+	table.sort(gcds)
+	lines[#lines + 1] = "  gcd lengths learned = " .. (#gcds > 0 and table.concat(gcds, ", ") or "none")
 	Call(lines, "UnitIsPlayer(target)", UnitIsPlayer, "target")
 	Call(lines, "UnitCanAttack(player,target)", UnitCanAttack, "player", "target")
 	Call(lines, "UnitClass(target)", UnitClass, "target")
