@@ -86,6 +86,7 @@ ns.DEFAULTS = {
 		seqPoint = nil,
 		point = nil,
 	},
+	hideGameTotemBar = true, -- park the game's own totem bar while PanicProtocol is on (sandy 2026-12-12)
 	snap = true, -- dropped pieces snap to an invisible grid (sandy 2026-12-11)
 	gridSize = 8, -- pixels
 	alert = {

@@ -544,6 +544,13 @@ local function BuildPicker(page)
 			Rebuild()
 		end)
 	end
+	page:Check(L["Hide the game's totem bar"], L["The bar with Call of the Elements. Comes back when you turn this off."],
+		function()
+			return ns.db.hideGameTotemBar ~= false
+		end, function(v)
+			ns.db.hideGameTotemBar = v and true or false
+			ns.TotemPicker.ApplyGameBar()
+		end)
 	page:Section(L["Four totems button"])
 	page:Check(L["Show it"], L["One button: each press drops the next of the HUD's four totems, in its order. In a fight it keeps the four it had when the fight started."],  -- luacheck: no max line length
 		function()
