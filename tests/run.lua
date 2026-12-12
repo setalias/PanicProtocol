@@ -1214,6 +1214,20 @@ do
 	ns.HUD.Up = wasUp
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-s1", 3599)
 	Check("its face moves to the next totem", P.State(_G.PanicProtocolTotemSequence).totem == "Stoneclaw Totem")
+	-- Searing pulls the mob: the fight starts mid-sequence and the face keeps its place.
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	Check("a fight starting mid-sequence keeps the face's place", P.State(_G.PanicProtocolTotemSequence).totem == "Stoneclaw Totem")
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-s2", 6390)
+	Check("and it moves on with the next drop", P.State(_G.PanicProtocolTotemSequence).totem == "Earthbind Totem")
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-s3", 3599)
+	Check("a drop out of order finds its place", P.State(_G.PanicProtocolTotemSequence).totem == "Stoneclaw Totem")
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	ns.HUD.advice = { "Searing Totem", "Stoneclaw Totem", "Earthbind Totem" } -- (the fight's own refresh moved it)
+	P.RefreshSequence()
+	Check("leaving the fight starts it over", P.State(_G.PanicProtocolTotemSequence).totem == "Searing Totem")
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-s4", 3599)
 	ns.HUD.advice = { "Stoneclaw Totem", "Searing Totem", "Earthbind Totem" }
 	P.RefreshSequence()
 	Check("mid-sequence the list holds when the advice moves", P.seqList[1] == "Searing Totem")
