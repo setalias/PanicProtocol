@@ -50,6 +50,32 @@ local function GCDGroup(name)
 	return "(any spell)"
 end
 
+-- Reads a spell's cooldown info, or nil.
+local function CooldownInfo(spell)
+	if not (C_Spell and type(C_Spell.GetSpellCooldown) == "function") or spell == nil then
+		return nil
+	end
+	local ok, info = pcall(C_Spell.GetSpellCooldown, spell)
+	return ok and type(info) == "table" and info or nil
+end
+
+-- A global cooldown read from a cooldown info: start, length, or nil when the numbers are hidden
+-- or show no global cooldown running now.
+local function ReadGCD(info, now)
+	local s, d = info and info.startTime, info and info.duration
+	if s == nil or d == nil or ns.IsSecret(s) or ns.IsSecret(d) or type(s) ~= "number" or type(d) ~= "number" then
+		return nil
+	end
+	if d <= 0 or d > 1.5 or s <= 0 or s + d <= now then
+		return nil
+	end
+	return s, d
+end
+
+-- Starts the sweep on your casts. spellID: the spell you cast. The cast spell's own cooldown
+-- info carries the global cooldown (out of combat in numbers; in a fight only "busy, on the global
+-- cooldown"); the classic client has no separate global cooldown spell to read (sandy 2026-12-12:
+-- test66 swept nothing). Lengths read out of combat are kept and used in fights.
 function ns.SweepGCD(spellID)
 	if not ns.db or ns.db.hud.gcd == false then
 		return
@@ -58,59 +84,50 @@ function ns.SweepGCD(spellID)
 	if now - gcdAt < 0.4 then
 		return -- already sweeping (a cast's start and its success both land here)
 	end
-	-- Only when the game says the global cooldown really started: procs and passive effects
-	-- also report as your casts, and they must not sweep anything.
-	local start, length = now, GCD_LENGTH
-	local info
-	if C_Spell and type(C_Spell.GetSpellCooldown) == "function" then
-		local ok, i = pcall(C_Spell.GetSpellCooldown, GCD_SPELL)
-		info = ok and type(i) == "table" and i or nil
+	if spellID ~= nil and ns.IsSecret(spellID) then
+		spellID = nil
 	end
-	if not info then
-		return
+	local name = SpellName(spellID)
+	local own = CooldownInfo(spellID)
+	local start, length = ReadGCD(own, now)
+	if not start then
+		start, length = ReadGCD(CooldownInfo(GCD_SPELL), now)
 	end
-	local s, d, active = info.startTime, info.duration, info.isActive
-	if not ns.IsSecret(s) and not ns.IsSecret(d) and type(s) == "number" and type(d) == "number" then
-		if d <= 0 or s <= 0 or s + d <= now then
-			return
-		end
-		start, length = s, d
-		local name = SpellName(spellID)
-		if name and d <= 1.5 then
+	if start then
+		gcdSource = "read"
+		if name then
 			ns.db.gcdLengths = ns.db.gcdLengths or {}
-			local rounded = math.floor(d * 100 + 0.5) / 100 -- the probe report lists them
+			local rounded = math.floor(length * 100 + 0.5) / 100 -- the probe report lists them
 			ns.db.gcdLengths[name] = rounded
 			ns.db.gcdLengths[GCDGroup(name)] = rounded -- one totem teaches them all
 		end
-		gcdSource = "read"
-	elseif ns.IsSecret(active) or active ~= true then
-		return
 	else
-		-- In a fight the numbers are hidden: what this spell's global cooldown was last time.
-		local name = SpellName(spellID)
-		local known = ns.db.gcdLengths
-		local learned = name and known and (known[name] or known[GCDGroup(name)])
-		if learned then
-			length = learned
-			gcdSource = "learned"
-		else
-			gcdSource = "object"
+		-- Hidden numbers (a fight): sweep only when the game says the spell is busy, so procs and
+		-- passive effects, which also report as your casts, sweep nothing.
+		local busy = false
+		for _, info in ipairs({ own or false, CooldownInfo(GCD_SPELL) or false }) do
+			if info then
+				local gcd, active = info.isOnGCD, info.isActive
+				if (not ns.IsSecret(gcd) and gcd == true) or (not ns.IsSecret(active) and active == true) then
+					busy = true
+				end
+			end
 		end
+		if not busy then
+			return
+		end
+		local known = ns.db.gcdLengths
+		start = now
+		length = name and known and (known[name] or known[GCDGroup(name)]) or GCD_LENGTH
+		gcdSource = (name and known and (known[name] or known[GCDGroup(name)])) and "learned" or "default"
 	end
-	-- The game's own timer for it (a duration object, readable in a fight): totems and hasted
-	-- casts have a shorter global cooldown than 1.5 s (sandy 2026-12-12: the sweep ran ~25% slow).
-	local dur
-	if C_Spell and type(C_Spell.GetSpellCooldownDuration) == "function" then
-		local ok, object = pcall(C_Spell.GetSpellCooldownDuration, GCD_SPELL)
-		dur = ok and object or nil
-	end
+	ns.db.gcdLast = string.format("%s %s %.2f", tostring(name), gcdSource, length)
 	gcdAt = now
 	for _, icon in ipairs(ns.icons) do
 		if not icon.noGCD and icon.frame:IsShown() then
 			if icon.busy then
 				icon.gcd:Clear()
-			elseif gcdSource ~= "object" or not (dur ~= nil and type(icon.gcd.SetCooldownFromDurationObject) == "function"
-				and pcall(icon.gcd.SetCooldownFromDurationObject, icon.gcd, dur)) then
+			else
 				icon.gcd:SetCooldown(start, length)
 			end
 		end
