@@ -1203,14 +1203,20 @@ do
 	ns.HUD.advice = { "Searing Totem", "Stoneclaw Totem", "Earthbind Totem" }
 	P.RefreshSequence()
 	Check("four totems button: castsequence in the recommended order",
-		P.seqMacro == "/castsequence reset=combat Searing Totem, Stoneclaw Totem, Earthbind Totem")
+		P.seqMacro == "/castsequence reset=30/combat Searing Totem, Stoneclaw Totem, Earthbind Totem")
 	Check("four totems button is up", _G.PanicProtocolTotemSequence.shown)
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-s1", 3599)
 	Check("its face moves to the next totem", P.State(_G.PanicProtocolTotemSequence).totem == "Stoneclaw Totem")
+	ns.HUD.advice = { "Stoneclaw Totem", "Searing Totem", "Earthbind Totem" }
+	P.RefreshSequence()
+	Check("mid-sequence the list holds when the advice moves", P.seqList[1] == "Searing Totem")
+	state.now = state.now + 31
+	P.RefreshSequence()
+	Check("30 s without a press: it follows the advice again", P.seqList[1] == "Stoneclaw Totem")
 	state.combat = true
 	ns.HUD.advice = { "Earthbind Totem" }
 	P.RefreshSequence()
-	Check("in a fight the macro holds", P.seqList[1] == "Searing Totem")
+	Check("in a fight the macro holds", P.seqList[1] == "Stoneclaw Totem")
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	ns.HUD.advice = { "Earthbind Totem" }
