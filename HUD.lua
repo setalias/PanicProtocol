@@ -90,8 +90,9 @@ local function SpellTexture(name)
 	return tex
 end
 
--- Your on-use trinket: slot, item ID, texture, name; or nil.
-local function Trinket()
+-- Your on-use trinkets, both slots (sandy 2026-12-12): a list of { slot, id, tex, name }.
+local function Trinkets()
+	local out = {}
 	for _, slot in ipairs({ 13, 14 }) do
 		local id = Get(GetInventoryItemID, "player", slot)
 		if type(id) == "number" and not ns.IsSecret(id) then
@@ -99,11 +100,16 @@ local function Trinket()
 			if spell ~= nil then
 				local tex = Get(GetInventoryItemTexture, "player", slot)
 				local name = C_Item and Get(C_Item.GetItemNameByID, id)
-				return slot, id, tex, (not ns.IsSecret(name)) and name or nil
+				out[#out + 1] = { slot = slot, id = id, tex = tex, name = (not ns.IsSecret(name)) and name or nil }
 			end
 		end
 	end
-	return nil
+	return out
+end
+
+-- The PvP trinket that breaks stuns and fears (Insignia, Medallion), by name.
+local function BreaksCC(name)
+	return type(name) == "string" and (name:find("Insignia", 1, true) or name:find("Medallion", 1, true)) and true or false
 end
 
 -- -------------------------------------------------------------------- tiles
@@ -967,6 +973,7 @@ local function Layout(profile, advice, armed)
 		for _, icon in ipairs(tiles[row]) do
 			icon:HideNow()
 			icon.spell, icon.element, icon.options, icon.trinketSlot, icon.racial = nil, nil, nil, nil, nil
+			icon.breaksCC = nil
 			icon.busy = nil
 			icon.rank, icon.off = nil, nil
 			icon.rankText:SetText("")
@@ -1025,14 +1032,21 @@ local function Layout(profile, advice, armed)
 				end
 			end
 			if name == "trinket" then
-				local slot, _, tex, itemName = Trinket()
-				if slot then
+				local list = Trinkets()
+				local t = list[1]
+				for _, each in ipairs(list) do
+					if BreaksCC(each.name) then
+						t = each
+						break
+					end
+				end
+				if t then
 					i = i + 1
 					local icon = Tile(row, i)
 					Plain(icon)
-					icon.trinketSlot = slot
-					icon:SetIcon(tex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02")
-					ShowKey(icon, itemName)
+					icon.trinketSlot = t.slot
+					icon:SetIcon(t.tex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02")
+					ShowKey(icon, t.name)
 					RefreshCooldown(icon)
 				end
 			else
@@ -1055,24 +1069,41 @@ local function Layout(profile, advice, armed)
 	end
 	-- Your on-use trinket, in the dock: it glows while you are stunned, feared or otherwise held.
 	if ns.db.hud.trinket ~= false then
-		local slot, _, tex, itemName = Trinket()
-		if slot then
-			local icon = Tile("survival", 1)
-			icon.x = DockX(TrinketSlot())
+		local list = Trinkets()
+		local anyBreaker = false
+		for _, t in ipairs(list) do
+			anyBreaker = anyBreaker or BreaksCC(t.name)
+		end
+		for i, t in ipairs(list) do
+			local icon = Tile("survival", i)
+			icon.x = DockX(TrinketSlot() + i - 1)
 			icon.drawn = nil
 			Draw(icon, 1)
 			Plain(icon)
-			icon.trinketSlot = slot
-			icon:SetIcon(tex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02")
-			ShowKey(icon, itemName)
+			icon.trinketSlot = t.slot
+			-- Only the trinket that frees you glows while you are held (the first one when
+			-- neither name says so).
+			icon.breaksCC = (anyBreaker and BreaksCC(t.name)) or (not anyBreaker and i == 1)
+			icon:SetIcon(t.tex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02")
+			ShowKey(icon, t.name)
 			RefreshCooldown(icon)
 		end
+	end
+	-- How many dock tiles are taken so far (trinkets), for the tiles after them.
+	local function NextAt()
+		local at = 1
+		for i, t in ipairs(tiles.survival) do
+			if t.frame:IsShown() then
+				at = i + 1
+			end
+		end
+		return at
 	end
 	-- Totemic Call at the bottom right, after the dock: its cooldown on the strip (sandy 2026-12-11).
 	if ns.db.hud.recall ~= false then
 		local tex = Get(C_Spell.GetSpellTexture, ns.Loc("Totemic Call"))
 		if tex or mode ~= "live" then
-			local at = #tiles.survival > 0 and tiles.survival[1].frame:IsShown() and 2 or 1
+			local at = NextAt()
 			local icon = Tile("survival", at)
 			icon.x = DockX(TrinketSlot() + at - 1)
 			icon.drawn = nil
@@ -1088,12 +1119,7 @@ local function Layout(profile, advice, armed)
 	-- Your racial, after them: it lights up when you target an enemy player and it is ready.
 	local racial = ns.db.hud.racial ~= false and HUD.Racial()
 	if racial then
-		local at = 1
-		for i, t in ipairs(tiles.survival) do
-			if t.frame:IsShown() then
-				at = i + 1
-			end
-		end
+		local at = NextAt()
 		local icon = Tile("survival", at)
 		icon.x = DockX(TrinketSlot() + at - 1)
 		icon.drawn = nil
@@ -1555,7 +1581,7 @@ local function RefreshSurvival(glows)
 	local cc = CrowdControlled()
 	for _, icon in ipairs(tiles.survival) do
 		if icon.trinketSlot and icon.frame:IsShown() then
-			local on = cc and not icon.icon:IsDesaturated() and glows < MAX_GLOWS
+			local on = cc and icon.breaksCC ~= false and not icon.icon:IsDesaturated() and glows < MAX_GLOWS
 			icon.frame:SetAlpha(on and 1 or 0.55) -- quiet until you need it
 			icon:Glow(on)
 			glows = glows + (on and 1 or 0)

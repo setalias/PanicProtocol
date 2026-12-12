@@ -1288,6 +1288,24 @@ do
 	Check("game totem bar back when the option is off", gameBar.p == parent and gameBar.shownAgain)
 	ns.db.hideGameTotemBar = true
 	_G.MultiCastActionBarFrame = nil
+	-- Both on-use trinkets get a tile; only the PvP one glows while you are held.
+	do
+		local wasID, wasItem = GetInventoryItemID, C_Item
+		GetInventoryItemID = function(_, slot) return slot == 13 and 18853 or slot == 14 and 11122 or nil end
+		C_Item = setmetatable({
+			GetItemSpell = function() return "Use" end,
+			GetItemNameByID = function(id) return id == 18853 and "Insignia of the Horde" or "Carrot on a Stick" end,
+		}, { __index = wasItem or {} })
+		ns.HUD.Preview(nil, "ROGUE")
+		local slots = {}
+		for _, icon in ipairs(ns.HUD.tiles.survival) do
+			if icon.trinketSlot and icon.frame.shown then slots[#slots + 1] = icon end
+		end
+		Check("both trinkets show", #slots == 2 and slots[1].trinketSlot == 13 and slots[2].trinketSlot == 14)
+		Check("only the PvP trinket answers a stun", slots[1] and slots[1].breaksCC == true and slots[2].breaksCC == false)
+		ns.HUD.EndPreview()
+		GetInventoryItemID, C_Item = wasID, wasItem
+	end
 	-- A totem with a cooldown of its own (Grounding) shows it on its tile.
 	ns.HUD.Preview(nil, "MAGE", { cooling = { ["Grounding Totem"] = 12 } })
 	local ground
