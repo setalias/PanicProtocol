@@ -1232,6 +1232,14 @@ do
 	ns.db.picker.sequence = false
 	P.RefreshSequence()
 	Check("four totems button off hides it", not _G.PanicProtocolTotemSequence.shown)
+	-- A totem with a cooldown of its own (Grounding) shows it on its tile.
+	ns.HUD.Preview(nil, "MAGE", { cooling = { ["Grounding Totem"] = 12 } })
+	local ground
+	for _, icon in ipairs(ns.HUD.tiles.totems) do
+		if icon.element and icon.options[1] == "Grounding Totem" and icon.frame.shown then ground = icon end
+	end
+	Check("Grounding cooling: tile grey with its time", ground and ground.busy and ground.timeShown == "12")
+	ns.HUD.EndPreview()
 	ns.db.picker.sequence = true
 end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))

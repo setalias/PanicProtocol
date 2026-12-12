@@ -290,7 +290,10 @@ end
 -- cooldown only until its own cooldown would end, timed from your cast (readable in combat).
 -- Lengths are learned out of combat, where the numbers are readable. Shocks share a cooldown.
 local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] = 6, ["Stormstrike"] = 8,
-	["Fire Nova Totem"] = 15, ["Fire Nova"] = 10 }
+	["Fire Nova Totem"] = 15, ["Fire Nova"] = 10,
+	-- Totems with a cooldown of their own (classic values, UNVERIFIED on Forever; the game's
+	-- own numbers replace them once read out of combat).
+	["Grounding Totem"] = 15, ["Earthbind Totem"] = 15, ["Stoneclaw Totem"] = 30 }
 local SHOCKS = { ["Earth Shock"] = true, ["Flame Shock"] = true, ["Frost Shock"] = true }
 local cdUntil = {} -- spell name -> GetTime when its cooldown ends (from your casts)
 local sceneFakes = nil -- what a settings preview faked (HUD.Preview), to take back
@@ -368,6 +371,17 @@ function HUD.Ready(name)
 	return not Busy(name)
 end
 
+-- The spell a tile casts: its own spell, or the totem it drops.
+local function TileSpell(icon)
+	return icon.spell or (icon.element and icon.options and icon.options[1]) or nil
+end
+
+-- Grey for a totem tile: sitting out, walked out of, or cooling down while not standing.
+local function TotemGrey(icon, busy)
+	local mine = Matchup.dropped[icon.element] == TileSpell(icon)
+	return icon.off == true or icon.far == true or (busy and not mine) or false
+end
+
 local function RefreshCooldown(icon)
 	if icon.trinketSlot then
 		local start, duration = Get(GetInventoryItemCooldown, "player", icon.trinketSlot)
@@ -377,7 +391,7 @@ local function RefreshCooldown(icon)
 		end
 		return
 	end
-	local name = icon.spell
+	local name = TileSpell(icon)
 	if not (name and C_Spell) then
 		return
 	end
@@ -397,7 +411,14 @@ local function RefreshCooldown(icon)
 	else
 		icon.cooldown:Clear()
 	end
-	icon.icon:SetDesaturated(busy)
+	if icon.element then
+		icon.icon:SetDesaturated(TotemGrey(icon, busy))
+		if busy then
+			icon:Glow(false)
+		end
+	else
+		icon.icon:SetDesaturated(busy)
+	end
 end
 
 -- Your casts start the faint global cooldown sweep on every icon.
@@ -451,6 +472,7 @@ local function Priority(profile, advice, target)
 	local function Missing(name)
 		local element = name and Matchup.TOTEM_ELEMENT[name]
 		return element and not (Matchup.dropped[element] == name and Matchup.SlotFilled(element) == true)
+			and not Busy(name) -- a totem still on its cooldown can't be dropped yet
 	end
 	local enemy = target.exists and target.hostile
 	-- They are casting: Earth Shock stops it, ahead of everything else. Not on a monster that
@@ -580,9 +602,10 @@ end)
 -- Re-checks gray/color each tick: redraws a tile only when it changed (a cooldown ending fires
 -- no event of its own).
 local function RefreshBusy()
-	for _, row in ipairs({ "offense", "fire", "survival" }) do
+	for _, row in ipairs({ "totems", "offense", "fire", "survival" }) do
 		for _, icon in ipairs(tiles[row]) do
-			if icon.spell and icon.frame:IsShown() and Busy(icon.spell) ~= icon.busy then
+			local name = TileSpell(icon)
+			if name and icon.frame:IsShown() and Busy(name) ~= (icon.busy or false) then
 				RefreshCooldown(icon)
 			end
 		end
@@ -936,6 +959,7 @@ local function Layout(profile, advice, armed)
 		for _, icon in ipairs(tiles[row]) do
 			icon:HideNow()
 			icon.spell, icon.element, icon.options, icon.trinketSlot, icon.racial = nil, nil, nil, nil, nil
+			icon.busy = nil
 			icon.rank, icon.off = nil, nil
 			icon.rankText:SetText("")
 			icon.pip:Hide()
@@ -1433,6 +1457,12 @@ local function RefreshTotems(glows)
 			icon.frame:SetAlpha(0.45)
 			icon.icon:SetDesaturated(icon.far == true)
 			icon:Glow(false)
+		elseif icon.busy then
+			-- On its own cooldown (Grounding, Earthbind...): grey with the sweep, no glow.
+			icon.frame:SetAlpha(1)
+			icon.glowFrame:SetAlpha(1)
+			icon.icon:SetDesaturated(true)
+			icon:Glow(false)
 		else
 			icon.frame:SetAlpha(1)
 			icon.glowFrame:SetAlpha(1)
@@ -1549,7 +1579,16 @@ local function TimeLeft(icon)
 	end
 	if icon.element then
 		local name = icon.options and icon.options[1]
-		return name and Matchup.TimeLeft(icon.element, name) or nil
+		local left = name and Matchup.TimeLeft(icon.element, name) or nil
+		if left then
+			return left
+		end
+		-- Not standing but cooling down (Grounding, Earthbind...): its cooldown, in plain white.
+		if name and icon.busy then
+			left = (cdUntil[name] or 0) - now
+			return left > 0 and left or nil, true
+		end
+		return nil
 	end
 	if icon.spell and icon.busy then
 		return (cdUntil[icon.spell] or 0) - now
@@ -1565,7 +1604,10 @@ function HUD.UpdateTimes()
 	local on = ns.db.hud.times ~= false and hud:IsShown()
 	for _, row in ipairs(TILE_ROWS) do
 		for _, icon in ipairs(tiles[row]) do
-			local left = on and not icon.spot and icon.frame:IsShown() and TimeLeft(icon) or nil
+			local left, cooling
+			if on and not icon.spot and icon.frame:IsShown() then
+				left, cooling = TimeLeft(icon)
+			end
 			if left and left > 0 then
 				local text = Clock(left)
 				if icon.timeShown ~= text then
@@ -1575,7 +1617,7 @@ function HUD.UpdateTimes()
 				-- The element's color moves into the number while the strip is up, so the color
 				-- line never runs through the text.
 				local c = icon.element and ELEMENT_COLOR[icon.element]
-				local tint = c and icon.element or "plain"
+				local tint = c and not cooling and icon.element or "plain"
 				-- Walked out of your own totem: red number on a red plate, and the tile greys.
 				local far = icon.element and ns.TotemRange
 					and ns.TotemRange.Far(icon.element, icon.options and icon.options[1]) == true or false
@@ -1591,7 +1633,7 @@ function HUD.UpdateTimes()
 					icon.timeTint = tint
 					if far then
 						icon.timeText:SetTextColor(1, 0.35, 0.3)
-					elseif c then
+					elseif c and not cooling then
 						icon.timeText:SetTextColor(c[1] * 0.6 + 0.4, c[2] * 0.6 + 0.4, c[3] * 0.6 + 0.4)
 					else
 						icon.timeText:SetTextColor(0.95, 0.95, 0.95)
@@ -1621,7 +1663,7 @@ function HUD.RefreshCooldowns()
 	if not hud or not hud:IsShown() then
 		return
 	end
-	for _, row in ipairs({ "offense", "fire", "survival" }) do
+	for _, row in ipairs({ "totems", "offense", "fire", "survival" }) do
 		for _, icon in ipairs(tiles[row]) do
 			if icon.frame:IsShown() then
 				RefreshCooldown(icon)
@@ -1919,6 +1961,14 @@ function HUD.Preview(seconds, classFile, scene)
 	for name, left in pairs(scene.cooling or {}) do
 		cdUntil[name] = now + left
 		sceneFakes.cooling[name] = true
+		for _, icon in ipairs(tiles.totems) do
+			if icon.element and TileSpell(icon) == name and icon.frame:IsShown() then
+				icon.busy = true
+				icon.icon:SetDesaturated(true)
+				icon.cooldown:SetCooldown(now, left)
+				icon:Glow(false)
+			end
+		end
 		for _, icon in ipairs(tiles.offense) do
 			if icon.spell == name and icon.frame:IsShown() then
 				icon.busy = true
