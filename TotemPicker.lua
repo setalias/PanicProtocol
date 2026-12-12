@@ -642,6 +642,22 @@ function Picker.SequenceMacro(list)
 	return "/castsequence reset=" .. SEQ_RESET .. "/combat " .. table.concat(names, ", ")
 end
 
+-- The four totems button's tooltip: the list, the next one in gold. Redrawn as you drop
+-- totems while the mouse stays on it (sandy 2026-12-12: the gold line didn't move).
+local function SeqTip(self)
+	local tip = _G.GameTooltip
+	if not (tip and SDB().tooltips ~= false) then
+		return
+	end
+	tip:SetOwner(self, "ANCHOR_RIGHT")
+	tip:AddLine(L["Four totems"])
+	for i, name in ipairs(seqList) do
+		local c = i == seqStep and "|cffffd100" or "|cffcccccc"
+		tip:AddLine(c .. i .. ". " .. ns.Loc(name) .. "|r")
+	end
+	tip:Show()
+end
+
 local function BuildSeq()
 	if seq or not ns.db then
 		return
@@ -671,19 +687,7 @@ local function BuildSeq()
 	St(seq).gcd = gcd
 	ns.icons = ns.icons or {}
 	ns.icons[#ns.icons + 1] = { frame = seq, gcd = gcd } -- a plain table, swept with the icons
-	seq:SetScript("OnEnter", function(self)
-		local tip = _G.GameTooltip
-		if not (tip and SDB().tooltips ~= false) then
-			return
-		end
-		tip:SetOwner(self, "ANCHOR_RIGHT")
-		tip:AddLine(L["Four totems"])
-		for i, name in ipairs(seqList) do
-			local c = i == seqStep and "|cffffd100" or "|cffcccccc"
-			tip:AddLine(c .. i .. ". " .. ns.Loc(name) .. "|r")
-		end
-		tip:Show()
-	end)
+	seq:SetScript("OnEnter", SeqTip)
 	seq:SetScript("OnLeave", ns.HideTip)
 	seqMover = CreateFrame("Frame", "PanicProtocolTotemSequenceMover", seq)
 	seqMover:SetAllPoints()
@@ -724,6 +728,10 @@ local function SeqFace()
 	St(seq).icon:SetTexture(name and Art(name) or "Interface\\Icons\\Spell_Totem_WardOfDraining")
 	St(seq).count:SetText(#seqList > 0 and (seqStep .. "/" .. #seqList) or "")
 	St(seq).totem = name
+	local tip = _G.GameTooltip
+	if tip and tip.GetOwner and tip:GetOwner() == seq and tip:IsShown() then
+		SeqTip(seq)
+	end
 end
 
 -- Sets the button's spot, size, macro and visibility from the settings and the HUD's advice.
