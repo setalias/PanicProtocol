@@ -371,4 +371,6 @@ ns.AddLocale("esES", {
 	["The bar with Call of the Elements. Comes back when you turn this off."] = "La barra con Llamada de los Elementos. Vuelve cuando desactivas esto.",
 	["Tooltips on the picker"] = "Descripciones en el selector",
 	["Separate from the tooltip setting for the HUD."] = "Independiente del ajuste de descripciones del HUD.",
+	["Unlock with EllesmereUI"] = "Desbloquear con EllesmereUI",
+	["These pieces unlock and lock along with EllesmereUI's unlock mode."] = "Estas piezas se desbloquean y bloquean junto con el modo de desbloqueo de EllesmereUI.",
 })

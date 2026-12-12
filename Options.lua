@@ -112,6 +112,12 @@ local function BuildGeneral(page)
 		end },
 	})
 	page:Section(L["Dragging"])
+	local euiNote = L["These pieces unlock and lock along with EllesmereUI's unlock mode."]
+	page:Check(L["Unlock with EllesmereUI"], euiNote, function()
+		return ns.db.euiUnlock ~= false
+	end, function(v)
+		ns.db.euiUnlock = v and true or false
+	end)
 	page:Check(L["Snap to grid"], L["Pieces you drag line up on an invisible grid."], function()
 		return ns.db.snap ~= false
 	end, function(v)
@@ -995,5 +1001,34 @@ ns.On("PLAYER_LOGIN", function()
 	end)
 	if not ok then
 		ns.Log("minimap: " .. tostring(err))
+	end
+end)
+
+-- EllesmereUI's unlock mode: unlock our pieces while it is open, and lock them again when it
+-- closes, unless they were already unlocked by hand. Out of combat only (secure click spots).
+local euiOpened = false
+function Options.EllesmereUnlock(active)
+	if not ns.db or ns.db.euiUnlock == false or InCombatLockdown() then
+		return
+	end
+	if active and ns.db.locked ~= false then
+		euiOpened = true
+		ns.Display.SetUnlocked(true)
+	elseif not active and euiOpened then
+		euiOpened = false
+		if ns.db.locked == false then
+			ns.Display.SetUnlocked(false)
+		end
+	else
+		return
+	end
+	Options.SyncLock()
+end
+ns.On("PLAYER_LOGIN", function()
+	local eui = _G.EllesmereUI
+	if type(eui) == "table" and type(eui.RegisterUnlockModeListener) == "function" then
+		eui:RegisterUnlockModeListener("PanicProtocol", function(active)
+			Options.EllesmereUnlock(active)
+		end)
 	end
 end)
