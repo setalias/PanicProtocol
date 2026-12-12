@@ -40,6 +40,16 @@ local function SpellName(spellID)
 	return nil
 end
 
+-- Spells that share one global cooldown length: every totem, else every other spell.
+local function GCDGroup(name)
+	local eng = ns.Eng and ns.Eng(name) or name
+	if (ns.Matchup and ns.Matchup.TOTEM_ELEMENT and ns.Matchup.TOTEM_ELEMENT[eng])
+		or eng:find("Totem", 1, true) then
+		return "(any totem)"
+	end
+	return "(any spell)"
+end
+
 function ns.SweepGCD(spellID)
 	if not ns.db or ns.db.hud.gcd == false then
 		return
@@ -70,6 +80,7 @@ function ns.SweepGCD(spellID)
 			ns.db.gcdLengths = ns.db.gcdLengths or {}
 			local rounded = math.floor(d * 100 + 0.5) / 100 -- the probe report lists them
 			ns.db.gcdLengths[name] = rounded
+			ns.db.gcdLengths[GCDGroup(name)] = rounded -- one totem teaches them all
 		end
 		gcdSource = "read"
 	elseif ns.IsSecret(active) or active ~= true then
@@ -77,7 +88,8 @@ function ns.SweepGCD(spellID)
 	else
 		-- In a fight the numbers are hidden: what this spell's global cooldown was last time.
 		local name = SpellName(spellID)
-		local learned = name and ns.db.gcdLengths and ns.db.gcdLengths[name]
+		local known = ns.db.gcdLengths
+		local learned = name and known and (known[name] or known[GCDGroup(name)])
 		if learned then
 			length = learned
 			gcdSource = "learned"

@@ -1245,6 +1245,7 @@ do
 		ns.SweepGCD(IDS["Searing Totem"])
 		C_Spell.GetSpellCooldown = was
 		Check("totem GCD learned out of combat", ns.db.gcdLengths and ns.db.gcdLengths["Searing Totem"] == 1)
+		Check("one totem teaches every totem", ns.db.gcdLengths["(any totem)"] == 1)
 	end
 	-- The game's own totem bar is parked while PanicProtocol is on, and given back when turned off.
 	local parent = { name = "UIParent" }
