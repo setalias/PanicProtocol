@@ -1200,7 +1200,6 @@ end
 do
 	local P = ns.TotemPicker
 	state.combat = false
-	ns.db.picker.seqSkipUp = false -- (the order tests; skipping is checked below)
 	ns.HUD.advice = { "Searing Totem", "Stoneclaw Totem", "Earthbind Totem" }
 	P.RefreshSequence()
 	Check("four totems button: castsequence in the recommended order",
@@ -1244,22 +1243,6 @@ do
 	ns.HUD.advice = { "Earthbind Totem" }
 	P.RefreshSequence()
 	Check("after the fight it follows the advice", P.seqList[1] == "Earthbind Totem" and P.seqList[2] == nil)
-	-- Skipping totems still up: one standing with time left and in range drops out of the list.
-	ns.db.picker.seqSkipUp = true
-	local wasStill = P.StillUp
-	local M = ns.Matchup
-	local wasDropped, wasFilled, wasLeft = M.dropped.fire, M.SlotFilled, M.TimeLeft
-	M.dropped.fire = "Searing Totem"
-	M.SlotFilled = function(e) return e == "fire" end
-	M.TimeLeft = function(e) return e == "fire" and 40 or nil end
-	ns.HUD.advice = { "Searing Totem", "Stoneclaw Totem", "Earthbind Totem" }
-	local list = P.SequenceTotems()
-	Check("a totem still up and in range is skipped", list[1] == "Stoneclaw Totem" and #list == 2)
-	M.TimeLeft = function(e) return e == "fire" and 10 or nil end
-	list = P.SequenceTotems()
-	Check("one about to run out is kept", list[1] == "Searing Totem")
-	M.dropped.fire, M.SlotFilled, M.TimeLeft = wasDropped, wasFilled, wasLeft
-	P.StillUp = wasStill
 	ns.db.picker.sequence = false
 	P.RefreshSequence()
 	Check("four totems button off hides it", not _G.PanicProtocolTotemSequence.shown)

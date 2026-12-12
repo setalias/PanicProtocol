@@ -564,13 +564,6 @@ local function BuildPicker(page)
 			P().sequence = v and true or false
 			ns.TotemPicker.RefreshSequence()
 		end)
-	page:Check(L["Skip totems that are still up"], L["Leaves out a totem of yours with more than 20 seconds left while you stand in its range. Set before a fight: in a fight the button keeps its list."],  -- luacheck: no max line length
-		function()
-			return P().seqSkipUp ~= false
-		end, function(v)
-			P().seqSkipUp = v and true or false
-			ns.TotemPicker.RefreshSequence()
-		end)
 	page:Slider(L["Button size"], nil, 20, 64, 1, function()
 		return P().seqSize or 36
 	end, function(v)

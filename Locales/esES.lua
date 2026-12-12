@@ -371,6 +371,4 @@ ns.AddLocale("esES", {
 	["The bar with Call of the Elements. Comes back when you turn this off."] = "La barra con Llamada de los Elementos. Vuelve cuando desactivas esto.",
 	["Tooltips on the picker"] = "Descripciones en el selector",
 	["Separate from the tooltip setting for the HUD."] = "Independiente del ajuste de descripciones del HUD.",
-	["Skip totems that are still up"] = "Saltar tótems que siguen activos",
-	["Leaves out a totem of yours with more than 20 seconds left while you stand in its range. Set before a fight: in a fight the button keeps its list."] = "Omite un tótem tuyo con más de 20 segundos restantes mientras estés en su alcance. Se decide antes del combate: en combate el botón mantiene su lista.",
 })

@@ -82,7 +82,6 @@ ns.DEFAULTS = {
 		scale = 1,
 		face = {}, -- element -> last pick
 		tooltips = true, -- tooltips on the picker's totems, apart from the HUD's (sandy 2026-12-12)
-		seqSkipUp = true, -- the four totems button skips totems still up and in range (sandy 2026-12-12)
 		sequence = true, -- the four totems button: /castsequence of the HUD's four (sandy 2026-12-12)
 		seqSize = 36,
 		seqPoint = nil,
