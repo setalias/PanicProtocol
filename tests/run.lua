@@ -1237,6 +1237,15 @@ do
 		if icon.frame == _G.PanicProtocolTotemSequence then swept = icon.gcd ~= nil end
 	end
 	Check("four totems button gets the global cooldown sweep", swept)
+	-- The global cooldown a totem triggers is learned where it reads and used in a fight.
+	do
+		local was = C_Spell.GetSpellCooldown
+		state.now = state.now + 5
+		C_Spell.GetSpellCooldown = function() return { startTime = state.now, duration = 1, isActive = true } end
+		ns.SweepGCD(IDS["Searing Totem"])
+		C_Spell.GetSpellCooldown = was
+		Check("totem GCD learned out of combat", ns.db.gcdLengths and ns.db.gcdLengths["Searing Totem"] == 1)
+	end
 	-- The game's own totem bar is parked while PanicProtocol is on, and given back when turned off.
 	local parent = { name = "UIParent" }
 	local gameBar = { p = parent }

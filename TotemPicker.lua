@@ -780,29 +780,11 @@ function Picker.RefreshSequence(fighting)
 end
 
 -- Your casts move the button's face along the sequence (the game keeps its own place).
--- The global cooldown sweep on the four totems button, from the game's own timer where it
--- gives one (a duration object reads in a fight), else 1.5 seconds from now.
-local function SeqSweep()
-	local gcd = seq and St(seq).gcd
-	if not gcd or (ns.db.hud and ns.db.hud.gcd == false) then
-		return
-	end
-	local ok, dur = ns.Try(C_Spell and C_Spell.GetSpellCooldownDuration, 61304)
-	if ok and dur ~= nil and type(gcd.SetCooldownFromDurationObject) == "function"
-		and pcall(gcd.SetCooldownFromDurationObject, gcd, dur) then
-		return
-	end
-	gcd:SetCooldown(ns.Now(), 1.5)
-end
-
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	if unit ~= "player" or ns.IsSecret(spellID) or #seqList == 0 then
 		return
 	end
 	local _, name = ns.Matchup.TotemElement(spellID)
-	if name and seq and seq:IsShown() then
-		SeqSweep() -- a totem went down: its global cooldown, straight on the button
-	end
 	if name and name == seqList[seqStep] then
 		seqStep = seqStep % #seqList + 1
 		seqLast = ns.Now()

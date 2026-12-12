@@ -422,16 +422,16 @@ local function RefreshCooldown(icon)
 end
 
 -- Your casts start the faint global cooldown sweep on every icon.
-ns.On("UNIT_SPELLCAST_START", function(_, unit)
+ns.On("UNIT_SPELLCAST_START", function(_, unit, _, spellID)
 	if unit == "player" then
-		ns.SweepGCD()
+		ns.SweepGCD(spellID)
 	end
 end)
 
 -- Your casts start the cooldown timers (shocks start all three).
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	if unit == "player" then
-		ns.SweepGCD()
+		ns.SweepGCD(spellID)
 	end
 	if unit ~= "player" or ns.IsSecret(spellID) or not (C_Spell and C_Spell.GetSpellName) then
 		return
