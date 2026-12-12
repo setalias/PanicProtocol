@@ -1,16 +1,21 @@
 # Changelog
 
-## 0.1.2
+## 0.1.3
 
 - New: when EllesmereUI's unlock mode opens, PanicProtocol's pieces unlock too and lock again when it closes (General page, on by default).
 - Both on-use trinkets show on the HUD. Only the PvP trinket glows while you are stunned.
 - Fixed: targeting, untargeting and targeting again quickly could leave the HUD invisible for a whole fight.
 - The totem picker has its own tooltip setting (on by default), apart from the HUD's: Totem picker page.
 - Totems that put no buff on you (Tremor, the cleansing totems) also get the green in range dot, from your distance to them. Totems that hit enemies (Searing, Magma, Earthbind, Stoneclaw) still get none.
+- Totems with a cooldown of their own stay solid grey on their tile for the whole cooldown.
+- Four totems button: no longer starts over when a fight starts, its face keeps its place, and its tooltip moves the gold line to the next totem as you drop them.
+
+## 0.1.2
+
 - The global cooldown sweep follows the game's own global cooldown (shorter for totems) instead of a fixed 1.5 seconds, and back to back casts each get their sweep.
 - The game's own totem bar (Call of the Elements) is hidden while PanicProtocol is on. Turn it back on with "Hide the game's totem bar" on the Totem picker page.
-- Totems with a cooldown of their own (Grounding, Earthbind, Stoneclaw) show it on their HUD tile: cooldown sweep, solid grey until it can be cast again, and the seconds on the time bar while it is not standing. The HUD won't ask for a totem that is still cooling down.
-- Four totems button: one movable button that drops the HUD's four totems in its recommended order, one per press, shown with the rest of the HUD, with the global cooldown sweep (/castsequence, starts over when you leave combat or after 30 seconds without a press). In a fight it keeps the four it had when the fight started. Settings > Totem picker. Bind a key with a macro: /click PanicProtocolTotemSequence
+- Totems with a cooldown of their own (Grounding, Earthbind, Stoneclaw) show it on their HUD tile: cooldown sweep, grey while not standing, and the seconds on the time bar. The HUD won't ask for a totem that is still cooling down.
+- Four totems button: one movable button that drops the HUD's four totems in its recommended order, one per press, shown with the rest of the HUD, with the global cooldown sweep (/castsequence, starts over when you enter or leave combat or after 30 seconds without a press). In a fight it keeps the four it had when the fight started. Settings > Totem picker. Bind a key with a macro: /click PanicProtocolTotemSequence
 - The Lightning Bolt popup counts down until Maelstrom Weapon runs out (30 seconds from your last new stack; in a fight a hit at 5 stacks that refreshes it can't be seen, so at 5 it may read short).
 - The out of range popup counts down the seconds until Totemic Call (which pulls your totems to you) is ready.
 - Tiles the fight doesn't ask for (spare totems, shocks you don't need, the racial while not ready) are invisible until needed, still in their spot and clickable. Faded while unlocked and in previews. "Hide tiles until needed" on the Matchup HUD page.
