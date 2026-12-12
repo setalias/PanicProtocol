@@ -1232,6 +1232,11 @@ do
 	ns.db.picker.sequence = false
 	P.RefreshSequence()
 	Check("four totems button off hides it", not _G.PanicProtocolTotemSequence.shown)
+	local swept = false
+	for _, icon in ipairs(ns.icons) do
+		if icon.frame == _G.PanicProtocolTotemSequence then swept = icon.gcd ~= nil end
+	end
+	Check("four totems button gets the global cooldown sweep", swept)
 	-- A totem with a cooldown of its own (Grounding) shows it on its tile.
 	ns.HUD.Preview(nil, "MAGE", { cooling = { ["Grounding Totem"] = 12 } })
 	local ground
