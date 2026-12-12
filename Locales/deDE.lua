@@ -371,6 +371,4 @@ ns.AddLocale("deDE", {
 	["The bar with Call of the Elements. Comes back when you turn this off."] = "Die Leiste mit Ruf der Elemente. Kommt zurück, wenn du das ausschaltest.",
 	["Tooltips on the picker"] = "Tooltips in der Totemauswahl",
 	["Separate from the tooltip setting for the HUD."] = "Getrennt von der Tooltip-Einstellung des HUD.",
-	["Skip totems that are still up"] = "Totems überspringen, die noch stehen",
-	["Leaves out a totem of yours with more than 20 seconds left while you stand in its range. Set before a fight: in a fight the button keeps its list."] = "Lässt ein eigenes Totem weg, das noch mehr als 20 Sekunden hat, solange du in seiner Reichweite stehst. Gilt vor dem Kampf: im Kampf behält der Knopf seine Liste.",
 })
