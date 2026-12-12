@@ -369,4 +369,6 @@ ns.AddLocale("deDE", {
 	["One button: each press drops the next of the HUD's four totems, in its order. In a fight it keeps the four it had when the fight started."] = "Ein Knopf: Jeder Druck setzt das nächste der vier HUD-Totems, in seiner Reihenfolge. Im Kampf behält er die vier vom Kampfbeginn.",
 	["Hide the game's totem bar"] = "Totemleiste des Spiels ausblenden",
 	["The bar with Call of the Elements. Comes back when you turn this off."] = "Die Leiste mit Ruf der Elemente. Kommt zurück, wenn du das ausschaltest.",
+	["Tooltips on spare totems"] = "Tooltips auf Ersatztotems",
+	["Separate from the tooltip setting for the rest of the HUD."] = "Getrennt von der Tooltip-Einstellung für den Rest des HUD.",
 })

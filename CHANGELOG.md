@@ -2,6 +2,7 @@
 
 ## 0.1.2
 
+- Spare totems have their own tooltip setting (on by default), apart from the rest of the HUD: Totem positions page.
 - Totems that put no buff on you (Tremor, the cleansing totems) also get the green in range dot, from your distance to them. Totems that hit enemies (Searing, Magma, Earthbind, Stoneclaw) still get none.
 - The global cooldown sweep follows the game's own global cooldown (shorter for totems) instead of a fixed 1.5 seconds, and back to back casts each get their sweep.
 - The game's own totem bar (Call of the Elements) is hidden while PanicProtocol is on. Turn it back on with "Hide the game's totem bar" on the Totem picker page.
