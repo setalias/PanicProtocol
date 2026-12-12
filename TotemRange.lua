@@ -162,6 +162,11 @@ function Range.Tracks(name)
 	return name ~= nil and built[name .. "|player"] ~= nil and ns.db.hud.range ~= false and not byMap
 end
 
+-- True when the game draws your green dot for this totem (its buff is watched).
+function Range.Watched(name)
+	return name ~= nil and built[name .. "|player"] ~= nil
+end
+
 -- Who gets a dot: you (green, on the tile's strip) and each party member (their class color,
 -- in a row above the tile, lit while they stand in your totem).
 local UNITS = { "player", "party1", "party2", "party3", "party4" }

@@ -162,6 +162,14 @@ local function NewTile(row, index)
 	far:SetPoint("LEFT", strip, "LEFT", 1, 0)
 	far:Hide()
 	icon.farDot = far
+	-- In range of a totem whose buff can't be watched (Tremor, the cleansing totems: they put no
+	-- buff on you): the same green dot, from your distance to it (sandy 2026-12-12).
+	local near = strip:CreateTexture(nil, "OVERLAY")
+	near:SetTexture("Interface\\COMMON\\Indicator-Green")
+	near:SetSize(7, 7)
+	near:SetPoint("LEFT", strip, "LEFT", 1, 0)
+	near:Hide()
+	icon.nearDot = near
 	strip:Hide()
 	icon.strip, icon.timeText, icon.plate = strip, time, plate
 	icon.row = row
@@ -1643,10 +1651,14 @@ function HUD.UpdateTimes()
 				icon.pip:Hide()
 				icon.farDot:SetShown(icon.element ~= nil and ns.TotemRange ~= nil
 					and ns.TotemRange.Tracks(icon.options and icon.options[1]) or false)
+				local watched = ns.TotemRange ~= nil and ns.TotemRange.Watched(icon.options and icon.options[1])
+				icon.nearDot:SetShown(not watched and icon.element ~= nil and not cooling and ns.TotemRange ~= nil
+					and ns.TotemRange.Far(icon.element, icon.options and icon.options[1]) == false or false)
 			elseif icon.strip then
 				icon.timeShown = nil
 				icon.far = nil
 				icon.strip:Hide()
+				icon.nearDot:Hide()
 				icon.pip:SetShown(icon.wantPip and icon.frame:IsShown() or false)
 			end
 			-- The strip carries the number, so the game's own countdown stays off the art.
