@@ -665,7 +665,7 @@ local function BuildSeq()
 	-- As plain to see as an action button's (sandy: the faint one didn't show).
 	gcd:SetDrawEdge(true)
 	gcd:SetDrawBling(false)
-	gcd:SetSwipeColor(0, 0, 0, 0.7)
+	gcd:SetSwipeColor(0, 0, 0, 0.63) -- 10% lighter (sandy 2026-12-12)
 	gcd:SetHideCountdownNumbers(true)
 	gcd:SetFrameLevel(seq:GetFrameLevel() + 5)
 	St(seq).gcd = gcd

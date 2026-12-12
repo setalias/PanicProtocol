@@ -228,7 +228,7 @@ function ns.NewIcon(name, size)
 	gcd:SetDrawEdge(false)
 	gcd:SetDrawBling(false)
 	gcd:SetReverse(false)
-	gcd:SetSwipeColor(0, 0, 0, 0.4)
+	gcd:SetSwipeColor(0, 0, 0, 0.36) -- 10% lighter (sandy 2026-12-12)
 	gcd:SetHideCountdownNumbers(true)
 	self.gcd = gcd
 	ns.icons[#ns.icons + 1] = self
