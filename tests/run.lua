@@ -1398,6 +1398,14 @@ do
 	UnitPower, UnitPowerMax = wasPower, wasMax
 	state.combat = false
 	ns.Display.Refresh()
+	-- Test and Unlock as Restoration show the healer pieces, not the Enhancement ones.
+	ns.Display.Test()
+	Check("Test as Restoration: the healer scene", ns.Display.ShownScene() == "healer")
+	ns.Display.EndTest()
+	ns.Display.SetUnlocked(true)
+	Check("Unlock as Restoration: no bolt or Stormstrike cue",
+		not _G.PanicProtocolBolt.shown and not _G.PanicProtocolStorm.shown)
+	ns.Display.SetUnlocked(false)
 	UnitClass = wasClass
 	for _, n in ipairs({ "Nature's Swiftness", "Mana Tide Totem", "Tranquil Air Totem", "Windfury Totem" }) do
 		state.known[n] = nil
