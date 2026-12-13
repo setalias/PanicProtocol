@@ -1688,11 +1688,17 @@ function HUD.UpdateTimes()
 				end
 				icon.strip:Show()
 				icon.pip:Hide()
-				icon.farDot:SetShown(icon.element ~= nil and ns.TotemRange ~= nil
-					and ns.TotemRange.Tracks(icon.options and icon.options[1]) or false)
-				local watched = ns.TotemRange ~= nil and ns.TotemRange.Watched(icon.options and icon.options[1])
-				icon.nearDot:SetShown(not watched and icon.element ~= nil and not cooling and ns.TotemRange ~= nil
-					and ns.TotemRange.Far(icon.element, icon.options and icon.options[1]) == false or false)
+				-- Where your position reads, the dots come from your distance, at once (sandy
+				-- 2026-12-13: the game's buff dot lagged a second or two, since the buff only
+				-- comes and goes on the totem's pulse). Elsewhere the game's buff dot stays.
+				local name = icon.options and icon.options[1]
+				local dist = icon.element and ns.TotemRange and ns.TotemRange.Far(icon.element, name)
+				if ns.TotemRange then
+					ns.TotemRange.GameDot(name, dist == nil)
+				end
+				icon.farDot:SetShown(dist == true or (dist == nil and icon.element ~= nil and ns.TotemRange ~= nil
+					and ns.TotemRange.Tracks(name)) or false)
+				icon.nearDot:SetShown(dist == false and not cooling or false)
 			elseif icon.strip then
 				icon.timeShown = nil
 				icon.far = nil

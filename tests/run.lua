@@ -16,6 +16,7 @@ local function Obj()
 			if k == "Show" then self.shown = true
 			elseif k == "Hide" then self.shown = false
 			elseif k == "IsShown" then return self.shown
+			elseif k == "SetAlpha" then self.alphaSet = ...
 			elseif k == "SetShown" then self.shown = (...) and true or false
 			elseif k == "SetScript" then local s, fn = ...; self.scripts[s] = fn
 			elseif k == "GetScript" then return self.scripts[(...)]
@@ -676,6 +677,14 @@ do
 	Check("back in range -> popup gone", ns.Display.rangeTotem == nil)
 	px = 130
 	Check("distance wins over the buff dot", not ns.TotemRange.Tracks("Grace of Air Totem"))
+	-- The game's buff dot lags the totem's pulse: it hides while distance answers.
+	local goa = _G.PanicProtocolRange_GraceofAirTotem_player
+	IDS["Grace of Air Totem"] = 8835
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-r4", 8835) -- Grace of Air Totem
+	ns.HUD.UpdateTimes()
+	Check("distance known -> game dot hidden", goa and rawget(goa, "alphaSet") == 0)
+	ns.TotemRange.GameDot("Grace of Air Totem", true)
+	Check("position hidden -> game dot back", goa and rawget(goa, "alphaSet") == 1)
 	UnitPosition = nil
 	Check("position hidden -> cannot tell", ns.TotemRange.Far("water", "Poison Cleansing Totem") == nil)
 	state.combat = false

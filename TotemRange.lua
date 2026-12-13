@@ -300,6 +300,16 @@ function Range.Place(tiles)
 	end
 end
 
+-- Shows (true) or hides (false) the game's own green dot for this totem on you. Hidden while
+-- your distance gives the answer, since the buff behind it only updates on the totem's pulse.
+-- Alpha only: the container is the game's, and alpha is always ours to set, even in a fight.
+function Range.GameDot(name, show)
+	local holder = name and holders[name .. "|player"]
+	if holder then
+		holder:SetAlpha(show and 1 or 0)
+	end
+end
+
 -- True when a game-drawn dot watches this totem's buff on this unit (tests and the probe).
 function Range.HasDot(name, unit)
 	return holders[name .. "|" .. unit] ~= nil

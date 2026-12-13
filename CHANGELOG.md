@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Icon repainted: bigger, bolder gold letters over Alliance blue and Horde red, so it is easier to spot among your minimap buttons.
+- Fixed: the green and red totem range dots changed a second or two late when you walked in or out of a totem. In the open world they now follow your position at once.
 
 ## 0.2.1
 
