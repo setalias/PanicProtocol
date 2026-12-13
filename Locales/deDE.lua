@@ -394,4 +394,12 @@ ns.AddLocale("deDE", {
 	["Healing: melee group"] = "Heilung: Nahkampfgruppe",
 	["Healing: caster group"] = "Heilung: Zaubergruppe",
 	["Restoration: the HUD becomes a healer strip with your group's totems, Nature's Swiftness and Mana Tide, plus a low mana cue and the Water Shield reminder. Stormstrike, Lightning Bolt and weapon buff cues stay away."] = "Wiederherstellung: Das HUD wird zur Heilerleiste mit den Totems deiner Gruppe, Schnelligkeit der Natur und Manaflut, dazu ein Hinweis bei wenig Mana und die Wasserschild-Erinnerung. Die Hinweise für Sturmschlag, Blitzschlag und Waffenbuff bleiben weg.",
+	["Off on your minimap. Click to turn it on."] = "Auf deiner Minikarte aus. Klicken zum Einschalten.",
+	["find herbs"] = "Kräutersuche",
+	["Gathering"] = "Sammeln",
+	["Only between fights. Click the popup to turn tracking on."] = "Nur zwischen Kämpfen. Klick auf das Popup schaltet das Aufspüren ein.",
+	["Your tracking's icon pops up when it is off on the minimap."] = "Das Symbol deines Aufspürens erscheint, wenn es auf der Minikarte aus ist.",
+	["With both, either one on is enough: the game runs one at a time."] = "Mit beiden reicht eins: Das Spiel aktiviert nur eins gleichzeitig.",
+	["In dungeons and raids too"] = "Auch in Dungeons und Schlachtzügen",
+	["Find Herbs off? One click turns it back on."] = "Kräutersuche aus? Ein Klick schaltet sie wieder ein.",
 })

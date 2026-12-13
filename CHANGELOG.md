@@ -5,6 +5,7 @@
 - Restoration mode: PanicProtocol now knows whether you are Enhancement or Restoration and switches by itself when you swap talents. Pin a mode under Settings > General > Spec, or with /panic spec auto|enh|resto.
 - As Restoration the HUD becomes a healer strip: the totems for your own party (Windfury, Strength of Earth and Mana Spring with a Warrior or Rogue in it, otherwise Mana Spring and Tranquil Air), then Nature's Swiftness and Mana Tide Totem with their cooldowns. The one glow in a fight is the next totem that is not down. Change the totems on the Matchups page ("Healing: melee group", "Healing: caster group").
 - Low mana cue (Restoration): below 35% (your pick) Mana Tide Totem's icon pops up with your mana percent, left of the low health cue. Settings > Low mana, preview under Preview > Healer.
+- Gathering popup: when Find Herbs (or Find Minerals) is off on your minimap, its icon pops up between fights. Click it to turn tracking back on. Never in a fight, on a flight path, while dead, or in dungeons and raids (your pick). Settings > Gathering.
 - As Restoration the shield popup asks for Water Shield, and the Stormstrike cue, Lightning Bolt popup and weapon buff popup stay away.
 
 ## 0.1.3

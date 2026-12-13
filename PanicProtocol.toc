@@ -47,6 +47,7 @@ Display.lua
 AlertMover.lua
 HealthCue.lua
 ManaCue.lua
+TrackingCue.lua
 TotemPicker.lua
 StormAura.lua
 Options.lua

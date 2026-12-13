@@ -394,4 +394,12 @@ ns.AddLocale("frFR", {
 	["Healing: melee group"] = "Soins : groupe de mêlée",
 	["Healing: caster group"] = "Soins : groupe de lanceurs de sorts",
 	["Restoration: the HUD becomes a healer strip with your group's totems, Nature's Swiftness and Mana Tide, plus a low mana cue and the Water Shield reminder. Stormstrike, Lightning Bolt and weapon buff cues stay away."] = "Restauration : le HUD devient une barre de soigneur avec les totems de votre groupe, Rapidité de la nature et Vague de mana, plus une alerte de mana bas et le rappel du Bouclier d'eau. Les alertes Frappe-tempête, Éclair et enchantement d'arme restent masquées.",
+	["Off on your minimap. Click to turn it on."] = "Désactivé sur votre minicarte. Cliquez pour l'activer.",
+	["find herbs"] = "découverte d'herbes",
+	["Gathering"] = "Récolte",
+	["Only between fights. Click the popup to turn tracking on."] = "Seulement entre les combats. Cliquez sur l'icône pour activer le pistage.",
+	["Your tracking's icon pops up when it is off on the minimap."] = "L'icône de votre pistage apparaît quand il est désactivé sur la minicarte.",
+	["With both, either one on is enough: the game runs one at a time."] = "Avec les deux, un seul actif suffit : le jeu n'en garde qu'un à la fois.",
+	["In dungeons and raids too"] = "Aussi en donjons et en raids",
+	["Find Herbs off? One click turns it back on."] = "Découverte d'herbes désactivée ? Un clic la réactive.",
 })
