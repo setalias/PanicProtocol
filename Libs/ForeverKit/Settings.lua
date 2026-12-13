@@ -59,6 +59,7 @@ local MIN_W, MIN_H, MAX_W, MAX_H = 660, 500, 1200, 900
 local HEADER_H, NAV_W, FOOTER_H = 92, 220, 46 -- HEADER_H: the default; opts.headerHeight changes it
 local ROW_H, PAD = 30, 20
 local SEARCH_H, FOOT_H, OUTLINE_H = 44, 32, 20 -- the search box strip, the nav's foot, a section entry
+local SUITE_W, SUITE_H, DIM = 28, 20, 0.4 -- a switcher button in the nav's foot; how dark its art sits
 local MAX_HITS = 60
 -- Font sizes, close to EllesmereUI's scale (sandy 2026-12-06: ours read too large).
 local F = { title = 20, subtitle = 11, nav = 12, heading = 12, label = 12, note = 10, section = 10, button = 11 }
@@ -2067,6 +2068,7 @@ end
 
 -- Names an addon's settings window, so the other addons' kit windows can offer it:
 -- { key = "MyAddon", title = "MyAddon", icon = texture, open = fn(), window = fn() -> window }.
+-- badge (optional): the letters shown on its button; by default the capitals of key ("MA").
 -- window (optional) returns the Kit.NewSettings window, so it can open where the last one was.
 function Kit.RegisterSuite(entry)
 	Kit.suite = Kit.suite or {}
@@ -2080,6 +2082,19 @@ function Kit.RegisterSuite(entry)
 		end
 	end
 	Kit.suite[#Kit.suite + 1] = entry
+end
+
+-- The short name on an addon's switcher button: entry.badge, else the capitals of its key
+-- (BagsNasty -> BN, PackYerBags -> PYB, GetSent -> GS), at most four letters.
+function Kit.SuiteBadge(entry)
+	if type(entry.badge) == "string" and entry.badge ~= "" then
+		return entry.badge
+	end
+	local caps = (entry.key or ""):gsub("[^A-Z]", "")
+	if caps == "" then
+		caps = (entry.key or "?"):sub(1, 2):upper()
+	end
+	return caps:sub(1, 4)
 end
 
 -- Closes this window and opens another addon's in the same spot.
@@ -2121,27 +2136,44 @@ function Window:CreateNavFoot(nav)
 	if self.version then
 		local fs = Text(foot, F.note, C.dim)
 		fs:SetPoint("LEFT", 18, 0)
+		-- Stop short of the switcher buttons; a long test version is cut rather than overlapped.
+		fs:SetPoint("RIGHT", -(12 + #others * (SUITE_W + 4) + 2), 0)
+		fs:SetWordWrap(false)
 		fs:SetText(self.version)
 		fs:SetAlpha(0.8)
 	end
 	self.suiteButtons = {} -- for tests
 	for i, e in ipairs(others) do
 		local b = CreateFrame("Button", nil, foot)
-		b:SetSize(20, 20)
-		b:SetPoint("RIGHT", -(12 + (i - 1) * 26), 0)
+		b:SetSize(SUITE_W, SUITE_H)
+		b:SetPoint("RIGHT", -(12 + (i - 1) * (SUITE_W + 4)), 0)
+		-- The addon's own art, dimmed, behind its initials in gold: tells the addons apart at a glance.
 		local icon = b:CreateTexture(nil, "ARTWORK")
 		icon:SetAllPoints()
 		local texture = e.icon or "Interface\\Icons\\INV_Misc_QuestionMark"
 		icon:SetTexture(texture)
-		-- The game's own icons carry a border; an addon's painted icon does not.
+		-- The game's own icons carry a border; an addon's painted icon does not. Either way, crop to
+		-- the button's wide shape so the art isn't squashed.
+		local inset = 0
 		if type(texture) ~= "string" or texture:lower():find("interface\\icons\\", 1, true) then
-			icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+			inset = 0.08
 		end
-		icon:SetAlpha(0.7)
+		local band = (1 - 2 * inset) * SUITE_H / SUITE_W
+		icon:SetTexCoord(inset, 1 - inset, 0.5 - band / 2, 0.5 + band / 2)
+		icon:SetVertexColor(DIM, DIM, DIM)
+		local badge = b:CreateFontString(nil, "OVERLAY")
+		badge:SetFont(_G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 11, "OUTLINE")
+		badge:SetPoint("CENTER", 1, 0)
+		badge:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
+		badge:SetShadowOffset(1, -1)
+		badge:SetShadowColor(0, 0, 0, 1)
+		badge:SetText(Kit.SuiteBadge(e))
+		b.badge = badge
 		local paint = Outline(b, C.border)
 		b:SetScript("OnEnter", function()
 			paint(C.gold)
-			icon:SetAlpha(1)
+			icon:SetVertexColor(DIM + 0.25, DIM + 0.25, DIM + 0.25)
+			badge:SetTextColor(1, 0.92, 0.6)
 			GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
 			GameTooltip:AddLine(e.title or e.key)
 			GameTooltip:AddLine(Kit.L["Click to open its settings."], 1, 1, 1)
@@ -2149,7 +2181,8 @@ function Window:CreateNavFoot(nav)
 		end)
 		b:SetScript("OnLeave", function()
 			paint(C.border)
-			icon:SetAlpha(0.7)
+			icon:SetVertexColor(DIM, DIM, DIM)
+			badge:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
 			GameTooltip:Hide()
 		end)
 		b:SetScript("OnClick", function()

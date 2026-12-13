@@ -217,11 +217,10 @@ function Kit.NewAppearance(link)
 	return true
 end
 
--- Auctionator's last price for an item and how many days old it is, or nil without Auctionator
--- or a price. caller is the addon's name, as Auctionator's API asks.
-function Kit.AuctionPrice(caller, itemID)
+-- Auctionator's last price for an item and how many days old it is, or nil without a price.
+local function AuctionatorPrice(caller, itemID)
 	local lib = type(Auctionator) == "table" and type(Auctionator.API) == "table" and Auctionator.API.v1
-	if type(lib) ~= "table" or type(itemID) ~= "number" then
+	if type(lib) ~= "table" then
 		return nil
 	end
 	local priceFn, ageFn, key = lib.GetAuctionPriceByItemID, lib.GetAuctionAgeByItemID, itemID
@@ -233,6 +232,79 @@ function Kit.AuctionPrice(caller, itemID)
 		return nil
 	end
 	return price, Number(Try(ageFn, caller, key))
+end
+
+-- auxForever's latest market price (its global AuxForeverAPI) and how many days old it is.
+local function AuxPrice(_, itemID)
+	local api = _G.AuxForeverAPI
+	if type(api) ~= "table" or type(api.GetLatestPrice) ~= "function" then
+		return nil
+	end
+	local price, age = Try(api.GetLatestPrice, itemID)
+	price = Number(price)
+	if not price or price <= 0 then
+		return nil
+	end
+	return price, Number(age)
+end
+
+-- TradeSkillMaster's market value (DBMarket), or its lowest buyout. TSM does not say how old it is.
+local function TSMPrice(_, itemID)
+	local api = _G.TSM_API
+	if type(api) ~= "table" or type(api.GetCustomPriceValue) ~= "function" then
+		return nil
+	end
+	local key = "i:" .. itemID
+	for _, source in ipairs({ "DBMarket", "DBMinBuyout" }) do
+		local price = Number(Try(api.GetCustomPriceValue, source, key))
+		if price and price > 0 then
+			return price, nil
+		end
+	end
+	return nil
+end
+
+-- The auction addons asked for prices, in order: { name, ask, present }.
+Kit.AUCTION_SOURCES = {
+	{ name = "Auctionator", ask = AuctionatorPrice, present = function()
+		return type(Auctionator) == "table" and type(Auctionator.API) == "table"
+	end },
+	{ name = "auxForever", ask = AuxPrice, present = function()
+		return type(_G.AuxForeverAPI) == "table"
+	end },
+	{ name = "TradeSkillMaster", ask = TSMPrice, present = function()
+		return type(_G.TSM_API) == "table"
+	end },
+}
+
+-- The names of the installed auction addons Kit.AuctionPrice asks, in order (may be empty).
+function Kit.AuctionSources()
+	local out = {}
+	for _, source in ipairs(Kit.AUCTION_SOURCES) do
+		if source.present() then
+			out[#out + 1] = source.name
+		end
+	end
+	return out
+end
+
+-- An item's auction price per item and how many days old it is (nil when the addon does not
+-- say), from the first installed auction addon that has one: Auctionator, auxForever, then
+-- TradeSkillMaster. nil without any of them or a price. caller is the addon's name, as
+-- Auctionator's API asks.
+function Kit.AuctionPrice(caller, itemID)
+	if type(itemID) ~= "number" then
+		return nil
+	end
+	for _, source in ipairs(Kit.AUCTION_SOURCES) do
+		if source.present() then
+			local price, age = source.ask(caller, itemID)
+			if price then
+				return price, age
+			end
+		end
+	end
+	return nil
 end
 
 -- -------------------------------------------------------------------- the world and the character

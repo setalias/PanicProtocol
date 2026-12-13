@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Settings: the buttons for your other Forever addons at the foot of the menu now show each one's initials (BN, PYB, PP, TR) in gold over its art, so you can tell them apart.
+
 ## 0.2.0
 
 - Restoration mode: PanicProtocol now knows whether you are Enhancement or Restoration and switches by itself when you swap talents. Pin a mode under Settings > General > Spec, or with /panic spec auto|enh|resto.
