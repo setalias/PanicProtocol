@@ -449,7 +449,7 @@ Display.SCENES = {
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = {} }, shield = true, weapon = true, early = 4 },
 	{ key = "healer", label = L["Healer"], note = L["Restoration: your group's totems, Nature's Swiftness, Mana Tide, low mana."],  -- luacheck: no max line length
 		scene = { key = "HEALMELEE", glow = { kind = "totem" }, cooling = { ["Nature's Swiftness"] = 95 } },
-		shield = true, mana = 0.22 },
+		shield = true, mana = 0.22, health = 0.32 },
 	{ key = "held", label = L["Stunned"], note = L["A Warrior has you stunned: your trinket lights up."],
 		scene = { key = "WARRIOR", grid = true, cc = true, glow = {} } },
 }
@@ -470,7 +470,8 @@ local shownScene = nil -- key of the scene up now
 -- Returns true when a scene went up, false when it closed.
 function Display.Show(key)
 	Build()
-	local s = Display.Scene(key or "everything") or Display.SCENES[1]
+	-- No pick: every piece of the mode you are in (the healer strip as Restoration).
+	local s = Display.Scene(key or (ns.Spec.Resto() and "healer" or "everything")) or Display.SCENES[1]
 	if Display.Testing() then
 		local same = shownScene == s.key
 		Display.EndTest()
@@ -520,9 +521,10 @@ function Display.ShownScene()
 	return Display.Testing() and shownScene or nil
 end
 
--- Shows the HUD and every cue as they look in a fight (Test). Same toggling as Display.Show.
+-- Shows the HUD and every cue as they look in a fight (Test): the healer scene as Restoration.
+-- Same toggling as Display.Show.
 function Display.Test()
-	return Display.Show("everything")
+	return Display.Show()
 end
 
 -- Unlocks (true) both cues so they can be dragged, or locks them back (false).
@@ -533,16 +535,26 @@ function Display.SetUnlocked(unlocked)
 	if unlocked then
 		mode = "unlocked"
 		ShowShield({ key = Detect.ShieldKey() or "water" }, true)
-		ShowStorm({ count = 2, source = "aura" }, true)
+		-- Only the pieces of the mode you are in: a healer has no Stormstrike, bolt or weapon cue.
+		local healer = ns.Spec.Resto()
 		ShowRange("Strength of Earth Totem", true)
 		rangeIcon:SetLabel("range")
-		ShowBolt(5, true)
-		boltIcon:SetCount("18")
-		boltIcon:SetLabel("bolt")
-		ns.Reminders.Preview(false)
+		if healer then
+			stormIcon:HideNow()
+			boltIcon:HideNow()
+			ns.Reminders.Preview(false, {})
+		else
+			ShowStorm({ count = 2, source = "aura" }, true)
+			ShowBolt(5, true)
+			boltIcon:SetCount("18")
+			boltIcon:SetLabel("bolt")
+			ns.Reminders.Preview(false)
+		end
 		ns.HUD.SetUnlocked(true)
 		shieldIcon:SetLabel("shield")
-		stormIcon:SetLabel("storm")
+		if not ns.Spec.Resto() then
+			stormIcon:SetLabel("storm")
+		end
 	else
 		mode = "live"
 		shieldIcon:HideNow()

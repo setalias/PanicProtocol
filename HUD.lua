@@ -1956,7 +1956,8 @@ function HUD.Preview(seconds, classFile, scene)
 	scene = scene or {}
 	mode = "test"
 	testUntil = ns.Now() + (seconds or HELD)
-	local key = scene.key or classFile or ns.versus or "ROGUE"
+	-- No pick: a Rogue, or your party's healer matchup as Restoration.
+	local key = scene.key or classFile or ns.versus or (ns.Spec.Resto() and Matchup.HealKey()) or "ROGUE"
 	if not Matchup.PROFILES[key] then
 		key = "ROGUE"
 	end
