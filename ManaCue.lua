@@ -1,0 +1,269 @@
+-- PanicProtocol: low mana cue for healer mode (sandy 2026-12-12). A small Mana Tide Totem icon
+-- with your mana percent that comes up in a fight when you drop below the threshold (default
+-- 35%). No glow or flashing, like the low health cue it sits beside. Movable on its own
+-- (Unlock, drag "mana"). Only in Restoration mode.
+--
+-- Your mana is a secret value in combat on Forever, so nothing here compares it in Lua: the game
+-- evaluates curves (UnitPowerPercent with a curve) and the results go straight into colors and
+-- text. Above the threshold every piece's color has alpha 0, so it is invisible.
+-- UNVERIFIED in game: that UnitPowerPercent takes a curve the way UnitHealthPercent does. If it
+-- refuses, the cue stays hidden in fights and the log says so once.
+local _, ns = ...
+local L = ns.L
+
+local ManaCue = {}
+ns.ManaCue = ManaCue
+
+local FONT = "Fonts\\FRIZQT__.TTF"
+local DEFAULT_SPOT = { "CENTER", "CENTER", -48, 102 } -- left of the low health cue
+local FALLBACK_ICON = "Interface\\Icons\\Spell_Frost_SummonWaterElemental" -- Mana Tide Totem
+local MANA = 0 -- the power type
+local BLUE = { 0.45, 0.78, 1 }
+
+local f, icon, text
+local curves, builtFor
+local mode = "live" -- live, test (preview), unlocked
+local previewPct = 0.22
+
+local function C(r, g, b, a)
+	return _G.CreateColor and _G.CreateColor(r, g, b, a) or { r = r, g = g, b = b, a = a }
+end
+
+-- Builds the game curves for the threshold (fraction 0..1): sharp linear edges, like the low
+-- health cue (Step curves misbehaved there).
+local function Curves(threshold)
+	local CU = _G.C_CurveUtil
+	if not (CU and type(CU.CreateColorCurve) == "function" and type(CU.CreateCurve) == "function") then
+		return nil
+	end
+	local function Edge(r, g, b)
+		local c = CU.CreateColorCurve()
+		c:AddPoint(0, C(r, g, b, 1))
+		c:AddPoint(math.max(0.001, threshold - 0.001), C(r, g, b, 1))
+		c:AddPoint(threshold, C(r, g, b, 0))
+		c:AddPoint(1, C(r, g, b, 0))
+		return c
+	end
+	local out = { show = Edge(1, 1, 1), textColor = Edge(BLUE[1], BLUE[2], BLUE[3]) }
+	out.pct = CU.CreateCurve()
+	out.pct:AddPoint(0, 0)
+	out.pct:AddPoint(1, 100)
+	return out
+end
+
+local function Threshold()
+	return math.max(0.05, math.min(0.95, (ns.db.mana.threshold or 35) / 100))
+end
+
+-- Reads a curve at your mana (a secret in combat; only handed on to the game).
+local function Eval(curve)
+	local fn = _G.UnitPowerPercent
+	if not curve or type(fn) ~= "function" then
+		return nil
+	end
+	local ok, v = pcall(fn, "player", MANA, true, curve)
+	if not ok and not ManaCue.warned then
+		ManaCue.warned = true
+		ns.Log("Mana cue: the game refused the mana curve: " .. tostring(v))
+	end
+	return ok and v or nil
+end
+
+-- Applies a curve's color to a texture or font string. Returns the alpha (a secret in combat).
+local function Paint(region, color)
+	if not color then
+		return nil
+	end
+	local ok, r, g, b, a = pcall(color.GetRGBA, color)
+	if not ok then
+		return nil
+	end
+	local set = region.SetTextColor or region.SetVertexColor
+	local done, err = pcall(set, region, r, g, b, a)
+	if not done and not ManaCue.warned then
+		ManaCue.warned = true
+		ns.Log("Mana cue: color refused: " .. tostring(err))
+	end
+	return a
+end
+
+-- Builds the frame once.
+function ManaCue.Build()
+	if f or not ns.db then
+		return
+	end
+	local size = ns.db.mana.size or 40
+	f = CreateFrame("Frame", "PanicProtocolMana", UIParent)
+	f:SetSize(size, size)
+	f:SetFrameStrata("MEDIUM")
+	f:SetClampedToScreen(true)
+	f:SetMovable(true)
+	f:SetAlpha(0)
+	icon = f:CreateTexture(nil, "ARTWORK")
+	icon:SetAllPoints()
+	local crop = ns.ICON_CROP or 4 / 64
+	icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+	text = f:CreateFontString(nil, "OVERLAY")
+	text:SetFont(FONT, math.max(11, math.floor(size * 0.36)), "OUTLINE")
+	text:SetPoint("TOP", f, "BOTTOM", 0, -2)
+	text:SetShadowColor(0, 0, 0, 1)
+	text:SetShadowOffset(1, -1)
+	text:SetTextColor(BLUE[1], BLUE[2], BLUE[3], 0)
+	f.label = f:CreateFontString(nil, "OVERLAY")
+	f.label:SetFont(FONT, 10, "OUTLINE")
+	f.label:SetPoint("BOTTOM", f, "TOP", 0, 4)
+	f.label:SetTextColor(1, 0.82, 0)
+	f:SetScript("OnDragStart", f.StartMoving)
+	f:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		ns.Snap(self)
+		ns.Kit.SavePoint(ns.db.mana, self, "point")
+	end)
+	local since = 0
+	f:SetScript("OnUpdate", function(_, dt)
+		since = since + (dt or 0)
+		if since >= 0.1 then
+			since = 0
+			ManaCue.Refresh()
+		end
+	end)
+	ManaCue.Place()
+end
+
+-- Puts it at its saved spot and size.
+function ManaCue.Place()
+	if not f then
+		return
+	end
+	if not ns.Kit.RestorePoint(ns.db.mana, f, "point") then
+		f:ClearAllPoints()
+		f:SetPoint(DEFAULT_SPOT[1], UIParent, DEFAULT_SPOT[2], DEFAULT_SPOT[3], DEFAULT_SPOT[4])
+	end
+	f:SetScale(ns.Scale and ns.Scale("mana") or 1)
+end
+
+-- Mana Tide Totem's own art when you have it, else its classic icon.
+local function Art()
+	local ok, tex = ns.Try(C_Spell and C_Spell.GetSpellTexture, ns.Loc("Mana Tide Totem"))
+	return ok and (type(tex) == "number" or type(tex) == "string") and not ns.IsSecret(tex) and tex or FALLBACK_ICON
+end
+
+-- Shows the cue with a plain percent (previews, and out of combat where mana is readable).
+local function ShowPlain(pct)
+	f:SetAlpha(1)
+	icon:SetVertexColor(1, 1, 1, 1)
+	text:SetText(math.floor(pct * 100 + 0.5) .. "%")
+	text:SetTextColor(BLUE[1], BLUE[2], BLUE[3], 1)
+	ManaCue.shown = true -- (tests look)
+end
+
+local function HidePlain()
+	f:SetAlpha(0)
+	ManaCue.shown = false
+end
+
+-- Redraws from your mana. Called ten times a second.
+function ManaCue.Refresh()
+	if not f then
+		return
+	end
+	local db = ns.db.mana
+	icon:SetTexture(Art())
+	if mode ~= "live" then
+		ShowPlain(previewPct)
+		return
+	end
+	local ok, dead = ns.Try(UnitIsDeadOrGhost, "player")
+	if not (ns.db.enabled and db.enabled and ns.Spec.Resto()) or (ok and dead == true) then
+		HidePlain()
+		return
+	end
+	if not ns.InCombat() and not db.outOfCombat then
+		HidePlain()
+		return
+	end
+	local th = Threshold()
+	-- Your mana as a plain number when the game allows it (out of combat).
+	local okP, mp = ns.Try(UnitPower, "player", MANA)
+	local okM, mpMax = ns.Try(UnitPowerMax, "player", MANA)
+	if okP and okM and type(mp) == "number" and type(mpMax) == "number" and not ns.IsSecret(mp)
+		and not ns.IsSecret(mpMax) and mpMax > 0 then
+		local pct = mp / mpMax
+		if pct >= th then
+			HidePlain()
+		else
+			ShowPlain(pct)
+		end
+		return
+	end
+	if builtFor ~= th then
+		curves, builtFor = Curves(th), th
+	end
+	local show = curves and Eval(curves.show)
+	if not show then
+		HidePlain() -- no curves on this client, or the game refused: nothing safe to show
+		return
+	end
+	f:SetAlpha(1)
+	ManaCue.shown = nil -- only the game knows
+	Paint(icon, show)
+	Paint(text, Eval(curves.textColor))
+	local pct = Eval(curves.pct)
+	if pct == nil or not pcall(text.SetFormattedText, text, "%.0f%%", pct) then
+		text:SetText("")
+	end
+end
+
+-- Unlocked (true): shows it at full strength with a "mana" label so you can drag it. Only in
+-- healer mode: the Enhancement layout has no such piece.
+function ManaCue.SetUnlocked(unlocked)
+	ManaCue.Build()
+	if not f then
+		return
+	end
+	unlocked = unlocked and ns.Spec.Resto() and true or false
+	mode = unlocked and "unlocked" or "live"
+	f:EnableMouse(unlocked)
+	if unlocked then
+		f:RegisterForDrag("LeftButton")
+	end
+	f.label:SetText(unlocked and L["mana"] or "")
+	previewPct = 0.22
+	ManaCue.Refresh()
+end
+
+-- A preview at pct (0..1), or back to live (nil).
+function ManaCue.Preview(pct)
+	ManaCue.Build()
+	if not f then
+		return
+	end
+	if pct then
+		mode, previewPct = "test", pct
+	elseif mode == "test" then
+		mode = "live"
+	end
+	ManaCue.Refresh()
+end
+
+-- New threshold or size: rebuild curves, resize.
+function ManaCue.Apply()
+	builtFor = nil
+	if f then
+		local size = ns.db.mana.size or 40
+		f:SetSize(size, size)
+		text:SetFont(FONT, math.max(11, math.floor(size * 0.36)), "OUTLINE")
+		ManaCue.Place()
+		ManaCue.Refresh()
+	end
+end
+
+-- Back to the default spot.
+function ManaCue.Reset()
+	ns.db.mana.point = nil
+	ManaCue.Place()
+end
+
+ns.OnReady(function()
+	ManaCue.Build()
+end)

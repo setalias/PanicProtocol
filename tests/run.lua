@@ -1344,9 +1344,64 @@ do
 	Check("Riptide without Stormstrike: Restoration", ns.Spec.Resto())
 	Check("healer mode: Water Shield is the shield", ns.Detect.ShieldKey() == "water")
 	Check("healer mode: no weapon popup", ns.Reminders.HandUsable(1) == false)
+	-- The healer strip: the HUD is up in a fight with your party's totems and the healer row.
+	for _, n in ipairs({ "Mana Spring Totem", "Tranquil Air Totem", "Windfury Totem", "Strength of Earth Totem",
+		"Nature's Swiftness", "Mana Tide Totem" }) do
+		IDS[n] = IDS[n] or (70000 + #n)
+		state.known[n] = true
+	end
+	local wasClass = UnitClass
+	UnitClass = function(u)
+		if u == "party1" then return "Mage", "MAGE" end
+		if u:find("^party") then return nil end
+		return wasClass(u)
+	end
+	local _, healKey = ns.Matchup.Current()
+	Check("no Warrior or Rogue in the party: caster group", healKey == "HEALCASTER" or print_real(tostring(healKey)))
+	UnitClass = function(u)
+		if u == "party2" then return "Warrior", "WARRIOR" end
+		if u:find("^party") then return nil end
+		return wasClass(u)
+	end
+	local healProfile
+	healProfile, healKey = ns.Matchup.Current()
+	Check("a Warrior in the party: melee group", healKey == "HEALMELEE")
+	local advice = ns.Matchup.Advice(healKey, nil, healProfile)
+	Check("melee group totems: Windfury, Strength of Earth, Mana Spring",
+		table.concat(advice, ",") == "Windfury Totem,Strength of Earth Totem,Mana Spring Totem")
+	ns.Display.Refresh() -- out of combat: the layout may change
 	state.combat = true
-	Check("healer mode: fight HUD stays down", ns.HUD.Up() == false)
+	Check("healer mode: the strip is up in a fight", ns.HUD.Up() == true)
+	ns.Display.Refresh()
+	local row = {}
+	for _, icon in ipairs(ns.HUD.tiles.offense) do
+		if icon.frame.shown and icon.spell then row[#row + 1] = icon.spell end
+	end
+	Check("healer row: Nature's Swiftness and Mana Tide, no shocks",
+		table.concat(row, ",") == "Nature's Swiftness,Mana Tide Totem" or print_real(table.concat(row, ",")))
+	local fire = 0
+	for _, icon in ipairs(ns.HUD.tiles.fire) do
+		if icon.frame.shown then fire = fire + 1 end
+	end
+	Check("healer strip: no fire row", fire == 0)
+	local up = ns.HUD.NextUp()
+	Check("healer strip: the one glow is a missing totem", type(up) == "table" and up.kind == "totem")
+	-- Low mana cue: readable mana below the line shows it, above hides it; never as Enhancement.
+	local wasPower, wasMax = UnitPower, UnitPowerMax
+	UnitPower = function() return 200 end
+	UnitPowerMax = function() return 1000 end
+	ns.ManaCue.Refresh()
+	Check("mana 20%: cue shows", ns.ManaCue.shown == true)
+	UnitPower = function() return 800 end
+	ns.ManaCue.Refresh()
+	Check("mana 80%: cue hidden", ns.ManaCue.shown == false)
+	UnitPower, UnitPowerMax = wasPower, wasMax
 	state.combat = false
+	ns.Display.Refresh()
+	UnitClass = wasClass
+	for _, n in ipairs({ "Nature's Swiftness", "Mana Tide Totem", "Tranquil Air Totem", "Windfury Totem" }) do
+		state.known[n] = nil
+	end
 	ns.Spec.Set("enh")
 	Check("pinned Enhancement wins over the spellbook", ns.Spec.Mode() == "enh")
 	ns.Spec.Set("resto")

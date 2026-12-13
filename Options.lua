@@ -104,7 +104,7 @@ local function BuildGeneral(page)
 		ns.Spec.Set(v)
 		page:Refresh()
 	end)
-	page:Text(L["Restoration: Water Shield reminder, totem picker, totem popups and the low health cue. The fight HUD, Stormstrike, Lightning Bolt and weapon buff cues stay away."], 11)  -- luacheck: no max line length
+	page:Text(L["Restoration: the HUD becomes a healer strip with your group's totems, Nature's Swiftness and Mana Tide, plus a low mana cue and the Water Shield reminder. Stormstrike, Lightning Bolt and weapon buff cues stay away."], 11)  -- luacheck: no max line length
 	page:Section(L["Sizes"])
 	page:Slider(L["Everything"], L["Scales the HUD and every cue together."], 0.5, 2.5, 0.05, function()
 		return ns.db.scale or 1
@@ -195,6 +195,10 @@ local function ClassLabel(key)
 		return L["Melee monsters (PvE)"]
 	elseif key == "CASTER" then
 		return L["Caster monsters (PvE)"]
+	elseif key == "HEALMELEE" then
+		return L["Healing: melee group"]
+	elseif key == "HEALCASTER" then
+		return L["Healing: caster group"]
 	end
 	local names = _G.LOCALIZED_CLASS_NAMES_MALE
 	return type(names) == "table" and names[key] or (key:sub(1, 1) .. key:sub(2):lower())
@@ -324,6 +328,8 @@ local function BuildMatchups(page)
 		end
 		list[#list + 1] = { "FIGHT", ClassLabel("FIGHT") }
 		list[#list + 1] = { "CASTER", ClassLabel("CASTER") }
+		list[#list + 1] = { "HEALMELEE", ClassLabel("HEALMELEE") }
+		list[#list + 1] = { "HEALCASTER", ClassLabel("HEALCASTER") }
 		return list
 	end, function()
 		return editing
@@ -713,6 +719,47 @@ local function BuildHealth(page)
 	end, Percent)
 end
 
+local function BuildMana(page)
+	KeepLock(page:Buttons({
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
+			ns.ManaCue.Reset()
+		end },
+		{ L["Preview"], 100, function()
+			ns.Display.Show("healer")
+		end },
+	}))
+	page:Section(L["Low mana"])
+	page:Text(L["Restoration only."], 11)
+	page:Check(L["Show it"], L["Mana Tide Totem with your mana percent. No flashing."], function()
+		return ns.db.mana.enabled ~= false
+	end, function(v)
+		ns.db.mana.enabled = v and true or false
+		ns.ManaCue.Refresh()
+	end)
+	page:Check(L["Also between fights"], L["Off: only in a fight. Either way it goes away once you are back above the line."],  -- luacheck: no max line length
+		function()
+			return ns.db.mana.outOfCombat == true
+		end, function(v)
+			ns.db.mana.outOfCombat = v and true or false
+			ns.ManaCue.Refresh()
+		end)
+	page:Slider(L["Show below"], nil, 10, 90, 5, function()
+		return ns.db.mana.threshold or 35
+	end, function(v)
+		ns.db.mana.threshold = math.floor(v + 0.5)
+		ns.ManaCue.Apply()
+	end, function(v)
+		return math.floor(v + 0.5) .. "%"
+	end)
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
+		return ns.db.mana.scale or 1
+	end, function(v)
+		ns.db.mana.scale = Round(v)
+		ns.ManaCue.Place()
+	end, Percent)
+end
+
 local function BuildStorm(page)
 	page:Section(L["Stormstrike"])
 	page:Toggle("enabled", L["Stormstrike cue"], L["Shows while Stormstrike is on your target, so you shock next."],
@@ -832,6 +879,8 @@ local PAGES = {
 		db = DB("shield") },
 	{ key = "health", label = L["Low health"], subtitle = L["Your health percent, where you are looking, when it drops."],
 		build = BuildHealth },
+	{ key = "mana", label = L["Low mana"], subtitle = L["Healer mode: your mana percent when it runs low."],
+		build = BuildMana },
 	{ key = "storm", label = L["Stormstrike"], subtitle = L["The cue that says shock now."], build = BuildStorm,
 		db = DB("storm") },
 	{ key = "weapon", label = L["Weapon buff"], subtitle = L["Imbue gone."], build = BuildReminders,
@@ -873,7 +922,7 @@ local function ApplyAll()
 	local steps = {
 		{ ns.Keybinds, "Scan" }, { ns.TotemRange, "Build" }, { ns.Display, "ApplyScales" }, { ns.AlertMover, "Apply" },
 		{ ns.CDM, "ApplyHide" }, { ns.StormAura, "Build" }, { ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" },
-		{ ns.HealthCue, "Refresh" }, { ns.TotemPicker, "Rebuild" }, { ns.TotemPicker, "Place" },
+		{ ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" }, { ns.TotemPicker, "Rebuild" }, { ns.TotemPicker, "Place" },
 		{ ns.TotemPicker, "ApplyFade" }, { ns.HUD, "PlaceGroup" }, { ns.HUD, "ApplyClicks" }, { ns.HUD, "Relayout" },
 		{ ns.Display, "Refresh" },
 	}

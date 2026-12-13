@@ -397,6 +397,9 @@ function Display.EndTest()
 	if ns.HealthCue then
 		ns.HealthCue.Preview(nil)
 	end
+	if ns.ManaCue then
+		ns.ManaCue.Preview(nil)
+	end
 	ns.HUD.EndPreview()
 	Display.Refresh()
 end
@@ -441,6 +444,9 @@ Display.SCENES = {
 			glow = { kind = "spell", name = "Stormstrike" } }, range = true },
 	{ key = "upkeep", label = L["Buffs missing"], note = L["Shield gone, weapon buff running out."],
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = {} }, shield = true, weapon = true, early = 4 },
+	{ key = "healer", label = L["Healer"], note = L["Restoration: your group's totems, Nature's Swiftness, Mana Tide, low mana."],  -- luacheck: no max line length
+		scene = { key = "HEALMELEE", glow = { kind = "totem" }, cooling = { ["Nature's Swiftness"] = 95 } },
+		shield = true, mana = 0.22 },
 	{ key = "held", label = L["Stunned"], note = L["A Warrior has you stunned: your trinket lights up."],
 		scene = { key = "WARRIOR", grid = true, cc = true, glow = {} } },
 }
@@ -499,6 +505,9 @@ function Display.Show(key)
 	end
 	if ns.HealthCue then
 		ns.HealthCue.Preview(s.health)
+	end
+	if ns.ManaCue then
+		ns.ManaCue.Preview(s.mana)
 	end
 	return true
 end
@@ -561,6 +570,9 @@ function Display.SetUnlocked(unlocked)
 	if ns.HealthCue then
 		ns.HealthCue.SetUnlocked(unlocked)
 	end
+	if ns.ManaCue then
+		ns.ManaCue.SetUnlocked(unlocked)
+	end
 	if ns.TotemPicker then
 		ns.TotemPicker.SetUnlocked(unlocked)
 	end
@@ -582,6 +594,9 @@ function Display.ResetSpots()
 	end
 	if ns.HealthCue then
 		ns.HealthCue.Reset()
+	end
+	if ns.ManaCue then
+		ns.ManaCue.Reset()
 	end
 	if ns.TotemPicker then
 		ns.TotemPicker.Reset()
@@ -630,6 +645,9 @@ end
 function Display.ApplyScales()
 	if ns.HealthCue then
 		ns.HealthCue.Place()
+	end
+	if ns.ManaCue then
+		ns.ManaCue.Place()
 	end
 	if ns.TotemPicker then
 		ns.TotemPicker.Place()
