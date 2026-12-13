@@ -74,6 +74,12 @@ local function KeepLock(row)
 	end
 end
 
+-- A mode's name ("enh" -> Enhancement).
+local function ModeLabel(mode)
+	return mode == "resto" and L["Restoration"] or L["Enhancement"]
+end
+Options.ModeLabel = ModeLabel
+
 local function BuildGeneral(page)
 	KeepLock(page:Buttons({
 		{ L["Unlock"], 100, ToggleLock },
@@ -86,6 +92,19 @@ local function BuildGeneral(page)
 	}))
 	page:Section("PanicProtocol")
 	page:Toggle("enabled", L["Turned on"], L["Everything PanicProtocol shows. Off hides it all."], Apply)
+	page:Section(L["Spec"])
+	page:Dropdown(L["Mode"], L["Automatic follows your talents and switches when you swap. Or pin one."], function()
+		return {
+			{ "auto", L["Automatic (now: %s)"]:format(ModeLabel(ns.Spec.Mode())) },
+			{ "enh", ModeLabel("enh") }, { "resto", ModeLabel("resto") },
+		}
+	end, function()
+		return ns.Spec.Setting()
+	end, function(v)
+		ns.Spec.Set(v)
+		page:Refresh()
+	end)
+	page:Text(L["Restoration: Water Shield reminder, totem picker, totem popups and the low health cue. The fight HUD, Stormstrike, Lightning Bolt and weapon buff cues stay away."], 11)  -- luacheck: no max line length
 	page:Section(L["Sizes"])
 	page:Slider(L["Everything"], L["Scales the HUD and every cue together."], 0.5, 2.5, 0.05, function()
 		return ns.db.scale or 1
@@ -785,6 +804,7 @@ local function BuildCommands(page)
 		{ "/panic clear", L["Close the preview, follow your target again"] },
 		false,
 		{ "/panic hud", L["HUD on or off"] },
+		{ "/panic spec auto|enh|resto", L["Enhancement or Restoration mode"] },
 		{ "/panic keys", L["Keybinds on icons on or off"] },
 		{ "/panic scale 1.2", L["Size of everything"] },
 		{ "/panic reset", L["Default spots"] },
@@ -868,6 +888,12 @@ local function ApplyAll()
 	end
 end
 Options.ApplyAll = ApplyAll -- for tests
+
+-- A spec swap (or a pinned mode): every piece redraws for the new mode.
+ns.Spec.OnChange(function()
+	ApplyAll()
+	Options.Refresh()
+end)
 
 -- ----------------------------------------------------------------- the window
 

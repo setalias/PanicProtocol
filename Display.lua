@@ -275,7 +275,7 @@ end
 -- Shows or hides the Lightning Bolt popup.
 function Display.RefreshBolt(combat)
 	local immune = ns.Matchup and ns.Matchup.Immune(ns.Matchup.ReadTarget())
-	local stacks = ns.db.bolt.enabled ~= false and (combat or ns.HUD.Pulling and ns.HUD.Pulling())
+	local stacks = ns.db.bolt.enabled ~= false and not ns.Spec.Resto() and (combat or ns.HUD.Pulling and ns.HUD.Pulling())
 		and not (immune and immune.nature) and Detect.MaelstromStacks() or nil
 	local on = type(stacks) == "number" and stacks >= 3
 	Display.boltUp = on and stacks >= 5 or false -- (tests read it)
@@ -376,7 +376,7 @@ function Display.RefreshStorm()
 		return
 	end
 	local t = Detect.Storm()
-	if ns.db.storm.enabled and t.state == "on" then
+	if ns.db.storm.enabled and t.state == "on" and not ns.Spec.Resto() then
 		ShowStorm(t)
 	elseif stormIcon:IsShown() then
 		stormIcon:Vanish()

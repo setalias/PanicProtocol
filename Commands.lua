@@ -19,6 +19,7 @@ local HELP = {
 	{ "/panic options", L["opens the settings window"] },
 	{ "/panic test [situation]", L["shows the HUD and every cue until you run it again (or /panic clear)"] },
 	{ "/panic hud", L["turns the matchup HUD on or off"] },
+	{ "/panic spec [auto|enh|resto]", L["Enhancement or Restoration mode (auto follows your talents)"] },
 	{ "/panic vs <class>", L["shows and pins a matchup (rogue, mage, ...) until Test or /panic clear"] },
 	{ "/panic clear", L["closes that preview, the HUD follows your target's class again"] },
 	{ "/panic keys", L["shows or hides keybinds on the HUD icons"] },
@@ -67,6 +68,18 @@ COMMANDS.test = function(arg)
 	else
 		Say(L["Preview closed."])
 	end
+end
+
+COMMANDS.spec = function(arg)
+	if arg == "auto" or arg == "enh" or arg == "resto" then
+		ns.Spec.Set(arg)
+		if ns.Options then
+			ns.Options.Refresh()
+		end
+	end
+	local label = ns.Options.ModeLabel(ns.Spec.Mode())
+	Say(ns.Spec.Setting() == "auto" and L["Mode: %s (automatic). Pin one: /panic spec enh|resto"]:format(label)
+		or L["Mode: %s (pinned). Follow your talents: /panic spec auto"]:format(label))
 end
 
 COMMANDS.clear = function()

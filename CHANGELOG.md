@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Restoration mode, first step: PanicProtocol now knows whether you are Enhancement or Restoration and switches by itself when you swap talents. As Restoration the shield popup asks for Water Shield, and the fight HUD, the Stormstrike cue, the Lightning Bolt popup and the weapon buff popup stay away; the totem picker, totem popups and low health cue stay. Pin a mode under Settings > General > Spec, or with /panic spec auto|enh|resto.
+
 ## 0.1.3
 
 - New: when EllesmereUI's unlock mode opens, PanicProtocol's pieces unlock too and lock again when it closes (General page, on by default).

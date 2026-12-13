@@ -13,6 +13,7 @@ ns.L, ns.AddLocale = Kit.NewLocale()
 -- Settings and their first values. Missing keys are filled from here on every login.
 ns.DEFAULTS = {
 	enabled = true,
+	spec = "auto", -- auto (follows your talents), enh, resto (sandy 2026-12-12: Resto is the raid spec)
 	scale = 1,
 	minimapHide = false,
 	tooltips = true, -- the game's spell tooltip when you hover an icon
