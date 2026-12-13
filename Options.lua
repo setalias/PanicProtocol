@@ -10,7 +10,7 @@ local Options = {}
 ns.Options = Options
 
 local C = Kit.COLORS
--- The family's lettered badge (PP), the same on the minimap, in the compartment and in the
+-- The addon's painted icon from the kit, the same on the minimap, in the compartment and in the
 -- other addons' menus.
 local ICON = Kit.BadgeIcon("PanicProtocol") or "Interface\\Icons\\Spell_Nature_LightningShield"
 

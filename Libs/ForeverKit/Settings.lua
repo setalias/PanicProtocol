@@ -2097,10 +2097,10 @@ function Kit.SuiteBadge(entry)
 	return caps:sub(1, 4)
 end
 
--- The family's lettered badge for an addon key (media/badge_<initials>.tga, painted by
--- tools/make-badges.py), or nil when the kit has none. Addons use it for their minimap button,
--- and their TOC IconTexture points at the same file.
-local BADGES = { BN = true, PYB = true, PP = true, TR = true, GS = true }
+-- The family's icon for an addon key: its own painted art (media/badge_<initials>.tga, made from
+-- art/<initials>.png by tools/make-icons.py), or nil when the kit has none. Addons use it for
+-- their minimap button, and their TOC IconTexture points at the same file.
+local BADGES = { BN = true, PYB = true, PP = true, TR = true, GS = true, GF = true }
 function Kit.BadgeIcon(key)
 	local initials = Kit.SuiteBadge({ key = key })
 	return BADGES[initials] and (Kit.MEDIA .. "badge_" .. initials) or nil
@@ -2156,8 +2156,8 @@ function Window:CreateNavFoot(nav)
 		local b = CreateFrame("Button", nil, foot)
 		b:SetSize(SUITE_SIZE, SUITE_SIZE)
 		b:SetPoint("RIGHT", -(12 + (i - 1) * (SUITE_SIZE + 4)), 0)
-		-- The family's lettered badge (the same one its minimap button wears). An addon the kit has
-		-- no badge for gets its initials in gold on a plain dark tile.
+		-- The addon's painted icon (the same one its minimap button wears). An addon the kit has
+		-- no icon for gets its initials in gold on a plain dark tile.
 		local icon = b:CreateTexture(nil, "ARTWORK")
 		icon:SetAllPoints()
 		local texture = Kit.BadgeIcon(e.key)
