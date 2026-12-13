@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Restoration mode: PanicProtocol now knows whether you are Enhancement or Restoration and switches by itself when you swap talents. Pin a mode under Settings > General > Spec, or with /panic spec auto|enh|resto.
 - As Restoration the HUD becomes a healer strip: the totems for your own party (Windfury, Strength of Earth and Mana Spring with a Warrior or Rogue in it, otherwise Mana Spring and Tranquil Air), then Nature's Swiftness and Mana Tide Totem with their cooldowns. The one glow in a fight is the next totem that is not down. Change the totems on the Matchups page ("Healing: melee group", "Healing: caster group").
