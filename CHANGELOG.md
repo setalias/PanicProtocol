@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Icon repainted: bolder letters, a thicker gold ring and a color of its own (red), so it is easier to spot among your minimap buttons.
+
 ## 0.2.1
 
 - New icon: a dark round badge with the addon's initials in gold (BN, PYB, PP, TR). It is the minimap button, the AddOns list and compartment icon, and the button for each addon at the foot of the settings menu, so you can tell them apart without hovering.
