@@ -1419,6 +1419,41 @@ do
 		if ns.db.log[i]:find("Spec: ", 1, true) then table.remove(ns.db.log, i) end
 	end
 end
+-- Gathering tracking popup: Find Herbs off asks for it, on (or Find Minerals on) is enough,
+-- never in a fight or a dungeon.
+do
+	local track = { { name = "Find Herbs", texture = 133939, active = false, type = "spell", spellID = 2383 },
+		{ name = "Find Minerals", texture = 136025, active = false, type = "spell", spellID = 2580 },
+		{ name = "Track Humanoids", texture = 1, active = false, type = "spell", spellID = 5225 } }
+	local wasMinimap, wasInstance = C_Minimap, IsInInstance
+	C_Minimap = { GetNumTrackingTypes = function() return #track end,
+		GetTrackingInfo = function(i) return track[i] end, SetTracking = function(i, on) track[i].active = on end }
+	state.combat = false
+	state.now = state.now + 10 -- past the grace after zoning
+	ns.TrackingCue.Refresh()
+	local want = ns.TrackingCue.want
+	Check("tracking off: popup asks for Find Herbs", want and want.spellID == 2383 and _G.PanicProtocolTracking.shown)
+	track[2].active = true
+	ns.TrackingCue.Refresh()
+	Check("Find Minerals on: no popup", ns.TrackingCue.want == nil)
+	track[2].active = false
+	ns.db.tracking.herbs = false
+	ns.TrackingCue.Refresh()
+	Check("herbs unwatched: asks for minerals", ns.TrackingCue.want and ns.TrackingCue.want.spellID == 2580)
+	ns.db.tracking.herbs = true
+	IsInInstance = function() return true, "party" end
+	ns.TrackingCue.Refresh()
+	Check("in a dungeon: no popup", ns.TrackingCue.want == nil)
+	IsInInstance = wasInstance
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	ns.TrackingCue.Refresh()
+	Check("in a fight: no popup", ns.TrackingCue.want == nil and not _G.PanicProtocolTracking.shown)
+	state.combat = false
+	C_Minimap, IsInInstance = wasMinimap, wasInstance
+	ns.TrackingCue.Refresh()
+end
+
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)

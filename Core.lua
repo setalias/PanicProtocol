@@ -73,6 +73,14 @@ ns.DEFAULTS = {
 		scale = 1,
 		point = nil, -- default: left of the low health cue
 	},
+	tracking = {
+		enabled = true, -- Find Herbs / Find Minerals off: a popup between fights, click to turn on (sandy 2026-12-13)
+		herbs = true,
+		minerals = true,
+		instances = false, -- also in dungeons and raids
+		scale = 1,
+		point = nil, -- default: above the shield popup's spot
+	},
 	picker = {
 		enabled = true, -- totem picker bar (sandy 2026-12-11, replaces TotemTimers)
 		elements = true, -- one button per element with a flyout; off leaves only the pins
@@ -347,6 +355,7 @@ local SPELL_ID = {
 	["Water Shield"] = 408510, ["Earth Shield"] = 974, ["Lesser Healing Wave"] = 8004,
 	["Windfury Weapon"] = 8232, ["Flametongue Weapon"] = 8024, ["Frostbrand Weapon"] = 8033,
 	["Rockbiter Weapon"] = 8017,
+	["Find Herbs"] = 2383, ["Find Minerals"] = 2580,
 	-- Racials (sandy 2026-12-11: a reminder when you target an enemy player).
 	["Blood Fury"] = 20572, ["Berserking"] = 26297, ["War Stomp"] = 20549, ["Will of the Forsaken"] = 7744,
 	["Stoneform"] = 20594, ["Escape Artist"] = 20589, ["Shadowmeld"] = 20580, ["Cannibalize"] = 20577,

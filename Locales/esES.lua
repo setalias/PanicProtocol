@@ -394,4 +394,12 @@ ns.AddLocale("esES", {
 	["Healing: melee group"] = "Sanación: grupo cuerpo a cuerpo",
 	["Healing: caster group"] = "Sanación: grupo de lanzadores",
 	["Restoration: the HUD becomes a healer strip with your group's totems, Nature's Swiftness and Mana Tide, plus a low mana cue and the Water Shield reminder. Stormstrike, Lightning Bolt and weapon buff cues stay away."] = "Restauración: el HUD se convierte en una barra de sanador con los tótems de tu grupo, Presteza de la Naturaleza y Marea de maná, más un aviso de maná bajo y el aviso del Escudo de agua. Los avisos de Golpe de tormenta, Descarga de relámpagos y beneficio de arma no aparecen.",
+	["Off on your minimap. Click to turn it on."] = "Desactivado en tu minimapa. Haz clic para activarlo.",
+	["find herbs"] = "buscar hierbas",
+	["Gathering"] = "Recolección",
+	["Only between fights. Click the popup to turn tracking on."] = "Solo entre combates. Haz clic en el aviso para activar el rastreo.",
+	["Your tracking's icon pops up when it is off on the minimap."] = "El icono de tu rastreo aparece cuando está desactivado en el minimapa.",
+	["With both, either one on is enough: the game runs one at a time."] = "Con ambos basta uno activo: el juego solo mantiene uno a la vez.",
+	["In dungeons and raids too"] = "También en mazmorras y bandas",
+	["Find Herbs off? One click turns it back on."] = "¿Buscar hierbas desactivado? Un clic lo vuelve a activar.",
 })

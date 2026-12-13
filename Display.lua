@@ -400,6 +400,9 @@ function Display.EndTest()
 	if ns.ManaCue then
 		ns.ManaCue.Preview(nil)
 	end
+	if ns.TrackingCue then
+		ns.TrackingCue.Preview(nil)
+	end
 	ns.HUD.EndPreview()
 	Display.Refresh()
 end
@@ -573,6 +576,9 @@ function Display.SetUnlocked(unlocked)
 	if ns.ManaCue then
 		ns.ManaCue.SetUnlocked(unlocked)
 	end
+	if ns.TrackingCue then
+		ns.TrackingCue.SetUnlocked(unlocked)
+	end
 	if ns.TotemPicker then
 		ns.TotemPicker.SetUnlocked(unlocked)
 	end
@@ -597,6 +603,9 @@ function Display.ResetSpots()
 	end
 	if ns.ManaCue then
 		ns.ManaCue.Reset()
+	end
+	if ns.TrackingCue then
+		ns.TrackingCue.Reset()
 	end
 	if ns.TotemPicker then
 		ns.TotemPicker.Reset()
@@ -648,6 +657,9 @@ function Display.ApplyScales()
 	end
 	if ns.ManaCue then
 		ns.ManaCue.Place()
+	end
+	if ns.TrackingCue then
+		ns.TrackingCue.Place()
 	end
 	if ns.TotemPicker then
 		ns.TotemPicker.Place()

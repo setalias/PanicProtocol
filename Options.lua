@@ -760,6 +760,50 @@ local function BuildMana(page)
 	end, Percent)
 end
 
+local function BuildTracking(page)
+	KeepLock(page:Buttons({
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
+			ns.TrackingCue.Reset()
+		end },
+		{ L["Preview"], 100, function()
+			ns.TrackingCue.Preview(not ns.TrackingCue.Preview())
+		end },
+	}))
+	page:Section(L["Gathering"])
+	page:Text(L["Only between fights. Click the popup to turn tracking on."], 11)
+	page:Check(L["Show it"], L["Your tracking's icon pops up when it is off on the minimap."], function()
+		return ns.db.tracking.enabled ~= false
+	end, function(v)
+		ns.db.tracking.enabled = v and true or false
+		ns.TrackingCue.Refresh()
+	end)
+	page:Check(ns.Loc("Find Herbs"), nil, function()
+		return ns.db.tracking.herbs ~= false
+	end, function(v)
+		ns.db.tracking.herbs = v and true or false
+		ns.TrackingCue.Refresh()
+	end)
+	page:Check(ns.Loc("Find Minerals"), L["With both, either one on is enough: the game runs one at a time."], function()
+		return ns.db.tracking.minerals ~= false
+	end, function(v)
+		ns.db.tracking.minerals = v and true or false
+		ns.TrackingCue.Refresh()
+	end)
+	page:Check(L["In dungeons and raids too"], nil, function()
+		return ns.db.tracking.instances == true
+	end, function(v)
+		ns.db.tracking.instances = v and true or false
+		ns.TrackingCue.Refresh()
+	end)
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
+		return ns.db.tracking.scale or 1
+	end, function(v)
+		ns.db.tracking.scale = Round(v)
+		ns.TrackingCue.Place()
+	end, Percent)
+end
+
 local function BuildStorm(page)
 	page:Section(L["Stormstrike"])
 	page:Toggle("enabled", L["Stormstrike cue"], L["Shows while Stormstrike is on your target, so you shock next."],
@@ -881,6 +925,8 @@ local PAGES = {
 		build = BuildHealth },
 	{ key = "mana", label = L["Low mana"], subtitle = L["Healer mode: your mana percent when it runs low."],
 		build = BuildMana },
+	{ key = "tracking", label = L["Gathering"], subtitle = L["Find Herbs off? One click turns it back on."],
+		build = BuildTracking },
 	{ key = "storm", label = L["Stormstrike"], subtitle = L["The cue that says shock now."], build = BuildStorm,
 		db = DB("storm") },
 	{ key = "weapon", label = L["Weapon buff"], subtitle = L["Imbue gone."], build = BuildReminders,
@@ -922,7 +968,8 @@ local function ApplyAll()
 	local steps = {
 		{ ns.Keybinds, "Scan" }, { ns.TotemRange, "Build" }, { ns.Display, "ApplyScales" }, { ns.AlertMover, "Apply" },
 		{ ns.CDM, "ApplyHide" }, { ns.StormAura, "Build" }, { ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" },
-		{ ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" }, { ns.TotemPicker, "Rebuild" }, { ns.TotemPicker, "Place" },
+		{ ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" }, { ns.TrackingCue, "Place" }, { ns.TotemPicker, "Rebuild" },
+		{ ns.TotemPicker, "Place" },
 		{ ns.TotemPicker, "ApplyFade" }, { ns.HUD, "PlaceGroup" }, { ns.HUD, "ApplyClicks" }, { ns.HUD, "Relayout" },
 		{ ns.Display, "Refresh" },
 	}
