@@ -1329,6 +1329,41 @@ do
 	Check("hand unlock stays after EllesmereUI closes", ns.db.locked == false)
 	ns.Display.SetUnlocked(false)
 end
+do
+	-- Spec: the spellbook picks the mode, a swap switches it, the setting pins it.
+	Check("Stormstrike known: Enhancement", ns.Spec.Mode() == "enh" and ns.Spec.Setting() == "auto")
+	local hadSS = state.known["Stormstrike"]
+	IDS["Riptide"] = 61295
+	state.known["Stormstrike"], state.known["Riptide"] = nil, true
+	local wasCombat = state.combat
+	state.combat = true
+	Fire("SPELLS_CHANGED")
+	Check("a swap seen in a fight waits", ns.Spec.Mode() == "enh")
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Check("Riptide without Stormstrike: Restoration", ns.Spec.Resto())
+	Check("healer mode: Water Shield is the shield", ns.Detect.ShieldKey() == "water")
+	Check("healer mode: no weapon popup", ns.Reminders.HandUsable(1) == false)
+	state.combat = true
+	Check("healer mode: fight HUD stays down", ns.HUD.Up() == false)
+	state.combat = false
+	ns.Spec.Set("enh")
+	Check("pinned Enhancement wins over the spellbook", ns.Spec.Mode() == "enh")
+	ns.Spec.Set("resto")
+	state.known["Stormstrike"], state.known["Riptide"] = hadSS, nil
+	Fire("SPELLS_CHANGED")
+	Check("pinned Restoration holds after swapping back", ns.Spec.Resto())
+	ns.Spec.Set("auto")
+	Check("automatic again: Enhancement", ns.Spec.Mode() == "enh")
+	state.known["Stormstrike"] = nil
+	Fire("SPELLS_CHANGED")
+	Check("neither tree's spell: the last mode stays", ns.Spec.Mode() == "enh")
+	state.known["Stormstrike"] = hadSS
+	state.combat = wasCombat
+	for i = #ns.db.log, 1, -1 do
+		if ns.db.log[i]:find("Spec: ", 1, true) then table.remove(ns.db.log, i) end
+	end
+end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)

@@ -219,7 +219,9 @@ end
 
 -- True when a hand's popup can show at all (popup on, imbue known, a weapon in that hand).
 function Reminders.HandUsable(hand)
-	return ns.db.weapon.enabled and KnowsImbue() and (hand == 1 or OffHandWeapon()) and true or false
+	-- Not in healer mode: a healer's weapon carries no imbue worth a popup.
+	return ns.db.weapon.enabled and not ns.Spec.Resto() and KnowsImbue() and (hand == 1 or OffHandWeapon()) and true
+		or false
 end
 
 -- Shows or hides one hand's popup.

@@ -29,6 +29,7 @@ Locales\deDE.lua
 Locales\frFR.lua
 Locales\esES.lua
 Spells.lua
+Spec.lua
 Icon.lua
 CDM.lua
 Detect.lua

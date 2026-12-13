@@ -4,7 +4,7 @@
 -- The addon log (ns.Log), the probe and the monster data are English only.
 return {
 	code = {
-		"Core.lua", "Spells.lua", "Icon.lua", "CDM.lua", "Detect.lua", "Reminders.lua", "Matchup.lua",
+		"Core.lua", "Spells.lua", "Spec.lua", "Icon.lua", "CDM.lua", "Detect.lua", "Reminders.lua", "Matchup.lua",
 		"Keybinds.lua", "HUD.lua", "TotemRange.lua", "Display.lua", "AlertMover.lua", "HealthCue.lua",
 		"StormAura.lua", "Options.lua", "Commands.lua", "TotemPicker.lua",
 	},

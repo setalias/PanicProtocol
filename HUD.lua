@@ -1720,6 +1720,9 @@ local function Wanted(combat, target)
 	if not (ns.db.enabled and db.enabled) then
 		return false
 	end
+	if ns.Spec.Resto() then
+		return false -- the matchup panel is the Enhancement fight HUD: healer mode leaves it down
+	end
 	if combat then
 		return true
 	end

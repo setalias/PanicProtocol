@@ -409,12 +409,64 @@ local function Decisions(lines)
 		.. D(m.stormIID) .. " gone=" .. D(m.stormGone)
 end
 
+-- What a healer mode could read: your mana, the group's health, range, death, debuffs, heals.
+local function HealerFacts(lines)
+	lines[#lines + 1] = "[healer reads]"
+	lines[#lines + 1] = "  mode = " .. D(ns.Spec.Mode()) .. " setting = " .. D(ns.Spec.Setting()) .. " enh: "
+		.. table.concat(ns.Spec.Found("enh"), ", ") .. " resto: " .. table.concat(ns.Spec.Found("resto"), ", ")
+	local known = {}
+	for _, name in ipairs({ "Healing Wave", "Lesser Healing Wave", "Chain Heal", "Riptide", "Earth Shield",
+		"Nature's Swiftness", "Mana Tide Totem", "Mana Tide", "Cure Poison", "Cure Disease", "Purge",
+		"Ancestral Spirit", "Tranquil Air Totem", "Windfury Totem", "Healing Stream Totem", "Stoneskin Totem",
+		"Totemic Call", "Call of the Ancestors", "Water Shield", "Lava Burst" }) do
+		local info = ns.Spells.Info(name)
+		known[#known + 1] = name .. "=" .. (info and D(info.spellID) or "no")
+	end
+	lines[#lines + 1] = "  spellbook: " .. table.concat(known, ", ")
+	Call(lines, "UnitPower(player,0)", UnitPower, "player", 0)
+	Call(lines, "UnitPowerPercent(player,0)", _G.UnitPowerPercent, "player", 0)
+	Call(lines, "IsSpellUsable(Healing Wave)", C_Spell and C_Spell.IsSpellUsable, ns.Loc("Healing Wave"))
+	Call(lines, "GetSpellPowerCost(Healing Wave)", C_Spell and C_Spell.GetSpellPowerCost, ns.Loc("Healing Wave"))
+	Call(lines, "IsInRaid", _G.IsInRaid)
+	Call(lines, "GetNumGroupMembers", _G.GetNumGroupMembers)
+	Call(lines, "C_Spell.GetSpellCooldown(Nature's Swiftness)", C_Spell and C_Spell.GetSpellCooldown,
+		ns.Loc("Nature's Swiftness"))
+	local seen = 0
+	for _, unit in ipairs({ "party1", "party2", "raid1", "raid2", "focus", "targettarget" }) do
+		if seen < 3 and UnitExists(unit) then
+			seen = seen + 1
+			Call(lines, "UnitClass(" .. unit .. ")", UnitClass, unit)
+			Call(lines, "UnitHealth(" .. unit .. ")", UnitHealth, unit)
+			Call(lines, "UnitHealthPercent(" .. unit .. ")", _G.UnitHealthPercent, unit)
+			Call(lines, "UnitIsDeadOrGhost(" .. unit .. ")", UnitIsDeadOrGhost, unit)
+			Call(lines, "UnitInRange(" .. unit .. ")", _G.UnitInRange, unit)
+			Call(lines, "UnitIsConnected(" .. unit .. ")", _G.UnitIsConnected, unit)
+			Call(lines, "UnitGetIncomingHeals(" .. unit .. ")", _G.UnitGetIncomingHeals, unit)
+			Call(lines, "UnitThreatSituation(" .. unit .. ")", _G.UnitThreatSituation, unit)
+			Call(lines, "UnitGroupRolesAssigned(" .. unit .. ")", _G.UnitGroupRolesAssigned, unit)
+			Call(lines, "IsSpellInRange(Healing Wave," .. unit .. ")", C_Spell and C_Spell.IsSpellInRange,
+				ns.Loc("Healing Wave"), unit)
+			Call(lines, "UnitPosition(" .. unit .. ")", UnitPosition, unit)
+			local U = C_UnitAuras or {}
+			local ok, a = ns.Try(U.GetDebuffDataByIndex, unit, 1)
+			AuraFields(lines, "debuff 1 on " .. unit, ok and a or nil)
+			if ok and type(a) == "table" then
+				Call(lines, "  debuff 1 dispelName", function()
+					return a.dispelName
+				end)
+			end
+		end
+	end
+	lines[#lines + 1] = "  group units read = " .. seen
+end
+
 -- One full snapshot as text lines.
 function Probe.Snapshot(why)
 	local lines = {}
 	lines[#lines + 1] = "=== " .. (type(date) == "function" and date("%Y-%m-%d %H:%M:%S") or "?") .. "  " .. why
 		.. (ns.InCombat() and "  (IN COMBAT)" or "  (out of combat)") .. "  v" .. ns.Kit.Version(ns.ADDON)
-	local parts = { Client, SpellFacts, PlayerAuras, TargetAuras, Totems, CooldownManager, HudFacts, Decisions }
+	local parts = { Client, SpellFacts, PlayerAuras, TargetAuras, Totems, CooldownManager, HudFacts, HealerFacts,
+		Decisions }
 	for _, part in ipairs(parts) do
 		local ok, err = pcall(part, lines)
 		if not ok then
