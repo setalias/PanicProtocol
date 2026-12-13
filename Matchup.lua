@@ -142,7 +142,46 @@ Matchup.PROFILES = {
 		offense = { "Stormstrike", "Earth Shock", "Flame Shock", "Frost Shock" },
 		survival = SURVIVE,
 	},
+	-- Healer mode (Restoration, sandy 2026-12-12): the totems are for your own party of five, and
+	-- the spell row is what a healer times, not shocks. Which of the two applies follows who is
+	-- in your party (Matchup.HealKey). No fire totem by default: it would cost mana every minute.
+	-- Totem picks are classic habits, UNVERIFIED on Forever; both are yours to change on the
+	-- Matchups page.
+	HEALMELEE = {
+		plan = L["Totems down  |  Mana Tide when low"],
+		totems = { "Windfury Totem", "Strength of Earth Totem", "Mana Spring Totem" },
+		priority = {},
+		offense = { "Nature's Swiftness", "Mana Tide Totem" },
+		survival = SURVIVE,
+		fireRow = {},
+		heal = true,
+	},
+	HEALCASTER = {
+		plan = L["Totems down  |  Mana Tide when low"],
+		totems = { "Mana Spring Totem", "Tranquil Air Totem" },
+		priority = {},
+		offense = { "Nature's Swiftness", "Mana Tide Totem" },
+		survival = SURVIVE,
+		fireRow = {},
+		heal = true,
+	},
 }
+
+-- The healer matchups (your party, not an enemy).
+Matchup.HEAL = { HEALMELEE = true, HEALCASTER = true }
+-- Party classes that swing weapons: one of them makes it a melee group.
+local MELEE_CLASS = { WARRIOR = true, ROGUE = true }
+
+-- The healer matchup for your party right now: melee group when a Warrior or Rogue is in it.
+function Matchup.HealKey()
+	for i = 1, 4 do
+		local ok, _, class = pcall(UnitClass, "party" .. i)
+		if ok and type(class) == "string" and not ns.IsSecret(class) and MELEE_CLASS[class] then
+			return "HEALMELEE"
+		end
+	end
+	return "HEALCASTER"
+end
 
 -- The monster matchups (not player classes).
 Matchup.MONSTER = { FIGHT = true, CASTER = true }
@@ -400,7 +439,7 @@ end
 function Matchup.Advice(key, known, current)
 	known = known or Matchup.Known
 	local weights = {}
-	if not ns.versus then -- a pinned matchup stands alone
+	if not ns.versus and not Matchup.HEAL[key] then -- a pinned matchup stands alone; so does your party's
 		for class, n in pairs(Matchup.RosterClasses()) do
 			weights[class] = n
 		end
@@ -1002,6 +1041,10 @@ function Matchup.Current()
 	local pinned = ns.versus -- pinned for this session only
 	if pinned and Matchup.PROFILES[pinned] then
 		return Matchup.Profile(pinned), pinned, t
+	end
+	if ns.Spec.Resto() then -- healer mode: the HUD is about your party, whoever you target
+		local key = Matchup.HealKey()
+		return Matchup.Profile(key), key, t
 	end
 	if t.player and t.class and Matchup.PROFILES[t.class] then
 		return Matchup.Profile(t.class), t.class, t

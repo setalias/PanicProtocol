@@ -65,6 +65,14 @@ ns.DEFAULTS = {
 		scale = 1,
 		point = nil, -- default: just under the shield popup
 	},
+	mana = {
+		enabled = true, -- healer mode: your mana percent pops up below the threshold (sandy 2026-12-12)
+		threshold = 35, -- percent
+		outOfCombat = false, -- also between fights
+		size = 40,
+		scale = 1,
+		point = nil, -- default: left of the low health cue
+	},
 	picker = {
 		enabled = true, -- totem picker bar (sandy 2026-12-11, replaces TotemTimers)
 		elements = true, -- one button per element with a flyout; off leaves only the pins

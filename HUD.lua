@@ -307,7 +307,8 @@ local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] =
 	["Fire Nova Totem"] = 15, ["Fire Nova"] = 10,
 	-- Totems with a cooldown of their own (classic values, UNVERIFIED on Forever; the game's
 	-- own numbers replace them once read out of combat).
-	["Grounding Totem"] = 15, ["Earthbind Totem"] = 15, ["Stoneclaw Totem"] = 30 }
+	["Grounding Totem"] = 15, ["Earthbind Totem"] = 15, ["Stoneclaw Totem"] = 30,
+	["Nature's Swiftness"] = 180, ["Mana Tide Totem"] = 300 }
 local SHOCKS = { ["Earth Shock"] = true, ["Flame Shock"] = true, ["Frost Shock"] = true }
 local cdUntil = {} -- spell name -> GetTime when its cooldown ends (from your casts)
 local sceneFakes = nil -- what a settings preview faked (HUD.Preview), to take back
@@ -492,7 +493,7 @@ local function Priority(profile, advice, target)
 	-- They are casting: Earth Shock stops it, ahead of everything else. Not on a monster that
 	-- can't be interrupted (or shrugs off Nature): then Grounding, when it is one of your totems,
 	-- may eat the spell instead (UNVERIFIED which casts it catches).
-	if enemy and ns.db.hud.interrupt ~= false and ns.Now() < castingTill then
+	if enemy and ns.db.hud.interrupt ~= false and ns.Now() < castingTill and not profile.heal then
 		local immune = profile.immune or {}
 		if not profile.noInterrupt and not immune.nature
 			and Get(C_Spell.GetSpellTexture, ns.Loc("Earth Shock")) ~= nil and not Busy("Earth Shock") then
@@ -986,7 +987,9 @@ local function Layout(profile, advice, armed)
 	local offense = profile.offense
 	if armed then
 		totems = With(advice, Matchup.TotemKit(Known))
-		offense = With(profile.offense, Matchup.OffenseKit())
+		if not profile.heal then -- a healer's row has no spare shocks
+			offense = With(profile.offense, Matchup.OffenseKit())
+		end
 	end
 	local n = 0
 	local main = #advice -- your four keep full spots; the rest of the grid packs small
@@ -1019,7 +1022,7 @@ local function Layout(profile, advice, armed)
 	local mainOffense = #profile.offense
 	for _, row in ipairs({ "offense", "fire" }) do
 		local i = 0
-		for _, entry in ipairs(row == "offense" and offense or Matchup.FIRE_ROW) do
+		for _, entry in ipairs(row == "offense" and offense or profile.fireRow or Matchup.FIRE_ROW) do
 			-- An entry may list alternatives ({ "Fire Nova Totem", "Fire Nova" }): the first one you know.
 			local name = entry
 			if type(entry) == "table" then
@@ -1310,10 +1313,17 @@ local function RefreshThreats(profile, show)
 end
 HUD.RefreshThreats = RefreshThreats
 
+local HEAL_ICON = "Interface\\Icons\\Spell_Nature_MagicImmunity" -- Healing Wave
+
 -- Header text and art for the matchup.
 local function RefreshHeader(key, profile, target)
 	local icon = parts.classIcon
-	if not Matchup.MONSTER[key] and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[key] then
+	if Matchup.HEAL[key] then
+		icon:SetTexture(SpellTexture("Healing Wave") or HEAL_ICON)
+		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		parts.title:SetText(L["Restoration"])
+		parts.title:SetTextColor(ClassColor("SHAMAN"))
+	elseif not Matchup.MONSTER[key] and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[key] then
 		if not pcall(icon.SetAtlas, icon, "classicon-" .. key:lower()) or not icon:GetAtlas() then
 			local c = _G.CLASS_ICON_TCOORDS[key]
 			icon:SetTexture(CLASS_ICONS)
@@ -1378,7 +1388,9 @@ local function RefreshBars(key)
 	FillBar(parts.health, "player")
 	FillBar(parts.mana, "player", true)
 	FillBar(parts.target, "target")
-	if not Matchup.MONSTER[key] then
+	if Matchup.HEAL[key] then
+		parts.target:SetStatusBarColor(0.2, 0.75, 0.3) -- healer mode: your target is who you heal
+	elseif not Matchup.MONSTER[key] then
 		parts.target:SetStatusBarColor(ClassColor(key))
 	else
 		parts.target:SetStatusBarColor(0.8, 0.2, 0.2)
@@ -1719,9 +1731,6 @@ local function Wanted(combat, target)
 	local db = ns.db.hud
 	if not (ns.db.enabled and db.enabled) then
 		return false
-	end
-	if ns.Spec.Resto() then
-		return false -- the matchup panel is the Enhancement fight HUD: healer mode leaves it down
 	end
 	if combat then
 		return true
