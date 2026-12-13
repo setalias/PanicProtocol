@@ -59,7 +59,7 @@ local MIN_W, MIN_H, MAX_W, MAX_H = 660, 500, 1200, 900
 local HEADER_H, NAV_W, FOOTER_H = 92, 220, 46 -- HEADER_H: the default; opts.headerHeight changes it
 local ROW_H, PAD = 30, 20
 local SEARCH_H, FOOT_H, OUTLINE_H = 44, 32, 20 -- the search box strip, the nav's foot, a section entry
-local SUITE_W, SUITE_H, DIM = 28, 20, 0.4 -- a switcher button in the nav's foot; how dark its art sits
+local SUITE_SIZE, REST = 24, 0.8 -- a switcher button in the nav's foot; how bright it sits until hovered
 local MAX_HITS = 60
 -- Font sizes, close to EllesmereUI's scale (sandy 2026-12-06: ours read too large).
 local F = { title = 20, subtitle = 11, nav = 12, heading = 12, label = 12, note = 10, section = 10, button = 11 }
@@ -2097,6 +2097,15 @@ function Kit.SuiteBadge(entry)
 	return caps:sub(1, 4)
 end
 
+-- The family's lettered badge for an addon key (media/badge_<initials>.tga, painted by
+-- tools/make-badges.py), or nil when the kit has none. Addons use it for their minimap button,
+-- and their TOC IconTexture points at the same file.
+local BADGES = { BN = true, PYB = true, PP = true, TR = true, GS = true }
+function Kit.BadgeIcon(key)
+	local initials = Kit.SuiteBadge({ key = key })
+	return BADGES[initials] and (Kit.MEDIA .. "badge_" .. initials) or nil
+end
+
 -- Closes this window and opens another addon's in the same spot.
 function Window:SwitchTo(entry)
 	local win = self.frame
@@ -2137,7 +2146,7 @@ function Window:CreateNavFoot(nav)
 		local fs = Text(foot, F.note, C.dim)
 		fs:SetPoint("LEFT", 18, 0)
 		-- Stop short of the switcher buttons; a long test version is cut rather than overlapped.
-		fs:SetPoint("RIGHT", -(12 + #others * (SUITE_W + 4) + 2), 0)
+		fs:SetPoint("RIGHT", -(12 + #others * (SUITE_SIZE + 4) + 2), 0)
 		fs:SetWordWrap(false)
 		fs:SetText(self.version)
 		fs:SetAlpha(0.8)
@@ -2145,44 +2154,34 @@ function Window:CreateNavFoot(nav)
 	self.suiteButtons = {} -- for tests
 	for i, e in ipairs(others) do
 		local b = CreateFrame("Button", nil, foot)
-		b:SetSize(SUITE_W, SUITE_H)
-		b:SetPoint("RIGHT", -(12 + (i - 1) * (SUITE_W + 4)), 0)
-		-- The addon's own art, dimmed, behind its initials in gold: tells the addons apart at a glance.
+		b:SetSize(SUITE_SIZE, SUITE_SIZE)
+		b:SetPoint("RIGHT", -(12 + (i - 1) * (SUITE_SIZE + 4)), 0)
+		-- The family's lettered badge (the same one its minimap button wears). An addon the kit has
+		-- no badge for gets its initials in gold on a plain dark tile.
 		local icon = b:CreateTexture(nil, "ARTWORK")
 		icon:SetAllPoints()
-		local texture = e.icon or "Interface\\Icons\\INV_Misc_QuestionMark"
-		icon:SetTexture(texture)
-		-- The game's own icons carry a border; an addon's painted icon does not. Either way, crop to
-		-- the button's wide shape so the art isn't squashed.
-		local inset = 0
-		if type(texture) ~= "string" or texture:lower():find("interface\\icons\\", 1, true) then
-			inset = 0.08
+		local texture = Kit.BadgeIcon(e.key)
+		if texture then
+			icon:SetTexture(texture)
+		else
+			icon:SetColorTexture(C.box[1], C.box[2], C.box[3], 1)
+			local fs = b:CreateFontString(nil, "OVERLAY")
+			fs:SetFont(_G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 10, "OUTLINE")
+			fs:SetPoint("CENTER", 1, 0)
+			fs:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
+			fs:SetText(Kit.SuiteBadge(e))
+			Outline(b, C.border)
 		end
-		local band = (1 - 2 * inset) * SUITE_H / SUITE_W
-		icon:SetTexCoord(inset, 1 - inset, 0.5 - band / 2, 0.5 + band / 2)
-		icon:SetVertexColor(DIM, DIM, DIM)
-		local badge = b:CreateFontString(nil, "OVERLAY")
-		badge:SetFont(_G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 11, "OUTLINE")
-		badge:SetPoint("CENTER", 1, 0)
-		badge:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
-		badge:SetShadowOffset(1, -1)
-		badge:SetShadowColor(0, 0, 0, 1)
-		badge:SetText(Kit.SuiteBadge(e))
-		b.badge = badge
-		local paint = Outline(b, C.border)
+		icon:SetVertexColor(REST, REST, REST)
 		b:SetScript("OnEnter", function()
-			paint(C.gold)
-			icon:SetVertexColor(DIM + 0.25, DIM + 0.25, DIM + 0.25)
-			badge:SetTextColor(1, 0.92, 0.6)
+			icon:SetVertexColor(1, 1, 1)
 			GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
 			GameTooltip:AddLine(e.title or e.key)
 			GameTooltip:AddLine(Kit.L["Click to open its settings."], 1, 1, 1)
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function()
-			paint(C.border)
-			icon:SetVertexColor(DIM, DIM, DIM)
-			badge:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
+			icon:SetVertexColor(REST, REST, REST)
 			GameTooltip:Hide()
 		end)
 		b:SetScript("OnClick", function()

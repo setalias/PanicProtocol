@@ -13,7 +13,7 @@
 ## Category-esES: Combate
 ## Category-esMX: Combate
 ## X-Localizations: enUS, deDE, frFR, esES, esMX
-## IconTexture: Interface\Icons\Spell_Nature_EarthShock
+## IconTexture: Interface\AddOns\PanicProtocol\Libs\ForeverKit\media\badge_PP
 ## SavedVariables: PanicProtocolDB
 ## X-Curse-Project-ID: 1857876
 

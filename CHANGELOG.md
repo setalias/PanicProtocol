@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Settings: the buttons for your other Forever addons at the foot of the menu now show each one's initials (BN, PYB, PP, TR) in gold over its art, so you can tell them apart.
+- New icon: a dark round badge with the addon's initials in gold (BN, PYB, PP, TR). It is the minimap button, the AddOns list and compartment icon, and the button for each addon at the foot of the settings menu, so you can tell them apart without hovering.
 
 ## 0.2.0
 
