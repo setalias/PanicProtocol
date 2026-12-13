@@ -2,6 +2,7 @@ package-as: PanicProtocol
 
 ignore:
   - tests
+  - CONTRIBUTING.md
   - tools
   - .luacheckrc
   - .github
