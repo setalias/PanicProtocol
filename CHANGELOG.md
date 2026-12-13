@@ -7,6 +7,7 @@
 - Low mana cue (Restoration): below 35% (your pick) Mana Tide Totem's icon pops up with your mana percent, left of the low health cue. Settings > Low mana, preview under Preview > Healer.
 - Gathering popup: when Find Herbs (or Find Minerals) is off on your minimap, its icon pops up between fights. Click it to turn tracking back on. Never in a fight, on a flight path, while dead, or in dungeons and raids (your pick). Settings > Gathering.
 - As Restoration the shield popup asks for Water Shield, and the Stormstrike cue, Lightning Bolt popup and weapon buff popup stay away.
+- As Restoration, Unlock and /panic test show the healer strip and healer cues.
 
 ## 0.1.3
 
