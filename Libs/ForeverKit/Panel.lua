@@ -11,8 +11,9 @@
 --     db = function() return db end,      -- optional, with pointKey / sizeKey: remembers them
 --     pointKey = "listPoint", sizeKey = "listSize",
 --     resize = { minW, minH, maxW, maxH },-- optional: a grip in the bottom right corner
---     buttons = { { "Label", width, onClick }, ... },  -- footer buttons, left to right
---     close = true,                       -- a Close button on the right of the footer (default)
+--     buttons = { { "Label", width, onClick, primary = true }, ... },  -- footer, left to right:
+--                                         -- quiet words with bars between; primary = the one gold button
+--     close = true,                       -- Close on the right of the footer (default)
 --     onSized = fn(panel),                -- after the player dragged the grip
 --   })
 --   P.frame  P.header  P.body  P.footer  P.buttons[i]  P.title
@@ -27,7 +28,7 @@ if not Kit then
 end
 
 local C = Kit.COLORS
-local HEADER_H, FOOTER_H, PAD = 30, 40, 12
+local HEADER_H, FOOTER_H, PAD = 30, 30, 12
 
 local Panel = Kit.Panel or {}
 Kit.Panel = Panel
@@ -136,35 +137,43 @@ function Panel:CreateHeader(height, title)
 	self.header, self.closeX = header, close
 end
 
--- The footer: the panel's own buttons from the left, Close on the right.
+-- The footer, slim and with no line over it: the panel's own buttons from the left, Close on the
+-- right. Every one is quiet words (Kit.TextLink) with a thin bar between neighbours, except a
+-- primary one: the gold button for the window's main action. self.bars[i] is the bar before
+-- button i, if any.
 function Panel:CreateFooter(defs, withClose)
 	local win = self.frame
 	local footer = CreateFrame("Frame", nil, win)
 	footer:SetPoint("BOTTOMLEFT")
 	footer:SetPoint("BOTTOMRIGHT")
 	footer:SetHeight(FOOTER_H)
-	local line = Kit.Tex(footer, C.line, "ARTWORK")
-	line:SetHeight(1)
-	line:SetPoint("TOPLEFT")
-	line:SetPoint("TOPRIGHT")
-	self.footer, self.buttons = footer, {}
-	local previous
+	self.footer, self.buttons, self.bars = footer, {}, {}
+	local previous, previousPrimary
 	for i, d in ipairs(defs or {}) do
-		local b = Kit.FlatButton(footer, d[1], d[2], d[3])
-		b:SetHeight(24)
-		if previous then
-			b:SetPoint("LEFT", previous, "RIGHT", 8, 0)
+		local b
+		if d.primary then
+			b = Kit.PrimaryButton(footer, d[1], d[2], d[3])
+			b:SetHeight(24)
 		else
+			b = Kit.TextLink(footer, d[1], d[3])
+		end
+		if not previous then
 			b:SetPoint("LEFT", PAD, 0)
+		elseif d.primary or previousPrimary then
+			b:SetPoint("LEFT", previous, "RIGHT", 12, 0)
+		else
+			local bar = Kit.Bar(footer)
+			bar:SetPoint("LEFT", previous, "RIGHT", 6, 0)
+			b:SetPoint("LEFT", bar, "RIGHT", 6, 0)
+			self.bars[i] = bar
 		end
 		self.buttons[i] = b
-		previous = b
+		previous, previousPrimary = b, d.primary
 	end
 	if withClose ~= false then
-		local close = Kit.FlatButton(footer, Kit.L["Close"], 80, function()
+		local close = Kit.TextLink(footer, Kit.L["Close"], function()
 			win:Hide()
 		end)
-		close:SetHeight(24)
 		close:SetPoint("RIGHT", self.resize and -PAD - 10 or -PAD, 0)
 		self.closeButton = close
 	end
@@ -254,7 +263,7 @@ function Panel:Create(opts)
 	end
 	local body = CreateFrame("Frame", nil, win)
 	body:SetPoint("TOPLEFT", PAD, -headerH - 8)
-	body:SetPoint("BOTTOMRIGHT", -PAD, FOOTER_H + 6)
+	body:SetPoint("BOTTOMRIGHT", -PAD, FOOTER_H + 4)
 	self.body = body
 	win:Hide()
 end
