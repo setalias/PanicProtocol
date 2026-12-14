@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2
 
 - New icon: painted art (a lightning totem) replaces the lettered badge on the minimap button, in the AddOns list and in the settings menu.
 - Fixed: the green and red totem range dots changed a second or two late when you walked in or out of a totem. In the open world they now follow your position at once.
