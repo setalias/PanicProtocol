@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: if a fight started while PanicProtocol was unlocked for moving (by hand or through EllesmereUI's unlock mode), the bars stayed in move mode and you could not click them. A fight now locks everything first, like EllesmereUI does, so the bars are clickable right away.
+
 ## 0.2.2
 
 - New icon: painted art (a lightning totem) replaces the lettered badge on the minimap button, in the AddOns list and in the settings menu.

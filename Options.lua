@@ -1148,6 +1148,13 @@ function Options.EllesmereUnlock(active)
 	end
 	Options.SyncLock()
 end
+-- A fight started while unlocked (by hand or by EllesmereUI): lock everything so it is clickable.
+-- Stays locked after the fight; unlock again by hand or by reopening EllesmereUI's unlock mode.
+function Options.LockForFight()
+	euiOpened = false
+	ns.Display.SetUnlocked(false)
+	Options.SyncLock()
+end
 ns.On("PLAYER_LOGIN", function()
 	local eui = _G.EllesmereUI
 	if type(eui) == "table" and type(eui.RegisterUnlockModeListener) == "function" then

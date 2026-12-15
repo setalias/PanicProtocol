@@ -242,6 +242,17 @@ ns.On = Kit.NewEvents(function(message)
 	ns.Log("Error: " .. message)
 end)
 
+-- A fight is starting while the pieces are unlocked for moving: lock them first, like
+-- EllesmereUI does, so the bars are clickable for the fight (sandy 2026-12-15). Registered here,
+-- before every other file's PLAYER_REGEN_DISABLED handler, so the HUD and cues set up their
+-- click buttons already locked. Combat lockdown starts after this event, so it is the last
+-- moment secure frames can still change.
+ns.On("PLAYER_REGEN_DISABLED", function()
+	if ns.db and ns.db.locked == false and ns.Options and ns.Options.LockForFight then
+		ns.Options.LockForFight()
+	end
+end)
+
 -- Handlers that run once the saved settings are ready.
 local readyHandlers = {}
 

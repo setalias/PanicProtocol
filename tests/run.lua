@@ -1339,6 +1339,24 @@ do
 	ns.Display.SetUnlocked(false)
 end
 do
+	-- A fight starting while unlocked locks everything first, so the bars are clickable.
+	ns.Display.SetUnlocked(true)
+	Check("unlocked before the fight", ns.db.locked == false and ns.HUD.parts.group.scripts.OnDragStart ~= nil)
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	Check("fight start locks the pieces", ns.db.locked == true)
+	Check("fight start: totem group no longer drags", ns.HUD.parts.group.scripts.OnDragStart == nil)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Check("still locked after the fight", ns.db.locked == true)
+	-- Opened by EllesmereUI: the fight locks it, EllesmereUI closing later changes nothing.
+	ns.Options.EllesmereUnlock(true)
+	Fire("PLAYER_REGEN_DISABLED")
+	Check("fight locks an EllesmereUI unlock too", ns.db.locked == true)
+	ns.Options.EllesmereUnlock(false)
+	Check("EllesmereUI closing after the fight leaves it locked", ns.db.locked == true)
+end
+do
 	-- Spec: the spellbook picks the mode, a swap switches it, the setting pins it.
 	Check("Stormstrike known: Enhancement", ns.Spec.Mode() == "enh" and ns.Spec.Setting() == "auto")
 	local hadSS = state.known["Stormstrike"]
