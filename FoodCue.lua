@@ -16,6 +16,10 @@ local SIZE = 39 -- like the weapon, totem and tracking popups
 local DEFAULT_SPOT = { "CENTER", "CENTER", 48, 200 } -- right of the tracking popup
 local FALLBACK_ICON = 133943 -- a meal
 local WELL_FED_IDS = { 19705, 1249927 } -- classic Well Fed, and the one sandy's probe showed
+-- Buffs that outdo your food's Spirit: while one is on you, no popup (sandy 2026-12-16, with
+-- Divine Spirit up: "if a more powerful spell is active than my drink then don't bring up the popup").
+local STRONGER = { 14752, 14818, 14819, 27841, 27681 } -- Divine Spirit ranks, Prayer of Spirit
+FoodCue.STRONGER = STRONGER
 local LEARN_WINDOW = 45 -- seconds from using an item to Well Fed (eating takes up to 30)
 
 local icon, click
@@ -61,6 +65,21 @@ function FoodCue.Fed()
 		end
 		local name = aura.name
 		if not ns.IsSecret(name) and wanted[name] then
+			return true
+		end
+	end
+	return false
+end
+
+-- True when a buff that outdoes your food is on you (out of combat, readable).
+function FoodCue.Covered()
+	local UA = _G.C_UnitAuras
+	if ns.InCombat() or not (UA and type(UA.GetPlayerAuraBySpellID) == "function") then
+		return false
+	end
+	for _, id in ipairs(STRONGER) do
+		local ok, aura = pcall(UA.GetPlayerAuraBySpellID, id)
+		if ok and aura ~= nil and not ns.IsSecret(aura) then
 			return true
 		end
 	end
@@ -212,7 +231,7 @@ function FoodCue.Refresh()
 		if fed ~= nil then
 			wasFed = fed
 		end
-		want = fed == false
+		want = fed == false and not FoodCue.Covered()
 	end
 	FoodCue.want = want or nil
 	if want then

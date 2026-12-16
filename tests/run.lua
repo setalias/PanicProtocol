@@ -1699,6 +1699,12 @@ do
 	FC.Refresh()
 	Check("Well Fed gone again: popup, set to eat that food", FC.want == true
 		and _G.PanicProtocolFoodClick:GetAttribute("item") == "item:13931")
+	IDS["Divine Spirit"] = 14819
+	state.playerAuras["Divine Spirit"] = { name = "Divine Spirit", spellId = 14819 }
+	FC.Refresh()
+	Check("Divine Spirit up: no food popup", FC.want == nil)
+	state.playerAuras["Divine Spirit"] = nil
+	FC.Refresh()
 	state.combat = true
 	Fire("PLAYER_REGEN_DISABLED")
 	FC.Refresh()
