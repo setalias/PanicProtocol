@@ -47,6 +47,14 @@
 -- The family. Kit.RegisterSuite({ key, title, icon, open = fn(), window = fn() -> window }) names
 -- an addon's settings window. Every kit window shows the other registered addons as small icons
 -- at the foot of its left column; a click opens that addon's window in the same spot.
+--
+-- One menu for several addons. An entry may also name host = "OtherAddon", pages = { group def,
+-- page defs... } (or a function returning them) and db = fn() -> its saved settings. While the
+-- host addon is running, the host's window lists those pages under the guest's own heading (with
+-- its power button), and the guest opens the host's window instead of its own:
+--   if Kit.OpenHosted("MyAddon", pageKey) then return end   -- else open my own window
+--   Kit.ToggleHosted("MyAddon")  Kit.HostOf("MyAddon") -> the host's window, or nil
+-- In such a window each heading is a menu item of its own: a click opens it and folds the others.
 
 local _, ns = ...
 local Kit = ns.ForeverKitLoading
@@ -61,6 +69,8 @@ local ROW_H, PAD = 30, 20
 local SEARCH_H, FOOT_H, OUTLINE_H = 44, 32, 20 -- the search box strip, the nav's foot, a section entry
 local SUITE_SIZE, REST = 24, 0.8 -- a switcher button in the nav's foot; how bright it sits until hovered
 local MAX_HITS = 60
+local POWER_ICON, POWER_BOX = 14, 30 -- a heading's power button: the icon drawn, and the square that takes the click
+local HEAD_ICON = 16 -- an addon's icon beside its heading, in a window that lists several addons
 -- Font sizes, close to EllesmereUI's scale (sandy 2026-12-06: ours read too large).
 local F = { title = 20, subtitle = 11, nav = 12, heading = 12, label = 12, note = 10, section = 10, button = 11 }
 
@@ -1181,6 +1191,7 @@ function Window:PaintPower()
 		b.Paint()
 		b.heading:SetAlpha(def.power.get() and 1 or 0.45)
 	end
+	self:PaintHeads()
 	local page = self.current and self.pages[self.current]
 	if page then
 		local off = self:IsOff(page.def)
@@ -1559,10 +1570,14 @@ end
 function Window:PowerButton(nav, def)
 	local C = theme
 	local b = CreateFrame("Button", nil, nav)
-	b:SetSize(20, 20)
+	-- A small icon in a click box as tall as the heading row (sandy: easy to hit, quiet to look at).
+	b:SetSize(POWER_BOX, POWER_BOX)
+	b:SetFrameLevel((nav:GetFrameLevel() or 1) + 5) -- over the heading's own click area
 	local icon = b:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture(Kit.MEDIA .. "power")
-	icon:SetAllPoints()
+	icon:SetSize(POWER_ICON, POWER_ICON)
+	icon:SetPoint("CENTER")
+	b.icon = icon -- for tests
 	local hover = false
 	b.Paint = function()
 		local on = def.power.get() and true or false
@@ -1591,6 +1606,86 @@ function Window:PowerButton(nav, def)
 	b.Paint()
 	self.powerButtons[def] = b
 	return b
+end
+
+-- The first page def under group def, or nil.
+function Window:FirstOf(group)
+	local inside = false
+	for _, d in ipairs(self.defs) do
+		if d.group then
+			inside = d == group
+		elseif inside and d.key then
+			return d
+		end
+	end
+	return nil
+end
+
+-- The group whose pages the nav shows in a window that lists several addons: the open page's.
+function Window:OpenGroup()
+	local def = self.current and self:PageDef(self.current) or self:FirstPage()
+	return def and self:GroupOf(def) or nil
+end
+
+-- A group heading as a menu item of its own (a window that lists several addons): the addon's
+-- icon, its name, and a click that opens its first page. Returns { button, icon, inset }.
+function Window:HeadButton(nav, def)
+	local b = CreateFrame("Button", nil, nav)
+	b:SetHeight(30)
+	local hover = Fade(b, { 1, 0.9, 0.7, 0.07 })
+	hover:SetPoint("TOPLEFT")
+	hover:SetPoint("BOTTOMLEFT")
+	hover:Hide()
+	local function Fit()
+		hover:SetWidth(WidthOf(b, NAV_W - 1) * 2 / 3)
+	end
+	Fit()
+	b:SetScript("OnSizeChanged", Fit)
+	local head = { button = b, inset = 18 }
+	local texture = Kit.BadgeIcon(def.group)
+	if texture then
+		local icon = b:CreateTexture(nil, "ARTWORK")
+		icon:SetTexture(texture)
+		icon:SetSize(HEAD_ICON, HEAD_ICON)
+		icon:SetPoint("LEFT", 16, 0)
+		head.icon = icon
+		head.inset = 16 + HEAD_ICON + 8
+	end
+	b:SetScript("OnEnter", function()
+		hover:Show()
+	end)
+	b:SetScript("OnLeave", function()
+		hover:Hide()
+	end)
+	b:SetScript("OnClick", function()
+		local first = self:FirstOf(def)
+		if first and self:OpenGroup() ~= def then
+			Sound("tab")
+			self:Select(first.key)
+		end
+	end)
+	return head
+end
+
+-- In a window that lists several addons: the open addon's heading in gold, the others plain,
+-- and an addon that is switched off with a dim icon.
+function Window:PaintHeads()
+	if not self.folding then
+		return
+	end
+	local C = theme
+	local open = self:OpenGroup()
+	for _, it in ipairs(self.navItems or {}) do
+		if it.head then
+			local c = it.group == open and C.gold or C.text
+			it.heading:SetTextColor(c[1], c[2], c[3])
+			if it.head.icon then
+				local on = not it.group.power or it.group.power.get()
+				it.head.icon:SetAlpha(on and 1 or 0.4)
+				it.head.icon:SetDesaturated(not on)
+			end
+		end
+	end
 end
 
 -- The left nav, under the logo: the search box, then a group label over each group's pages
@@ -1638,13 +1733,18 @@ function Window:CreateNav()
 	self.navItems, self.outline = {}, {}
 	for _, def in ipairs(self.defs) do
 		if def.group then
-			local fs = Text(content, F.heading, C.gold)
+			-- In a window that lists several addons the heading is a button of its own.
+			local head = self.folding and self:HeadButton(content, def) or nil
+			local fs = Text(head and head.button or content, F.heading, C.gold)
 			fs:SetText(def.group)
+			if head then
+				fs:SetPoint("LEFT", head.inset, 0)
+			end
 			local power = def.power and self:PowerButton(content, def) or nil
 			if power then
 				power.heading = fs
 			end
-			self.navItems[#self.navItems + 1] = { group = def, heading = fs, power = power }
+			self.navItems[#self.navItems + 1] = { group = def, heading = fs, power = power, head = head }
 		else
 			self.navItems[#self.navItems + 1] = { def = def, button = self:NavButton(content, def) }
 		end
@@ -1703,17 +1803,29 @@ function Window:LayoutNav()
 		return
 	end
 	local page = not self.searching and self.current and self.pages[self.current] or nil
-	local y, used = 4, 0
+	-- A window that lists several addons shows only the open one's pages.
+	local openGroup = self.folding and self:OpenGroup() or nil
+	local y, used, group = 4, 0, nil
 	for _, it in ipairs(self.navItems) do
 		if it.group then
-			it.heading:ClearAllPoints()
-			it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
+			group = it.group
+			if it.head then
+				it.head.button:ClearAllPoints()
+				it.head.button:SetPoint("TOPLEFT", 0, -(y + 1))
+				it.head.button:SetPoint("TOPRIGHT", -1, -(y + 1))
+			else
+				it.heading:ClearAllPoints()
+				it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
+			end
 			if it.power then
 				it.power:ClearAllPoints()
-				it.power:SetPoint("TOPRIGHT", -12, -(y + 8))
+				it.power:SetPoint("TOPRIGHT", -7, -(y + 3))
 			end
 			y = y + 32
+		elseif self.folding and group ~= openGroup then
+			it.button:Hide()
 		else
+			it.button:Show()
 			it.button:ClearAllPoints()
 			it.button:SetPoint("TOPLEFT", 0, -y)
 			it.button:SetPoint("TOPRIGHT", -1, -y)
@@ -2156,13 +2268,152 @@ function Kit.BadgeIcon(key)
 	return BADGES[initials] and (Kit.MEDIA .. "badge_" .. initials) or nil
 end
 
+-- The registered entry for an addon key, or nil.
+function Kit.SuiteEntry(key)
+	for _, e in ipairs(Kit.suite or {}) do
+		if e.key == key then
+			return e
+		end
+	end
+	return nil
+end
+
+-- The name a guest's page goes by in its host's window ("MyAddon:pagekey"), so two addons may
+-- both have a "help" page.
+function Kit.GuestKey(key, page)
+	return key .. ":" .. page
+end
+
+-- The pages an entry brings to its host's window, or nil.
+local function GuestPages(entry)
+	local pages = entry.pages
+	if type(pages) == "function" then
+		pages = pages()
+	end
+	return type(pages) == "table" and #pages > 0 and pages or nil
+end
+
+-- The host's settings window when addon key shows its pages there, else nil: its entry names a
+-- host that is registered too, and that window has not been built without it.
+function Kit.HostOf(key)
+	local entry = Kit.SuiteEntry(key)
+	local host = entry and type(entry.host) == "string" and entry.host ~= key and Kit.SuiteEntry(entry.host) or nil
+	if not host or type(host.window) ~= "function" or not GuestPages(entry) then
+		return nil
+	end
+	local window = host.window()
+	if type(window) ~= "table" or getmetatable(window) ~= Window or window.suite ~= host.key then
+		return nil
+	end
+	if window.frame and not (window.guests and window.guests[key]) then
+		return nil -- built before this addon registered
+	end
+	return window
+end
+
+-- Opens addon key's page (or its first) in its host's window. False when it has no host: the
+-- addon then opens its own window.
+function Kit.OpenHosted(key, page)
+	local window = Kit.HostOf(key)
+	if not window then
+		return false
+	end
+	if not window.frame then
+		window:Create()
+	end
+	local def = page and window:PageDef(Kit.GuestKey(key, page)) or nil
+	if not def then
+		-- Its last page while it is the one showing, else its first.
+		local current = window.current and window:PageDef(window.current)
+		def = current and current.guest == key and current or window.guests[key]
+	end
+	window:Open(def and def.key or nil)
+	return true
+end
+
+-- True while the host's window is open on one of addon key's pages.
+function Kit.HostedShown(key)
+	local window = Kit.HostOf(key)
+	local def = window and window:IsShown() and window.current and window:PageDef(window.current) or nil
+	return def ~= nil and def.guest == key
+end
+
+-- Opens addon key's pages in its host's window, or closes that window when they are showing.
+-- False when it has no host.
+function Kit.ToggleHosted(key)
+	local window = Kit.HostOf(key)
+	if not window then
+		return false
+	end
+	if Kit.HostedShown(key) then
+		window:Close()
+	else
+		Kit.OpenHosted(key)
+	end
+	return true
+end
+
+-- Before the nav is built: takes in the pages of every registered addon that names this window's
+-- addon as its host. Each gets its own heading; page keys become "Addon:key", and a page without
+-- a db of its own saves in the guest's. The window's own page list is left as the addon gave it.
+function Window:AdoptGuests()
+	self.guests = {}
+	if not self.suite then
+		return
+	end
+	local defs
+	for _, e in ipairs(Kit.suite or {}) do
+		local pages = e.host == self.suite and e.key ~= self.suite and GuestPages(e) or nil
+		if pages then
+			if not defs then
+				defs = {}
+				-- The window's own pages get a heading too, when the addon gave none.
+				if self.defs[1] and not self.defs[1].group then
+					defs[1] = { group = (Kit.SuiteEntry(self.suite) or {}).title or self.suite }
+				end
+				for _, d in ipairs(self.defs) do
+					defs[#defs + 1] = d
+				end
+			end
+			if not pages[1].group then
+				defs[#defs + 1] = { group = e.title or e.key }
+			end
+			for _, d in ipairs(pages) do
+				if d.group then
+					defs[#defs + 1] = d
+				elseif d.key then
+					local copy = {}
+					for k, v in pairs(d) do
+						copy[k] = v
+					end
+					copy.key = Kit.GuestKey(e.key, d.key)
+					copy.guest = e.key
+					copy.db = d.db or e.db
+					if type(d.aliases) == "table" then
+						copy.aliases = {}
+						for i, old in ipairs(d.aliases) do
+							copy.aliases[i] = Kit.GuestKey(e.key, old)
+						end
+					end
+					defs[#defs + 1] = copy
+					self.guests[e.key] = self.guests[e.key] or copy -- its first page
+				end
+			end
+		end
+	end
+	if defs then
+		self.defs = defs
+		self.folding = true
+	end
+end
+
 -- Closes this window and opens another addon's in the same spot.
 function Window:SwitchTo(entry)
 	local win = self.frame
 	local left, top = win:GetLeft(), win:GetTop()
 	self:Close()
 	entry.open()
-	local other = entry.window and entry.window()
+	local other = Kit.HostOf(entry.key) or (entry.window and entry.window())
 	if type(other) == "table" and other.frame and other.frame:IsShown() and type(left) == "number"
 		and type(top) == "number" then
 		other.frame:ClearAllPoints()
@@ -2177,7 +2428,8 @@ function Window:CreateNavFoot(nav)
 	local C = theme
 	local others = {}
 	for _, e in ipairs(Kit.suite or {}) do
-		if e.key ~= self.suite then
+		-- Not itself, and not an addon whose pages are in this window's menu already.
+		if e.key ~= self.suite and not (self.guests and self.guests[e.key]) then
 			others[#others + 1] = e
 		end
 	end
@@ -2577,6 +2829,7 @@ function Window:Create()
 	bg:SetPoint("TOPLEFT", 0, -self.headerH)
 	bg:SetPoint("BOTTOMRIGHT")
 	Outline(win, C.border)
+	self:AdoptGuests()
 	self:CreateLogo()
 	self:CreateHeader()
 	self:CreateNav()
@@ -2654,6 +2907,7 @@ function Window:Refresh()
 			b.Paint()
 			b.heading:SetAlpha(def.power.get() and 1 or 0.45)
 		end
+		self:PaintHeads()
 	elseif page and self:IsShown() then
 		page:Refresh()
 		self:PaintPower()
