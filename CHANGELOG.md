@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 - Fixed: as a healer, the weapon buff popup showed but could not be clicked. It now casts your imbue like it does for Enhancement. As a healer it shows only out of combat, never mid-fight.
 - As Restoration, the totems follow the enemy you target, like they do for Enhancement: Tremor against fears, Grounding against casters, cleansing totems against poison and disease, every enemy in the fight counted. Open elements get your group's totems. The threat icons show too. With no enemy targeted it is your group's totems as before.
