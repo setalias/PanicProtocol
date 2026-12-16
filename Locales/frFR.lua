@@ -413,4 +413,12 @@ ns.AddLocale("frFR", {
 	["With a sound"] = "Avec un son",
 	["break free"] = "se libérer",
 	["new enemy"] = "nouvel ennemi",
+	["Well Fed is gone"] = "Bien nourri a disparu",
+	["Click to eat %s."] = "Cliquez pour manger %s.",
+	["food"] = "nourriture",
+	["Food buff"] = "Buff de nourriture",
+	["Restoration, between fights. Click the popup to eat the food you ate last."] = "Restauration, entre les combats. Cliquez sur la fenêtre pour manger la dernière nourriture mangée.",
+	["Your food's icon pops up when Well Fed is gone."] = "L'icône de votre nourriture apparaît quand Bien nourri a disparu.",
+	["In cities and inns too"] = "Aussi dans les villes et auberges",
+	["Healer mode: Well Fed gone? One click eats."] = "Mode soigneur : Bien nourri disparu ? Un clic pour manger.",
 })

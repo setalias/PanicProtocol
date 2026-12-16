@@ -48,6 +48,7 @@ AlertMover.lua
 HealthCue.lua
 ManaCue.lua
 TrackingCue.lua
+FoodCue.lua
 FightAlerts.lua
 TotemPicker.lua
 StormAura.lua

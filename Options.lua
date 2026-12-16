@@ -851,6 +851,39 @@ local function BuildTracking(page)
 	end, Percent)
 end
 
+-- Healer food buff popup (sandy 2026-12-16).
+local function BuildFood(page)
+	KeepLock(page:Buttons({
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
+			ns.FoodCue.Reset()
+		end },
+		{ L["Preview"], 100, function()
+			ns.FoodCue.Preview(not ns.FoodCue.Preview())
+		end },
+	}))
+	page:Section(L["Food buff"])
+	page:Text(L["Restoration, between fights. Click the popup to eat the food you ate last."], 11)
+	page:Check(L["Show it"], L["Your food's icon pops up when Well Fed is gone."], function()
+		return ns.db.food.enabled ~= false
+	end, function(v)
+		ns.db.food.enabled = v and true or false
+		ns.FoodCue.Refresh()
+	end)
+	page:Check(L["In cities and inns too"], nil, function()
+		return ns.db.food.resting == true
+	end, function(v)
+		ns.db.food.resting = v and true or false
+		ns.FoodCue.Refresh()
+	end)
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
+		return ns.db.food.scale or 1
+	end, function(v)
+		ns.db.food.scale = Round(v)
+		ns.FoodCue.Place()
+	end, Percent)
+end
+
 local function BuildStorm(page)
 	page:Section(L["Stormstrike"])
 	page:Toggle("enabled", L["Stormstrike cue"], L["Shows while Stormstrike is on your target, so you shock next."],
@@ -974,6 +1007,8 @@ local PAGES = {
 		build = BuildMana },
 	{ key = "alerts", label = L["Fight alerts"], subtitle = L["Break free with your trinket, a new enemy joining."],
 		build = BuildFightAlerts },
+	{ key = "food", label = L["Food buff"], subtitle = L["Healer mode: Well Fed gone? One click eats."],
+		build = BuildFood },
 	{ key = "tracking", label = L["Gathering"], subtitle = L["Find Herbs off? One click turns it back on."],
 		build = BuildTracking },
 	{ key = "storm", label = L["Stormstrike"], subtitle = L["The cue that says shock now."], build = BuildStorm,
@@ -1018,6 +1053,7 @@ local function ApplyAll()
 		{ ns.Keybinds, "Scan" }, { ns.TotemRange, "Build" }, { ns.Display, "ApplyScales" }, { ns.AlertMover, "Apply" },
 		{ ns.CDM, "ApplyHide" }, { ns.StormAura, "Build" }, { ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" },
 		{ ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" }, { ns.FightAlerts, "Place" }, { ns.TrackingCue, "Place" },
+		{ ns.FoodCue, "Place" },
 		{ ns.TotemPicker, "Rebuild" }, { ns.TotemPicker, "Place" },
 		{ ns.TotemPicker, "ApplyFade" }, { ns.HUD, "PlaceGroup" }, { ns.HUD, "ApplyClicks" }, { ns.HUD, "Relayout" },
 		{ ns.Display, "Refresh" },

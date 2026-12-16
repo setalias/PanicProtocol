@@ -1659,6 +1659,52 @@ do
 	HUD.Trinkets, HUD.BreaksCC, HUD.CrowdControlled, GetInventoryItemCooldown = was[1], was[2], was[3], was[4]
 end
 
+-- Healer food popup: Well Fed gone between fights shows it, the food you ate is learned.
+do
+	local FC = ns.FoodCue
+	local food = _G.PanicProtocolFood
+	food.GetCenter = function() return 548, 600 end
+	local wasByIndex, wasCount = C_UnitAuras.GetAuraDataByIndex, C_Item and C_Item.GetItemCount
+	local buffs = {}
+	C_UnitAuras.GetAuraDataByIndex = function(_, i)
+		if state.combat then return SECRET end
+		return buffs[i]
+	end
+	C_Item = C_Item or {}
+	C_Item.GetItemCount = function(id) return id == 13931 and 5 or 0 end
+	ns.Spec.Set("resto")
+	state.combat = false
+	state.now = state.now + 10 -- past the grace after zoning
+	FC.Refresh()
+	Check("Resto, no Well Fed between fights: food popup", FC.want == true and food.shown == true)
+	-- You eat: the item you used before Well Fed came on is your food.
+	FC.Used(13931)
+	state.now = state.now + 20
+	buffs[1] = { name = "Well Fed", spellId = 19705 }
+	FC.Refresh()
+	Check("Well Fed on: no popup", FC.want == nil)
+	Check("the food you ate is learned", ns.db.food.item == 13931 and FC.Item() == 13931)
+	buffs[1] = nil
+	FC.Refresh()
+	Check("Well Fed gone again: popup, set to eat that food", FC.want == true
+		and _G.PanicProtocolFoodClick:GetAttribute("item") == "item:13931")
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	FC.Refresh()
+	Check("in a fight: no food popup", FC.want == nil)
+	state.combat = false
+	ns.Spec.Set("enh")
+	FC.Refresh()
+	Check("as Enhancement: no food popup", FC.want == nil)
+	ns.Spec.Set("auto")
+	C_UnitAuras.GetAuraDataByIndex, C_Item.GetItemCount = wasByIndex, wasCount
+	ns.db.food.item = nil
+	FC.Refresh()
+	for i = #ns.db.log, 1, -1 do
+		if ns.db.log[i]:find("Spec: ", 1, true) then table.remove(ns.db.log, i) end
+	end
+end
+
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)

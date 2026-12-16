@@ -86,6 +86,13 @@ ns.DEFAULTS = {
 		scale = 1,
 		point = nil, -- default: above the shield popup
 	},
+	food = {
+		enabled = true, -- healer: Well Fed gone, a popup between fights, click eats your food (2026-12-16)
+		resting = false, -- also in cities and inns
+		item = nil, -- the food you ate last (learned)
+		scale = 1,
+		point = nil, -- default: right of the tracking popup
+	},
 	tracking = {
 		enabled = true, -- Find Herbs / Find Minerals off: a popup between fights, click to turn on (2026-12-13)
 		herbs = true,

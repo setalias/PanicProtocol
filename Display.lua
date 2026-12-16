@@ -406,6 +406,9 @@ function Display.EndTest()
 	if ns.TrackingCue then
 		ns.TrackingCue.Preview(nil)
 	end
+	if ns.FoodCue then
+		ns.FoodCue.Preview(nil)
+	end
 	ns.HUD.EndPreview()
 	Display.Refresh()
 end
@@ -452,7 +455,7 @@ Display.SCENES = {
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = {} }, shield = true, weapon = true, early = 4 },
 	{ key = "healer", label = L["Healer"], note = L["Restoration: your group's totems, Nature's Swiftness, Mana Tide, low mana."],  -- luacheck: no max line length
 		scene = { key = "HEALMELEE", glow = { kind = "totem" }, cooling = { ["Nature's Swiftness"] = 95 } },
-		shield = true, mana = 0.22, health = 0.32 },
+		shield = true, mana = 0.22, health = 0.32, food = true },
 	{ key = "held", label = L["Stunned"], note = L["A Warrior has you stunned: a trinket that frees you lights up."],
 		scene = { key = "WARRIOR", grid = true, cc = true, glow = {} }, breakFree = true },
 	{ key = "newenemy", label = L["New enemy"], note = L["A Rogue joins the fight you are in."],
@@ -517,6 +520,9 @@ function Display.Show(key)
 	end
 	if ns.ManaCue then
 		ns.ManaCue.Preview(s.mana)
+	end
+	if ns.FoodCue then
+		ns.FoodCue.Preview(s.food and true or nil)
 	end
 	if ns.FightAlerts then
 		ns.FightAlerts.Preview((s.breakFree or s.newEnemy) and { breakFree = s.breakFree, newEnemy = s.newEnemy } or nil)
@@ -602,6 +608,9 @@ function Display.SetUnlocked(unlocked)
 	if ns.TrackingCue then
 		ns.TrackingCue.SetUnlocked(unlocked)
 	end
+	if ns.FoodCue then
+		ns.FoodCue.SetUnlocked(unlocked)
+	end
 	if ns.TotemPicker then
 		ns.TotemPicker.SetUnlocked(unlocked)
 	end
@@ -632,6 +641,9 @@ function Display.ResetSpots()
 	end
 	if ns.TrackingCue then
 		ns.TrackingCue.Reset()
+	end
+	if ns.FoodCue then
+		ns.FoodCue.Reset()
 	end
 	if ns.TotemPicker then
 		ns.TotemPicker.Reset()
@@ -689,6 +701,9 @@ function Display.ApplyScales()
 	end
 	if ns.TrackingCue then
 		ns.TrackingCue.Place()
+	end
+	if ns.FoodCue then
+		ns.FoodCue.Place()
 	end
 	if ns.TotemPicker then
 		ns.TotemPicker.Place()

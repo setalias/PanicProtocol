@@ -1,0 +1,319 @@
+-- PanicProtocol: food buff popup for healers (sandy 2026-12-16: "tell me when my healing food is
+-- gone, same way we monitor shields"). When Well Fed is gone, a food icon pops up between fights
+-- (you cannot eat in a fight, and buffs are hidden from addons there). Click it to eat the food
+-- you ate last, while you still carry it. Only as Restoration. Not in cities or inns unless
+-- asked. Movable with Unlock (drag "food").
+--
+-- The food you ate is learned, not guessed: the last item you used before Well Fed came on.
+-- The click is a secure item button, set up out of combat only.
+local _, ns = ...
+local L = ns.L
+
+local FoodCue = {}
+ns.FoodCue = FoodCue
+
+local SIZE = 39 -- like the weapon, totem and tracking popups
+local DEFAULT_SPOT = { "CENTER", "CENTER", 48, 200 } -- right of the tracking popup
+local FALLBACK_ICON = 133943 -- a meal
+local WELL_FED_IDS = { 19705, 1249927 } -- classic Well Fed, and the one sandy's probe showed
+local LEARN_WINDOW = 45 -- seconds from using an item to Well Fed (eating takes up to 30)
+
+local icon, click
+local mode = "live" -- live, test (preview), unlocked
+local graceUntil = 0
+local wasFed = nil -- last readable answer, to learn the food when Well Fed comes on
+local lastUse = { id = nil, at = -100 }
+
+local function Locked()
+	return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
+end
+
+-- The names Well Fed goes by in this client's language.
+local names
+local function WellFedNames()
+	if names then
+		return names
+	end
+	names = { ["Well Fed"] = true }
+	for _, id in ipairs(WELL_FED_IDS) do
+		local ok, name = ns.Try(C_Spell and C_Spell.GetSpellName, id)
+		if ok and type(name) == "string" and not ns.IsSecret(name) then
+			names[name] = true
+		end
+	end
+	return names
+end
+
+-- True when Well Fed is on you, false when it is readably not, nil when the game hides it.
+function FoodCue.Fed()
+	local UA = _G.C_UnitAuras
+	if ns.InCombat() or not (UA and type(UA.GetAuraDataByIndex) == "function") then
+		return nil
+	end
+	local wanted = WellFedNames()
+	for i = 1, 40 do
+		local ok, aura = pcall(UA.GetAuraDataByIndex, "player", i, "HELPFUL")
+		if not ok or ns.IsSecret(aura) then
+			return nil
+		end
+		if type(aura) ~= "table" then
+			return false
+		end
+		local name = aura.name
+		if not ns.IsSecret(name) and wanted[name] then
+			return true
+		end
+	end
+	return false
+end
+
+-- The remembered food, when you still carry some: item ID, or nil.
+function FoodCue.Item()
+	local id = ns.db.food.item
+	if type(id) ~= "number" then
+		return nil
+	end
+	local count = C_Item and C_Item.GetItemCount or _G.GetItemCount
+	local ok, n = ns.Try(count, id)
+	return ok and type(n) == "number" and not ns.IsSecret(n) and n > 0 and id or nil
+end
+
+-- True when the popup may show at all (not counting whether you are fed).
+local function Allowed()
+	local db = ns.db.food
+	if not (ns.db.enabled and db.enabled and ns.Spec.Resto()) or ns.InCombat() or Locked() then
+		return false
+	end
+	if ns.Now() < graceUntil then
+		return false
+	end
+	local okD, dead = ns.Try(UnitIsDeadOrGhost, "player")
+	local okT, taxi = ns.Try(UnitOnTaxi, "player")
+	if (okD and dead == true) or (okT and taxi == true) then
+		return false
+	end
+	if not db.resting then
+		local okR, resting = ns.Try(_G.IsResting)
+		if okR and resting == true then
+			return false
+		end
+	end
+	return true
+end
+
+-- Builds the popup and its click button once.
+function FoodCue.Build()
+	if icon or not ns.db then
+		return
+	end
+	icon = ns.NewIcon("PanicProtocolFood", SIZE)
+	icon.noGCD = true
+	click = CreateFrame("Button", "PanicProtocolFoodClick", UIParent, "SecureActionButtonTemplate")
+	click:RegisterForClicks("AnyUp", "AnyDown")
+	click:SetFrameStrata("HIGH")
+	click:SetFrameLevel(icon.frame:GetFrameLevel() + 20)
+	local hl = click:CreateTexture(nil, "HIGHLIGHT")
+	hl:SetAllPoints()
+	hl:SetColorTexture(1, 0.9, 0.7, 0.12)
+	click:SetScript("OnEnter", function(self)
+		local tip = _G.GameTooltip
+		if not (tip and ns.db.tooltips ~= false) then
+			return
+		end
+		tip:SetOwner(self, "ANCHOR_RIGHT")
+		tip:SetText(L["Well Fed is gone"], 1, 0.82, 0)
+		local id = FoodCue.Item()
+		local ok, name = ns.Try(C_Item and C_Item.GetItemNameByID, id)
+		if id and ok and type(name) == "string" then
+			tip:AddLine(L["Click to eat %s."]:format(name), 1, 1, 1, true)
+		end
+		tip:Show()
+	end)
+	click:SetScript("OnLeave", ns.HideTip)
+	click:Hide()
+	FoodCue.Place()
+	local since = 0
+	local ticker = CreateFrame("Frame")
+	ticker:SetScript("OnUpdate", function(_, dt)
+		since = since + (dt or 0)
+		if since >= 0.5 then
+			since = 0
+			local ok, err = pcall(FoodCue.Refresh)
+			if not ok then
+				ns.Log("Error in food popup: " .. tostring(err))
+			end
+		end
+	end)
+end
+
+-- Puts it at its saved spot and size.
+function FoodCue.Place()
+	if not icon then
+		return
+	end
+	local f = icon.frame
+	f:SetScale(ns.Scale and ns.Scale("food") or 1)
+	if not ns.Kit.RestorePoint(ns.db.food, f, "point") then
+		f:ClearAllPoints()
+		f:SetPoint(DEFAULT_SPOT[1], UIParent, DEFAULT_SPOT[2], DEFAULT_SPOT[3], DEFAULT_SPOT[4])
+	end
+	FoodCue.Sync()
+end
+
+-- Puts the click button over the popup (out of combat only), set to eat the remembered food.
+function FoodCue.Sync()
+	if not click or Locked() then
+		return
+	end
+	local f = icon.frame
+	local x, y = f:GetCenter()
+	local id = FoodCue.Item()
+	if mode ~= "live" or not FoodCue.want or not f:IsShown() or not x then
+		click:Hide()
+		return
+	end
+	local k = (f:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+	click:ClearAllPoints()
+	click:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
+	click:SetSize(SIZE * k, SIZE * k)
+	click:SetAttribute("type", id and "item" or nil)
+	click:SetAttribute("item", id and ("item:" .. id) or nil)
+	click:Show() -- (also without a food: the tooltip says what is missing)
+end
+
+-- The icon to show: your food's own icon, else a meal.
+local function Art()
+	local id = ns.db.food.item
+	local ok, tex = ns.Try(C_Item and C_Item.GetItemIconByID, id)
+	return id and ok and tex and not ns.IsSecret(tex) and tex or FALLBACK_ICON
+end
+
+-- Redraws: shows the popup when Well Fed is gone, hides it otherwise.
+function FoodCue.Refresh()
+	if not icon then
+		return
+	end
+	local want = false
+	if mode ~= "live" then
+		want = true
+	elseif Allowed() then
+		local fed = FoodCue.Fed()
+		if fed == true and wasFed == false and lastUse.id and ns.Now() - lastUse.at < LEARN_WINDOW then
+			ns.db.food.item = lastUse.id -- the food you just ate
+			lastUse.id = nil
+		end
+		if fed ~= nil then
+			wasFed = fed
+		end
+		want = fed == false
+	end
+	FoodCue.want = want or nil
+	if want then
+		icon:SetIcon(Art())
+		icon:SetLabel(mode == "unlocked" and L["food"] or nil)
+		icon:Glow(mode ~= "unlocked")
+		icon:Appear()
+	elseif icon:IsShown() then
+		if ns.InCombat() or Locked() then
+			icon:HideNow()
+		else
+			icon:Vanish()
+		end
+	end
+	FoodCue.Sync()
+end
+
+-- Unlocked (true): shows it with a label so you can drag it. Only as Restoration.
+function FoodCue.SetUnlocked(unlocked)
+	FoodCue.Build()
+	if not icon then
+		return
+	end
+	unlocked = unlocked and ns.Spec.Resto() and true or false
+	mode = unlocked and "unlocked" or (mode == "unlocked" and "live" or mode)
+	icon:SetMovable(unlocked, function(f)
+		ns.Kit.SavePoint(ns.db.food, f, "point")
+		FoodCue.Sync()
+	end)
+	FoodCue.Refresh()
+end
+
+-- A preview (true) or back to live (false/nil). Returns true while the preview is up.
+function FoodCue.Preview(on)
+	FoodCue.Build()
+	if not icon then
+		return false
+	end
+	if on then
+		mode = "test"
+	elseif mode == "test" then
+		mode = "live"
+	end
+	FoodCue.Refresh()
+	return mode == "test"
+end
+
+-- Back to the default spot.
+function FoodCue.Reset()
+	ns.db.food.point = nil
+	FoodCue.Place()
+end
+
+-- Remembers an item you used out of combat (post-hooks only: nothing of ours runs before the
+-- game's own code).
+local function Used(id)
+	if type(id) == "number" and not ns.IsSecret(id) and not ns.InCombat() then
+		lastUse.id, lastUse.at = id, ns.Now()
+	end
+end
+FoodCue.Used = Used -- (tests)
+
+ns.OnReady(function()
+	FoodCue.Build()
+	local CC = _G.C_Container
+	if CC and type(CC.UseContainerItem) == "function" then
+		pcall(hooksecurefunc, CC, "UseContainerItem", function(bag, slot)
+			local ok, id = ns.Try(CC.GetContainerItemID, bag, slot)
+			if ok then
+				Used(id)
+			end
+		end)
+	end
+	if type(_G.UseAction) == "function" then
+		pcall(hooksecurefunc, "UseAction", function(slot)
+			local ok, kind, id = ns.Try(_G.GetActionInfo, slot)
+			if ok and kind == "item" then
+				Used(id)
+			end
+		end)
+	end
+end)
+
+ns.On("PLAYER_ENTERING_WORLD", function()
+	graceUntil = ns.Now() + 3
+	if icon then
+		FoodCue.Refresh()
+	end
+end)
+
+-- A fight starts: down at once, before the game locks the click button.
+ns.On("PLAYER_REGEN_DISABLED", function()
+	if mode == "test" then
+		mode = "live"
+	end
+	FoodCue.want = nil
+	if icon then
+		icon:HideNow()
+	end
+	if click then
+		click:Hide()
+	end
+end)
+
+for _, event in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_UNGHOST", "PLAYER_ALIVE", "PLAYER_UPDATE_RESTING" }) do
+	ns.On(event, function()
+		if icon then
+			FoodCue.Refresh()
+		end
+	end)
+end
