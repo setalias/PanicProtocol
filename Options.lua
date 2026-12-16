@@ -1012,9 +1012,9 @@ local function Window()
 	win = Kit.NewSettings({
 		name = "PanicProtocolSettings",
 		db = DB(),
-		-- sandy's logo (media/art/logo.png -> media/logo.tga by tools/make-logo.py).
-		header = { texture = "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\logo", width = 1024, height = 370,
-			texWidth = 1024, texHeight = 512, margin = 4, x = 8, fadeFrom = 0.7 },
+		-- sandy's logo (media/art/logo.png -> media/logo.tga by ForeverKit's tools/make-banner.py).
+		header = { texture = "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\logo", width = 528, height = 256,
+			texWidth = 1024, texHeight = 256 },
 		pages = PAGES,
 		onReset = ApplyAll,
 		footer = { { L["Test"], 80, function()

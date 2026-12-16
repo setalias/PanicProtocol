@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+### Changed
+- New look for the settings window, the one TransmuteReminder has: night violet and gold, the banner at the top left with no box around it, and each page's title over its settings.
+- The page list starts with PanicProtocol's own pages, with no heading over them.
+
 ## 0.2.3
 
 - Fixed: if a fight started while PanicProtocol was unlocked for moving (by hand or through EllesmereUI's unlock mode), the bars stayed in move mode and you could not click them. A fight now locks everything first, like EllesmereUI does, so the bars are clickable right away.
