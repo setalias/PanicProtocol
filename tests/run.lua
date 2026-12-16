@@ -1473,8 +1473,8 @@ do
 		local p, k = ns.Matchup.Current()
 		local adv = ns.Matchup.Advice(k, nil, p)
 		Check("healer on a Warlock: still the healer strip", k == "HEALMELEE" and p.heal == true)
-		Check("healer on a Warlock: the Warlock matchup's totems (Magma stands in as Searing)",
-			table.concat(adv, ",") == "Tremor Totem,Grounding Totem,Healing Stream Totem,Searing Totem"
+		Check("healer on a Warlock: the Warlock answers, then your party's totems (no Searing)",
+			table.concat(adv, ",") == "Tremor Totem,Grounding Totem,Mana Spring Totem"
 			or print_real(table.concat(adv, ",")))
 		UnitClass = function(u)
 			if u == "target" then return "Bear", "WARRIOR" end
@@ -1483,8 +1483,9 @@ do
 		UnitIsPlayer = function() return false end
 		p, k = ns.Matchup.Current()
 		adv = ns.Matchup.Advice(k, nil, p)
-		Check("healer on a melee monster: four totems from the monster matchup",
-			#adv == 4 or print_real(table.concat(adv, ",")))
+		Check("healer on a plain melee monster: your party's totems (Windfury kept, no Searing)",
+			table.concat(adv, ",") == "Windfury Totem,Strength of Earth Totem,Mana Spring Totem"
+			or print_real(table.concat(adv, ",")))
 		UnitClass, UnitIsPlayer, UnitCanAttack, UnitIsDead = partyClass, wasPlayer, wasAttack, wasDead
 		for _, n in ipairs({ "Tremor Totem", "Grounding Totem", "Healing Stream Totem" }) do
 			state.known[n] = nil

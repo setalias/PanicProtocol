@@ -1072,6 +1072,16 @@ end
 -- from the same advice Enhancement gets (every enemy class seen this fight blended, monster
 -- threats first, a standing totem kept), and its threat icons show too. Everything else (the
 -- healer row, header, no shocks) stays the healer's. enemyKey: the enemy's matchup key.
+--
+-- Only the enemy's ANSWER totems come over (Dire Maul pressure test, 2026-12-16): the
+-- enemy matchup also carries a soloing Enhancement's damage picks (Searing, Grace of Air, Healing
+-- Stream), and those pushed your party's Windfury and Mana Spring off on every monster.
+local HEALER_ANSWERS = {
+	["Tremor Totem"] = true, ["Poison Cleansing Totem"] = true, ["Disease Cleansing Totem"] = true,
+	["Grounding Totem"] = true, ["Earthbind Totem"] = true, ["Windwall Totem"] = true,
+	["Fire Resistance Totem"] = true, ["Frost Resistance Totem"] = true, ["Nature Resistance Totem"] = true,
+}
+Matchup.HEALER_ANSWERS = HEALER_ANSWERS
 function Matchup.HealerTotems(heal, enemy, enemyKey, known)
 	if not (heal and enemy) then
 		return heal
@@ -1079,11 +1089,11 @@ function Matchup.HealerTotems(heal, enemy, enemyKey, known)
 	known = known or Matchup.Known
 	local fromEnemy = enemyKey and Matchup.Advice(enemyKey, known, enemy) or enemy.totems or {}
 	local totems, taken = {}, {}
-	for _, source in ipairs({ fromEnemy, heal.totems or {} }) do
+	for i, source in ipairs({ fromEnemy, heal.totems or {} }) do
 		for _, pick in ipairs(source) do
 			local name = pick and Matchup.Pick(pick, known)
 			local element = name and TOTEM_ELEMENT[name]
-			if element and not taken[element] and #totems < 4 then
+			if element and not taken[element] and #totems < 4 and (i == 2 or HEALER_ANSWERS[name]) then
 				taken[element] = true
 				totems[#totems + 1] = name
 			end
