@@ -2246,10 +2246,15 @@ function Kit.RegisterSuite(entry)
 end
 
 -- The short name on an addon's switcher button: entry.badge, else the capitals of its key
--- (BagsNasty -> BN, PackYerBags -> PYB, FullSend -> FS), at most four letters.
+-- (BagsNasty -> BN, PackYerBags -> PYB, FullSend -> FS), at most four letters; PermanentPet -> PET.
+-- Addons whose capitals would clash with another's: PermanentPet would be PanicProtocol's PP.
+local SUITE_BADGES = { PermanentPet = "PET" }
 function Kit.SuiteBadge(entry)
 	if type(entry.badge) == "string" and entry.badge ~= "" then
 		return entry.badge
+	end
+	if SUITE_BADGES[entry.key] then
+		return SUITE_BADGES[entry.key]
 	end
 	local caps = (entry.key or ""):gsub("[^A-Z]", "")
 	if caps == "" then
@@ -2262,7 +2267,7 @@ end
 -- art/<initials>.png by tools/make-icons.py), or nil when the kit has none. Addons use it for
 -- their minimap button, and their TOC IconTexture points at the same file.
 -- GS is FullSend's art under its first name, GetSent, for copies of that version still installed.
-local BADGES = { BN = true, PYB = true, PP = true, TR = true, FS = true, GS = true, GF = true }
+local BADGES = { BN = true, PYB = true, PP = true, TR = true, FS = true, GS = true, GF = true, PET = true }
 function Kit.BadgeIcon(key)
 	local initials = Kit.SuiteBadge({ key = key })
 	return BADGES[initials] and (Kit.MEDIA .. "badge_" .. initials) or nil
