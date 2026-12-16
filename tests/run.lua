@@ -1585,6 +1585,19 @@ do
 	ns.TrackingCue.Refresh()
 	Check("in a fight: no popup", ns.TrackingCue.want == nil and not _G.PanicProtocolTracking.shown)
 	state.combat = false
+	-- The minimap list gives nothing (as it may on Forever): the spellbook and the buff decide.
+	C_Minimap = { GetNumTrackingTypes = function() return 0 end }
+	IsInInstance = function() return false end
+	IDS["Find Herbs"] = 2383
+	state.known["Find Herbs"] = true
+	state.playerAuras = {}
+	ns.TrackingCue.Refresh()
+	Check("no minimap list, Find Herbs known and off: popup asks for it",
+		ns.TrackingCue.want and ns.TrackingCue.want.spellID == 2383)
+	state.playerAuras["Find Herbs"] = { name = "Find Herbs", spellId = 2383, auraInstanceID = 3 }
+	ns.TrackingCue.Refresh()
+	Check("no minimap list, Find Herbs buff on: no popup", ns.TrackingCue.want == nil)
+	state.playerAuras["Find Herbs"], state.known["Find Herbs"] = nil, nil
 	C_Minimap, IsInInstance = wasMinimap, wasInstance
 	ns.TrackingCue.Refresh()
 end

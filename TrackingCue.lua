@@ -44,8 +44,46 @@ local function Entry(i)
 	return { name = a, texture = b, active = c, type = d, spellID = f, index = i }
 end
 
+-- True when the tracking's buff is on you, false when it is readably off, nil when unknown.
+-- On Forever an active tracking is also a buff on you (Find Herbs, spell 2383, probe 2026-12-16).
+local function AuraOn(kind)
+	local UA = _G.C_UnitAuras
+	if ns.InCombat() or not (UA and type(UA.GetPlayerAuraBySpellID) == "function") then
+		return nil
+	end
+	local ok, aura = pcall(UA.GetPlayerAuraBySpellID, kind.spell)
+	if not ok or ns.IsSecret(aura) then
+		return nil
+	end
+	return aura ~= nil
+end
+
 -- The tracking entries for what we watch that this character has: kind key -> entry.
+-- The minimap's list first; a tracking spell in your spellbook that the list did not give
+-- counts too, and the buff on you decides whether it is on (sandy 2026-12-16: the popup never
+-- showed, so the minimap list alone is not trusted).
 function TrackingCue.Known()
+	local out = TrackingCue.FromMinimap()
+	for _, kind in ipairs(TrackingCue.KINDS) do
+		local e = out[kind.key]
+		if not e and ns.Spells and ns.Spells.Info(kind.name) then
+			e = { name = ns.Loc(kind.name), texture = kind.icon, type = "spell", spellID = kind.spell, kind = kind }
+			out[kind.key] = e
+		end
+		if e then
+			local on = AuraOn(kind)
+			if on == true then
+				e.active = true
+			elseif on == false and e.active ~= true then
+				e.active = false
+			end
+		end
+	end
+	return out
+end
+
+-- The minimap's tracking entries for what we watch: kind key -> entry.
+function TrackingCue.FromMinimap()
 	local CM = _G.C_Minimap
 	local ok, n = ns.Try(CM and CM.GetNumTrackingTypes)
 	local out = {}
@@ -112,7 +150,7 @@ local function Fallback(key)
 		return
 	end
 	local e = TrackingCue.Known()[key]
-	if e and e.active ~= true then
+	if e and e.active ~= true and e.index then
 		local CM = _G.C_Minimap
 		local ok, err = ns.Try(CM and CM.SetTracking, e.index, true)
 		if not ok then

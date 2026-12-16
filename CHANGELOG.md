@@ -3,6 +3,7 @@
 ## Unreleased
 
 - As Restoration, Riptide leads the healer spell row, with the time left on its cooldown under the icon.
+- Fixed: the Find Herbs / Find Minerals popup could stay away while your tracking was off. It now also checks your spellbook and the tracking buff on you, not only the minimap's list.
 - As Restoration, the low mana cue shows your mana percent below 75% (it was 35%). You can still change the line in Settings.
 
 ## 0.3.1

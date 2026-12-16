@@ -409,6 +409,26 @@ local function Decisions(lines)
 		.. D(m.stormIID) .. " gone=" .. D(m.stormGone)
 end
 
+-- What the gathering popup reads: the minimap's tracking list and the buff (2026-12-16: the
+-- Find Herbs popup never showed for sandy).
+local function TrackingFacts(lines)
+	lines[#lines + 1] = "[tracking]"
+	local CM = _G.C_Minimap
+	Call(lines, "C_Minimap.GetNumTrackingTypes", CM and CM.GetNumTrackingTypes)
+	local ok, n = pcall(CM and CM.GetNumTrackingTypes or error)
+	for i = 1, (ok and type(n) == "number") and math.min(n, 12) or 0 do
+		Call(lines, "GetTrackingInfo(" .. i .. ")", CM.GetTrackingInfo, i)
+	end
+	local TC = ns.TrackingCue
+	if TC then
+		for key, e in pairs(TC.Known()) do
+			lines[#lines + 1] = "  known " .. key .. ": active=" .. D(e.active) .. " index=" .. D(e.index)
+				.. " spellID=" .. D(e.spellID)
+		end
+		lines[#lines + 1] = "  want = " .. D(TC.want and TC.want.name) .. " IsInInstance = " .. D((IsInInstance()))
+	end
+end
+
 -- What a healer mode could read: your mana, the group's health, range, death, debuffs, heals.
 local function HealerFacts(lines)
 	lines[#lines + 1] = "[healer reads]"
@@ -466,7 +486,7 @@ function Probe.Snapshot(why)
 	lines[#lines + 1] = "=== " .. (type(date) == "function" and date("%Y-%m-%d %H:%M:%S") or "?") .. "  " .. why
 		.. (ns.InCombat() and "  (IN COMBAT)" or "  (out of combat)") .. "  v" .. ns.Kit.Version(ns.ADDON)
 	local parts = { Client, SpellFacts, PlayerAuras, TargetAuras, Totems, CooldownManager, HudFacts, HealerFacts,
-		Decisions }
+		TrackingFacts, Decisions }
 	for _, part in ipairs(parts) do
 		local ok, err = pcall(part, lines)
 		if not ok then
