@@ -162,16 +162,13 @@ end
 
 -- -------------------------------------------------------------------- shield
 
--- The shield to show: the setting, else Water Shield in healer mode, else the last one seen or
--- cast, else whichever you know.
+-- The shield to show: the setting, else the last one seen or cast, else whichever you know
+-- (Water Shield first). Healer mode too: it used to force Water Shield, but sandy wants the one
+-- they had up last in either spec (2026-12-16).
 function Detect.ShieldKey()
 	local which = ns.db and ns.db.shield.which or "auto"
 	if which == "water" or which == "lightning" then
 		return which
-	end
-	-- Healer mode keeps Water Shield up, whatever you cast last as Enhancement.
-	if ns.Spec.Resto() and Spells.Known("water") then
-		return "water"
 	end
 	if memory.shieldKey and Spells.Known(memory.shieldKey) then
 		return memory.shieldKey

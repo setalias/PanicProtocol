@@ -1900,7 +1900,7 @@ end
 function HUD.Relayout()
 	if hud and current.key and current.profile and not (ns.db.hud.clickable and Locked()) then
 		-- Picks may have changed; a monster keeps what it does (its threats, immunities).
-		if Matchup.MONSTER[current.key] then
+		if Matchup.MONSTER[current.key] or Matchup.HEAL[current.key] then -- (a healer's totems follow the target)
 			current.profile = select(1, Matchup.Current()) or current.profile
 		else
 			current.profile = Matchup.Profile(current.key) or current.profile

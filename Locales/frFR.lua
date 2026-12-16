@@ -393,7 +393,7 @@ ns.AddLocale("frFR", {
 	["Healer mode: your mana percent when it runs low."] = "Mode soigneur : votre pourcentage de mana quand il baisse.",
 	["Healing: melee group"] = "Soins : groupe de mêlée",
 	["Healing: caster group"] = "Soins : groupe de lanceurs de sorts",
-	["Restoration: the HUD becomes a healer strip with your group's totems, Nature's Swiftness and Mana Tide, plus a low mana cue and the Water Shield reminder. Stormstrike and Lightning Bolt cues stay away, and the weapon buff popup shows only out of combat."] = "Restauration : le HUD devient une barre de soigneur avec les totems de votre groupe, Rapidité de la nature et Vague de mana, plus une alerte de mana bas et le rappel du Bouclier d'eau. Les alertes Frappe-tempête et Éclair restent masquées, et l'alerte d'enchantement d'arme n'apparaît que hors combat.",
+	["Restoration: the HUD becomes a healer strip with totems for the enemy you target (your group's when none), Nature's Swiftness and Mana Tide, plus a low mana cue and the shield reminder. Stormstrike and Lightning Bolt cues stay away, and the weapon buff popup shows only out of combat."] = "Restauration : le HUD devient une barre de soigneur avec les totems adaptés à l'ennemi ciblé (ceux de votre groupe sans cible), Rapidité de la nature et Vague de mana, plus une alerte de mana bas et le rappel du bouclier. Les alertes Frappe-tempête et Éclair restent masquées, et l'alerte d'enchantement d'arme n'apparaît que hors combat.",
 	["Off on your minimap. Click to turn it on."] = "Désactivé sur votre minicarte. Cliquez pour l'activer.",
 	["find herbs"] = "découverte d'herbes",
 	["Gathering"] = "Récolte",

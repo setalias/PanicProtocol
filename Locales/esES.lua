@@ -393,7 +393,7 @@ ns.AddLocale("esES", {
 	["Healer mode: your mana percent when it runs low."] = "Modo sanador: tu porcentaje de maná cuando escasea.",
 	["Healing: melee group"] = "Sanación: grupo cuerpo a cuerpo",
 	["Healing: caster group"] = "Sanación: grupo de lanzadores",
-	["Restoration: the HUD becomes a healer strip with your group's totems, Nature's Swiftness and Mana Tide, plus a low mana cue and the Water Shield reminder. Stormstrike and Lightning Bolt cues stay away, and the weapon buff popup shows only out of combat."] = "Restauración: el HUD se convierte en una barra de sanador con los tótems de tu grupo, Presteza de la Naturaleza y Marea de maná, más un aviso de maná bajo y el aviso del Escudo de agua. Los avisos de Golpe de tormenta y Descarga de relámpagos no aparecen, y el aviso de beneficio de arma solo sale fuera de combate.",
+	["Restoration: the HUD becomes a healer strip with totems for the enemy you target (your group's when none), Nature's Swiftness and Mana Tide, plus a low mana cue and the shield reminder. Stormstrike and Lightning Bolt cues stay away, and the weapon buff popup shows only out of combat."] = "Restauración: el HUD se convierte en una barra de sanador con tótems para el enemigo en tu objetivo (los de tu grupo si no hay), Presteza de la Naturaleza y Marea de maná, más un aviso de maná bajo y el aviso del escudo. Los avisos de Golpe de tormenta y Descarga de relámpagos no aparecen, y el aviso de beneficio de arma solo sale fuera de combate.",
 	["Off on your minimap. Click to turn it on."] = "Desactivado en tu minimapa. Haz clic para activarlo.",
 	["find herbs"] = "buscar hierbas",
 	["Gathering"] = "Recolección",

@@ -1372,6 +1372,13 @@ do
 	Fire("PLAYER_REGEN_ENABLED")
 	Check("Riptide without Stormstrike: Restoration", ns.Spec.Resto())
 	Check("healer mode: Water Shield is the shield", ns.Detect.ShieldKey() == "water")
+	do
+		local had, hadLS = ns.Detect.memory.shieldKey, state.known["Lightning Shield"]
+		state.known["Lightning Shield"] = true
+		ns.Detect.memory.shieldKey = "lightning"
+		Check("healer mode: the shield you had up last (Lightning Shield)", ns.Detect.ShieldKey() == "lightning")
+		ns.Detect.memory.shieldKey, state.known["Lightning Shield"] = had, hadLS
+	end
 	-- Healer weapon popup: out of combat it shows and has a click button; in a fight it is quiet.
 	do
 		local mhH = _G.PanicProtocolReminder_main
@@ -1403,6 +1410,8 @@ do
 		state.known[n] = true
 	end
 	local wasClass = UnitClass
+	local hadTarget = state.target
+	state.target = false -- no enemy targeted: your party's totems
 	UnitClass = function(u)
 		if u == "party1" then return "Mage", "MAGE" end
 		if u:find("^party") then return nil end
@@ -1421,6 +1430,44 @@ do
 	local advice = ns.Matchup.Advice(healKey, nil, healProfile)
 	Check("melee group totems: Windfury, Strength of Earth, Mana Spring",
 		table.concat(advice, ",") == "Windfury Totem,Strength of Earth Totem,Mana Spring Totem")
+	-- An enemy targeted: its matchup's totems first, then the party's for open elements.
+	do
+		state.target = true
+		local wasPlayer, wasAttack, wasDead = UnitIsPlayer, UnitCanAttack, UnitIsDead
+		UnitIsPlayer, UnitCanAttack, UnitIsDead = function() return true end, function() return true end,
+			function() return false end
+		local partyClass = UnitClass
+		UnitClass = function(u)
+			if u == "target" then return "Warlock", "WARLOCK" end
+			return partyClass(u)
+		end
+		for _, n in ipairs({ "Tremor Totem", "Grounding Totem", "Healing Stream Totem" }) do
+			IDS[n] = IDS[n] or (71000 + #n)
+			state.known[n] = true
+		end
+		for guid in pairs(ns.Matchup.roster) do ns.Matchup.roster[guid] = nil end -- (earlier fights)
+		local p, k = ns.Matchup.Current()
+		local adv = ns.Matchup.Advice(k, nil, p)
+		Check("healer on a Warlock: still the healer strip", k == "HEALMELEE" and p.heal == true)
+		Check("healer on a Warlock: the Warlock matchup's totems (Magma stands in as Searing)",
+			table.concat(adv, ",") == "Tremor Totem,Grounding Totem,Healing Stream Totem,Searing Totem"
+			or print_real(table.concat(adv, ",")))
+		UnitClass = function(u)
+			if u == "target" then return "Bear", "WARRIOR" end
+			return partyClass(u)
+		end
+		UnitIsPlayer = function() return false end
+		p, k = ns.Matchup.Current()
+		adv = ns.Matchup.Advice(k, nil, p)
+		Check("healer on a melee monster: four totems from the monster matchup",
+			#adv == 4 or print_real(table.concat(adv, ",")))
+		UnitClass, UnitIsPlayer, UnitCanAttack, UnitIsDead = partyClass, wasPlayer, wasAttack, wasDead
+		for _, n in ipairs({ "Tremor Totem", "Grounding Totem", "Healing Stream Totem" }) do
+			state.known[n] = nil
+		end
+		state.target = hadTarget
+	end
+	ns.HUD.Relayout() -- (the healer spells were learned above)
 	ns.Display.Refresh() -- out of combat: the layout may change
 	state.combat = true
 	Check("healer mode: the strip is up in a fight", ns.HUD.Up() == true)
@@ -1459,6 +1506,7 @@ do
 		not _G.PanicProtocolBolt.shown and not _G.PanicProtocolStorm.shown)
 	ns.Display.SetUnlocked(false)
 	UnitClass = wasClass
+	state.target = hadTarget
 	for _, n in ipairs({ "Nature's Swiftness", "Mana Tide Totem", "Tranquil Air Totem", "Windfury Totem" }) do
 		state.known[n] = nil
 	end

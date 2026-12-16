@@ -1042,10 +1042,20 @@ function Matchup.Current()
 	if pinned and Matchup.PROFILES[pinned] then
 		return Matchup.Profile(pinned), pinned, t
 	end
-	if ns.Spec.Resto() then -- healer mode: the HUD is about your party, whoever you target
+	if ns.Spec.Resto() then -- healer mode: your party's strip, with totems for the enemy you target
 		local key = Matchup.HealKey()
-		return Matchup.Profile(key), key, t
+		local heal = Matchup.Profile(key)
+		if t.exists and t.hostile and not t.dead and not t.critter then
+			local enemy, enemyKey = Matchup.ForEnemy(t)
+			heal = Matchup.HealerTotems(heal, enemy, enemyKey)
+		end
+		return heal, key, t
 	end
+	return Matchup.ForEnemy(t)
+end
+
+-- The fighting matchup for an enemy target: profile, key, target (what Enhancement uses).
+function Matchup.ForEnemy(t)
 	if t.player and t.class and Matchup.PROFILES[t.class] then
 		return Matchup.Profile(t.class), t.class, t
 	end
@@ -1053,6 +1063,36 @@ function Matchup.Current()
 	local caster = CASTER_CLASS[t.class or ""] or (traits and (traits.heals or traits.caster))
 	local key = (t.exists and not t.player and caster) and "CASTER" or "FIGHT"
 	return ForTarget(ForTraits(Matchup.Profile(key), t), t), key, t
+end
+
+-- A healer's totems while an enemy is targeted (sandy 2026-12-16: "the totems should still show
+-- up based on what type of enemy I have targeted so I can best assist the group"): the enemy
+-- matchup's totems first (Tremor against fears, Grounding against casters and so on), then your
+-- party's for the elements still open, one per element, four at most. The enemy's totems come
+-- from the same advice Enhancement gets (every enemy class seen this fight blended, monster
+-- threats first, a standing totem kept), and its threat icons show too. Everything else (the
+-- healer row, header, no shocks) stays the healer's. enemyKey: the enemy's matchup key.
+function Matchup.HealerTotems(heal, enemy, enemyKey, known)
+	if not (heal and enemy) then
+		return heal
+	end
+	known = known or Matchup.Known
+	local fromEnemy = enemyKey and Matchup.Advice(enemyKey, known, enemy) or enemy.totems or {}
+	local totems, taken = {}, {}
+	for _, source in ipairs({ fromEnemy, heal.totems or {} }) do
+		for _, pick in ipairs(source) do
+			local name = pick and Matchup.Pick(pick, known)
+			local element = name and TOTEM_ELEMENT[name]
+			if element and not taken[element] and #totems < 4 then
+				taken[element] = true
+				totems[#totems + 1] = name
+			end
+		end
+	end
+	local p = setmetatable({}, { __index = heal })
+	p.totems = totems
+	p.traits = enemy.traits -- (threat icons)
+	return p
 end
 
 -- Element of a totem by name (or spell ID), or nil when it is not a totem.
