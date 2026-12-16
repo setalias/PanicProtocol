@@ -1522,6 +1522,11 @@ do
 	UnitPower = function() return 700 end
 	ns.ManaCue.Refresh()
 	Check("mana 70%: cue shows (line at 75%)", ns.ManaCue.shown == true)
+	local wasCombatM = state.combat
+	state.combat = false
+	ns.ManaCue.Refresh()
+	Check("mana 70% between fights, HUD down: cue shows", ns.ManaCue.shown == true)
+	state.combat = wasCombatM
 	UnitPower, UnitPowerMax = wasPower, wasMax
 	state.combat = false
 	ns.Display.Refresh()

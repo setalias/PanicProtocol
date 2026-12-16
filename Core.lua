@@ -68,7 +68,7 @@ ns.DEFAULTS = {
 	mana = {
 		enabled = true, -- healer mode: your mana percent pops up below the threshold (2026-12-12)
 		threshold = 75, -- percent (sandy 2026-12-16: was 35)
-		outOfCombat = false, -- also between fights
+		outOfCombat = true, -- also between fights (sandy 2026-12-16: to know when to drink)
 		size = 40,
 		scale = 1,
 		point = nil, -- default: left of the low health cue
@@ -316,6 +316,11 @@ ns.On("ADDON_LOADED", function(_, name)
 	if not ns.db.stormFaceV2 then
 		ns.db.stormFaceV2 = true
 		ns.db.storm.point = nil
+	end
+	-- The mana cue shows between fights too now (sandy 2026-12-16): on for everyone once.
+	if not ns.db.manaOutV1 then
+		ns.db.manaOutV1 = true
+		ns.db.mana.outOfCombat = true
 	end
 	-- The mana cue shows below 75% now (sandy 2026-12-16): move the old default once.
 	if not ns.db.manaLineV1 then
