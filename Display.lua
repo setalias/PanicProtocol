@@ -756,6 +756,9 @@ local function PopWanted(key, icon, fighting)
 		if not (ns.db.weapon.clickable and ns.Reminders.HandUsable(key == "main" and 1 or 2)) then
 			return false
 		end
+		if fighting and not ns.Reminders.InFights() then
+			return false -- (a healer's popup goes away in a fight: no click spot left behind)
+		end
 	else
 		local t = ns.db.totems
 		if not (t.enabled and t[key] and t.clickable) or (ns.db.hud and ns.db.hud.enabled) then

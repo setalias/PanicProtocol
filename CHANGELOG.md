@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: as a healer, the weapon buff popup showed but could not be clicked. It now casts your imbue like it does for Enhancement. As a healer it shows only out of combat, never mid-fight.
+
 ## 0.3.0
 
 ### Changed

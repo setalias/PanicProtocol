@@ -106,7 +106,7 @@ local function BuildGeneral(page)
 		ns.Spec.Set(v)
 		page:Refresh()
 	end)
-	page:Text(L["Restoration: the HUD becomes a healer strip with your group's totems, Nature's Swiftness and Mana Tide, plus a low mana cue and the Water Shield reminder. Stormstrike, Lightning Bolt and weapon buff cues stay away."], 11)  -- luacheck: no max line length
+	page:Text(L["Restoration: the HUD becomes a healer strip with your group's totems, Nature's Swiftness and Mana Tide, plus a low mana cue and the Water Shield reminder. Stormstrike and Lightning Bolt cues stay away, and the weapon buff popup shows only out of combat."], 11)  -- luacheck: no max line length
 	page:Section(L["Sizes"])
 	page:Slider(L["Everything"], L["Scales the HUD and every cue together."], 0.5, 2.5, 0.05, function()
 		return ns.db.scale or 1

@@ -29,6 +29,8 @@ local function Obj()
 			elseif k == "GetChildren" then return
 			elseif k:match("^Create") then return Obj()
 			elseif k == "SetText" then self.text = ...
+			elseif k == "SetAttribute" then local a, v = ...; local t = rawget(self, "attrs") or {}; rawset(self, "attrs", t); t[a] = v
+			elseif k == "GetAttribute" then local t = rawget(self, "attrs"); return t and t[(...)]
 			end
 		end
 	end })
@@ -1370,7 +1372,30 @@ do
 	Fire("PLAYER_REGEN_ENABLED")
 	Check("Riptide without Stormstrike: Restoration", ns.Spec.Resto())
 	Check("healer mode: Water Shield is the shield", ns.Detect.ShieldKey() == "water")
-	Check("healer mode: no weapon popup", ns.Reminders.HandUsable(1) == false)
+	-- Healer weapon popup: out of combat it shows and has a click button; in a fight it is quiet.
+	do
+		local mhH = _G.PanicProtocolReminder_main
+		local wasImbued = imbued
+		imbued = false
+		ns.Reminders.HideAll()
+		ns.Refresh()
+		Check("healer: weapon popup out of combat", mhH.shown)
+		mhH.GetCenter = function() return 450, 400 end
+		ns.Display.SyncClicks(false)
+		Check("healer: weapon popup is clickable", _G.PanicProtocolClick_main and _G.PanicProtocolClick_main.shown
+			and _G.PanicProtocolClick_main:GetAttribute("spell") == "Windfury Weapon")
+		ns.Display.SyncClicks(true)
+		Check("healer: no weapon click spot armed for a fight", not _G.PanicProtocolClick_main.shown)
+		state.combat = true
+		ns.Reminders.HideAll()
+		ns.Refresh()
+		Check("healer: no weapon popup in a fight", not mhH.shown)
+		state.combat = false
+		imbued = wasImbued
+		ns.Reminders.HideAll()
+		ns.Refresh()
+		ns.Display.SyncClicks(false)
+	end
 	-- The healer strip: the HUD is up in a fight with your party's totems and the healer row.
 	for _, n in ipairs({ "Mana Spring Totem", "Tranquil Air Totem", "Windfury Totem", "Strength of Earth Totem",
 		"Nature's Swiftness", "Mana Tide Totem" }) do

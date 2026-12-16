@@ -393,7 +393,7 @@ ns.AddLocale("deDE", {
 	["Healer mode: your mana percent when it runs low."] = "Heilermodus: dein Mana in Prozent, wenn es knapp wird.",
 	["Healing: melee group"] = "Heilung: Nahkampfgruppe",
 	["Healing: caster group"] = "Heilung: Zaubergruppe",
-	["Restoration: the HUD becomes a healer strip with your group's totems, Nature's Swiftness and Mana Tide, plus a low mana cue and the Water Shield reminder. Stormstrike, Lightning Bolt and weapon buff cues stay away."] = "Wiederherstellung: Das HUD wird zur Heilerleiste mit den Totems deiner Gruppe, Schnelligkeit der Natur und Manaflut, dazu ein Hinweis bei wenig Mana und die Wasserschild-Erinnerung. Die Hinweise für Sturmschlag, Blitzschlag und Waffenbuff bleiben weg.",
+	["Restoration: the HUD becomes a healer strip with your group's totems, Nature's Swiftness and Mana Tide, plus a low mana cue and the Water Shield reminder. Stormstrike and Lightning Bolt cues stay away, and the weapon buff popup shows only out of combat."] = "Wiederherstellung: Das HUD wird zur Heilerleiste mit den Totems deiner Gruppe, Schnelligkeit der Natur und Manaflut, dazu ein Hinweis bei wenig Mana und die Wasserschild-Erinnerung. Die Hinweise für Sturmschlag und Blitzschlag bleiben weg, der Waffenbuff-Hinweis erscheint nur außerhalb des Kampfes.",
 	["Off on your minimap. Click to turn it on."] = "Auf deiner Minikarte aus. Klicken zum Einschalten.",
 	["find herbs"] = "Kräutersuche",
 	["Gathering"] = "Sammeln",

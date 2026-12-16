@@ -218,17 +218,24 @@ function Reminders.ImbueName()
 end
 
 -- True when a hand's popup can show at all (popup on, imbue known, a weapon in that hand).
+-- Healers get it too, out of combat only (see InFights).
 function Reminders.HandUsable(hand)
-	-- Not in healer mode: a healer's weapon carries no imbue worth a popup.
-	return ns.db.weapon.enabled and not ns.Spec.Resto() and KnowsImbue() and (hand == 1 or OffHandWeapon()) and true
-		or false
+	return ns.db.weapon.enabled and KnowsImbue() and (hand == 1 or OffHandWeapon()) and true or false
+end
+
+-- True when the weapon popup may show (and be clicked) in a fight. Not as a healer: Forever
+-- has no healing imbue, so a missing one is never worth a mid-fight nag (sandy 2026-12-16).
+-- The popup used to show out of combat as a healer with no click button over it.
+function Reminders.InFights()
+	return not ns.Spec.Resto()
 end
 
 -- Shows or hides one hand's popup.
 local function RefreshHand(hand, key, combat)
 	local icon = icons[key]
 	local db = ns.db.weapon
-	local wanted = db.enabled and (combat or db.outOfCombat) and KnowsImbue() and (hand == 1 or OffHandWeapon())
+	local wanted = db.enabled and (combat and Reminders.InFights() or not combat and db.outOfCombat)
+		and Reminders.HandUsable(hand)
 	local early -- minutes left, when the popup is up ahead of time
 	if wanted then
 		local imbue = Imbue(hand)
