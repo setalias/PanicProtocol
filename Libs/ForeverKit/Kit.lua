@@ -5,7 +5,7 @@
 -- This file: secret-value guards, text helpers, money, events, the log and saved window spots.
 -- Nothing here reads the game at file scope.
 
-local MAJOR, MINOR = "ForeverKit-1", 32 -- raise on every kit change, so the newest copy wins
+local MAJOR, MINOR = "ForeverKit-1", 33 -- raise on every kit change, so the newest copy wins
 
 local ADDON, ns = ...
 local Kit = LibStub:NewLibrary(MAJOR, MINOR)
@@ -413,6 +413,14 @@ function Kit.ContextMenu(owner, generator)
 	if type(M) ~= "table" or type(M.CreateContextMenu) ~= "function" then
 		return false
 	end
-	Kit.LiftMenu(M.CreateContextMenu(owner, generator))
+	-- A submenu is a menu frame of its own, opened later with no owner: the game puts it back in
+	-- FULLSCREEN_DIALOG, behind our windows. The root's "menu acquired" callback is told of every
+	-- menu frame in the tree as it opens, so each one is lifted.
+	Kit.LiftMenu(M.CreateContextMenu(owner, function(region, root, ...)
+		if type(root) == "table" and type(root.AddMenuAcquiredCallback) == "function" then
+			root:AddMenuAcquiredCallback(Kit.LiftMenu)
+		end
+		return generator(region, root, ...)
+	end))
 	return true
 end
