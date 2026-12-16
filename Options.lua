@@ -428,8 +428,8 @@ local function BuildCues(page)
 		ns.db.shield.which = v
 		Apply()
 	end)
-	page:Toggle("hideCDM", L["Hide Blizzard's buff icons"],
-		L["The shield is read through Blizzard's Cooldown Manager (Tracked Buffs). This hides its own icons."],
+	page:Toggle("hideCDM", L["Hide Blizzard's Cooldown Manager icons"],
+		L["The shield is read through Blizzard's Cooldown Manager (Tracked Buffs). This hides all its icons, buffs and cooldowns: PanicProtocol shows what matters."],  -- luacheck: no max line length
 		function()
 			ns.CDM.ApplyHide()
 		end)

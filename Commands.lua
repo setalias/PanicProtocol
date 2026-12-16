@@ -29,7 +29,7 @@ local HELP = {
 	{ "/panic reset", L["puts the cues back in their default spots"] },
 	{ "/panic shield auto|water|lightning", L["which shield icon pops up (auto = last one you cast)"] },
 	{ "/panic shield ooc", L["also show the shield popup out of combat (toggle)"] },
-	{ "/panic cdm", L["shows or hides Blizzard's Cooldown Manager buff icons (hidden by default)"] },
+	{ "/panic cdm", L["shows or hides Blizzard's Cooldown Manager icons (hidden by default)"] },
 	{ "/panic weapon", L["turns the weapon buff popup on or off"] },
 	{ "/panic totems [fire|earth|water|air]", L["turns the totem popups (or one element) on or off"] },
 	{ "/panic mob [clear]", L["what your target (a monster) does; clear forgets what your fights taught"] },
@@ -227,7 +227,8 @@ end
 COMMANDS.cdm = function()
 	ns.db.shield.hideCDM = not ns.db.shield.hideCDM
 	ns.CDM.ApplyHide()
-	Say(ns.db.shield.hideCDM and L["Blizzard's buff icons hidden."] or L["Blizzard's buff icons shown."])
+	local hidden = ns.db.shield.hideCDM
+	Say(hidden and L["Blizzard's Cooldown Manager icons hidden."] or L["Blizzard's Cooldown Manager icons shown."])
 end
 
 COMMANDS.weapon = function()

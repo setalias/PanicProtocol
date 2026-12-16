@@ -6,6 +6,7 @@
 - As Restoration, the totems follow the enemy you target, like they do for Enhancement: Tremor against fears, Grounding against casters, cleansing totems against poison and disease, every enemy in the fight counted. Open elements get your group's totems. The threat icons show too. With no enemy targeted it is your group's totems as before.
 - As Restoration, the shield popup shows the shield you had up last (it always asked for Water Shield).
 - Fixed: Blizzard's buff icon for your shield (with its minutes and charges) could show up again after you recast the shield, although "Hide Blizzard's buff icons" is on. It now stays hidden.
+- Blizzard's Cooldown Manager cooldown bars (Essential and Utility) are hidden too, along with its buff icons. As Restoration the game put a Riptide icon there on its own. /panic cdm or Settings > Shield brings them all back.
 - The shield popup remembers your shield per spec: Water Shield as Restoration, Lightning Shield as Enhancement, until you pick another one in that spec.
 - New plan text against Warriors: "Earthbind first | Frost Shock them | Heal in melee".
 - Earthbind lights up again when you walk out of its range, so you drop a new one where the fight is.

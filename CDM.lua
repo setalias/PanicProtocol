@@ -10,6 +10,11 @@ local CDM = {}
 ns.CDM = CDM
 
 local BUFF_VIEWERS = { "BuffIconCooldownViewer", "BuffBarCooldownViewer" }
+-- Hidden with the buff icons: Blizzard's cooldown bars too. As Restoration Blizzard fills the
+-- Essential bar by itself (a stray Riptide icon, sandy 2026-12-16). PanicProtocol's HUD shows
+-- the cooldowns that matter.
+local HIDE_VIEWERS = { "BuffIconCooldownViewer", "BuffBarCooldownViewer", "EssentialCooldownViewer",
+	"UtilityCooldownViewer" }
 local SHIELD_NAMES = { ["Water Shield"] = "water", ["Lightning Shield"] = "lightning" }
 
 local cache = { frames = nil, viewer = nil, at = -100 }
@@ -226,7 +231,7 @@ local function KeepHidden(frame)
 	end
 end
 
--- Applies the hide to every buff viewer and its icons (new icons are picked up on each pass).
+-- Applies the hide to every viewer and its icons (new icons are picked up on each pass).
 local lastHiding = nil
 function CDM.ApplyHide()
 	local changed = lastHiding ~= Hiding()
@@ -234,7 +239,7 @@ function CDM.ApplyHide()
 	if not lastHiding and not changed then
 		return -- shown: leave Blizzard's own alpha alone
 	end
-	for _, viewerName in ipairs(BUFF_VIEWERS) do
+	for _, viewerName in ipairs(HIDE_VIEWERS) do
 		local viewer = _G[viewerName]
 		if type(viewer) == "table" then
 			KeepHidden(viewer)

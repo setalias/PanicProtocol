@@ -184,6 +184,14 @@ rawset(item2, "alphaSet", 1) -- (raised by a path our SetAlpha hook can't see)
 state.now = state.now + 1
 ns.CDM.Tick()
 Check("cdm hide re-applied on the ticker", rawget(item2, "alphaSet") == 0)
+-- Blizzard's Essential cooldown bar hides too (a stray Riptide icon as Restoration).
+local riptide = Obj()
+EssentialCooldownViewer = Obj()
+EssentialCooldownViewer.GetChildren = function() return riptide end
+ns.CDM.ApplyHide()
+Check("Essential cooldown icons hidden too", rawget(riptide, "alphaSet") == 0
+	and rawget(EssentialCooldownViewer, "alphaSet") == 0)
+EssentialCooldownViewer = nil
 state.combat = true
 BuffIconCooldownViewer = nil
 ns.CDM.cache.frames = nil
