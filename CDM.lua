@@ -201,6 +201,21 @@ local function KeepHidden(frame)
 			Force(f)
 		end
 	end)
+	-- An icon that shows up again (your shield cast) goes to 0 the moment it shows.
+	pcall(frame.HookScript, frame, "OnShow", function(f)
+		if not forcing and Hiding() then
+			Force(f)
+		end
+	end)
+	-- The game also raises an icon's alpha from its aura state (EllesmereUI's notes name
+	-- SetAlphaFromBoolean and alpha animations, which a SetAlpha hook never sees).
+	if type(frame.SetAlphaFromBoolean) == "function" then
+		pcall(hooksecurefunc, frame, "SetAlphaFromBoolean", function(f)
+			if not forcing and Hiding() then
+				Force(f)
+			end
+		end)
+	end
 	-- An icon that flashes its alert may draw over its parent's alpha.
 	if type(frame.SetIgnoreParentAlpha) == "function" then
 		pcall(hooksecurefunc, frame, "SetIgnoreParentAlpha", function(f, ignore)
@@ -228,7 +243,10 @@ function CDM.ApplyHide()
 				for _, child in ipairs({ viewer:GetChildren() }) do
 					local had = alphaHooked[child]
 					KeepHidden(child)
-					if not had or changed then
+					-- While hiding, every icon goes back to 0 on every pass: one that came back
+					-- through a path no hook sees stayed up until /panic cdm was toggled twice
+					-- (sandy 2026-12-16, Water Shield "9m 3" in healer mode).
+					if not had or changed or lastHiding then
 						Force(child)
 					end
 				end
@@ -255,6 +273,22 @@ local function Update()
 	cache.at = now
 	cache.frames = FindShieldFrames()
 	CDM.ApplyHide()
+end
+
+-- Keeps the hide on from the display's ticker (every 0.15 s; acts every 0.5 s). The shield
+-- check only asks the Cooldown Manager when it can't read your buffs itself, so with your shield
+-- up out of combat nothing else re-applied the hide and its icon showed (sandy 2026-12-16).
+local lastTick = -100
+function CDM.Tick()
+	if not Hiding() or ns.Now() - lastTick < 0.5 then
+		return
+	end
+	lastTick = ns.Now()
+	if ns.InCombat() then
+		Update()
+	else
+		CDM.ApplyHide()
+	end
 end
 
 -- Any shield shown in the Cooldown Manager: true/false (readable), a secret boolean, or nil

@@ -830,6 +830,9 @@ ns.On("PLAYER_LOGIN", function()
 			if ok then
 				ok, err = pcall(Display.SyncClicks, false)
 			end
+			if ok and ns.CDM then
+				ok, err = pcall(ns.CDM.Tick)
+			end
 			if not ok then
 				ns.Log("Error in refresh: " .. tostring(err))
 			end

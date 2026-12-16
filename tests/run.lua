@@ -176,6 +176,15 @@ Check("water hidden, lightning up -> present", D.Shield().state == "present" and
 item2.shown = false
 Check("both hidden -> missing", D.Shield().state == "missing")
 item.shown = true
+-- The hide holds: an icon raised again out of combat (shield up, nothing asks the bridge) goes
+-- back to 0 on the next tick, not only after /panic cdm twice.
+state.combat = false
+ns.CDM.ApplyHide()
+rawset(item2, "alphaSet", 1) -- (raised by a path our SetAlpha hook can't see)
+state.now = state.now + 1
+ns.CDM.Tick()
+Check("cdm hide re-applied on the ticker", rawget(item2, "alphaSet") == 0)
+state.combat = true
 BuffIconCooldownViewer = nil
 ns.CDM.cache.frames = nil
 
