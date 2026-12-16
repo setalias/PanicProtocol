@@ -86,10 +86,43 @@ function FoodCue.Covered()
 	return false
 end
 
+-- True when an item is a drink (its use spell is "Drink"), not a food. A drink used right
+-- before Well Fed came on was taken for the food once (sandy 2026-12-16: "that's mana not food").
+local DRINK_SPELLS = { 430, 431, 432, 1133, 1135, 1137, 22734, 24355, 25696, 26475 }
+local drinkNames
+function FoodCue.IsDrink(id)
+	if type(id) ~= "number" then
+		return false
+	end
+	if not drinkNames then
+		drinkNames = { Drink = true }
+		for _, sid in ipairs(DRINK_SPELLS) do
+			local ok, name = ns.Try(C_Spell and C_Spell.GetSpellName, sid)
+			if ok and type(name) == "string" and not ns.IsSecret(name) then
+				drinkNames[name] = true
+			end
+		end
+	end
+	local ok, name, spellID = ns.Try(C_Item and C_Item.GetItemSpell, id)
+	if not ok or ns.IsSecret(name) then
+		return false
+	end
+	for _, sid in ipairs(DRINK_SPELLS) do
+		if spellID == sid then
+			return true
+		end
+	end
+	return type(name) == "string" and drinkNames[name] == true
+end
+
 -- The remembered food, when you still carry some: item ID, or nil.
 function FoodCue.Item()
 	local id = ns.db.food.item
 	if type(id) ~= "number" then
+		return nil
+	end
+	if FoodCue.IsDrink(id) then
+		ns.db.food.item = nil -- learned by mistake: forget it
 		return nil
 	end
 	local count = C_Item and C_Item.GetItemCount or _G.GetItemCount
@@ -209,7 +242,7 @@ end
 
 -- The icon to show: your food's own icon, else a meal.
 local function Art()
-	local id = ns.db.food.item
+	local id = FoodCue.Item() and ns.db.food.item
 	local ok, tex = ns.Try(C_Item and C_Item.GetItemIconByID, id)
 	return id and ok and tex and not ns.IsSecret(tex) and tex or FALLBACK_ICON
 end
@@ -224,7 +257,8 @@ function FoodCue.Refresh()
 		want = true
 	elseif Allowed() then
 		local fed = FoodCue.Fed()
-		if fed == true and wasFed == false and lastUse.id and ns.Now() - lastUse.at < LEARN_WINDOW then
+		if fed == true and wasFed == false and lastUse.id and ns.Now() - lastUse.at < LEARN_WINDOW
+			and not FoodCue.IsDrink(lastUse.id) then
 			ns.db.food.item = lastUse.id -- the food you just ate
 			lastUse.id = nil
 		end
@@ -288,7 +322,7 @@ end
 -- Remembers an item you used out of combat (post-hooks only: nothing of ours runs before the
 -- game's own code).
 local function Used(id)
-	if type(id) == "number" and not ns.IsSecret(id) and not ns.InCombat() then
+	if type(id) == "number" and not ns.IsSecret(id) and not ns.InCombat() and not FoodCue.IsDrink(id) then
 		lastUse.id, lastUse.at = id, ns.Now()
 	end
 end

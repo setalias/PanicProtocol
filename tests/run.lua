@@ -1678,6 +1678,11 @@ do
 	end
 	C_Item = C_Item or {}
 	C_Item.GetItemCount = function(id) return id == 13931 and 5 or 0 end
+	local wasSpell = C_Item.GetItemSpell
+	C_Item.GetItemSpell = function(id)
+		if id == 8766 then return "Drink", 1137 end
+		if id == 13931 then return "Food", 18233 end
+	end
 	ns.Spec.Set("resto")
 	state.combat = false
 	state.now = state.now + 10 -- past the grace after zoning
@@ -1689,7 +1694,9 @@ do
 	FC.Refresh()
 	Check("Resto, no Well Fed between fights: food popup", FC.want == true and food.shown == true)
 	-- You eat: the item you used before Well Fed came on is your food.
+	FC.Used(8766) -- a drink, after the food: not your food
 	FC.Used(13931)
+	FC.Used(8766)
 	state.now = state.now + 20
 	buffs[1] = { name = "Well Fed", spellId = 19705 }
 	FC.Refresh()
@@ -1705,6 +1712,8 @@ do
 	Check("Divine Spirit up: no food popup", FC.want == nil)
 	state.playerAuras["Divine Spirit"] = nil
 	FC.Refresh()
+	ns.db.food.item = 8766 -- a drink learned by an older build
+	Check("a drink learned before is forgotten", FC.Item() == nil and ns.db.food.item == nil)
 	state.combat = true
 	Fire("PLAYER_REGEN_DISABLED")
 	FC.Refresh()
@@ -1716,6 +1725,7 @@ do
 	IsInGroup = wasGroup
 	ns.Spec.Set("auto")
 	C_UnitAuras.GetAuraDataByIndex, C_Item.GetItemCount = wasByIndex, wasCount
+	C_Item.GetItemSpell = wasSpell
 	ns.db.food.item = nil
 	FC.Refresh()
 	for i = #ns.db.log, 1, -1 do
