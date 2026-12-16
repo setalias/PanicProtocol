@@ -1429,7 +1429,7 @@ do
 	end
 	-- The healer strip: the HUD is up in a fight with your party's totems and the healer row.
 	for _, n in ipairs({ "Mana Spring Totem", "Tranquil Air Totem", "Windfury Totem", "Strength of Earth Totem",
-		"Nature's Swiftness", "Mana Tide Totem" }) do
+		"Nature's Swiftness", "Mana Tide Totem", "Riptide" }) do
 		IDS[n] = IDS[n] or (70000 + #n)
 		state.known[n] = true
 	end
@@ -1500,8 +1500,8 @@ do
 	for _, icon in ipairs(ns.HUD.tiles.offense) do
 		if icon.frame.shown and icon.spell then row[#row + 1] = icon.spell end
 	end
-	Check("healer row: Nature's Swiftness and Mana Tide, no shocks",
-		table.concat(row, ",") == "Nature's Swiftness,Mana Tide Totem" or print_real(table.concat(row, ",")))
+	Check("healer row: Riptide first, then Nature's Swiftness and Mana Tide, no shocks",
+		table.concat(row, ",") == "Riptide,Nature's Swiftness,Mana Tide Totem" or print_real(table.concat(row, ",")))
 	local fire = 0
 	for _, icon in ipairs(ns.HUD.tiles.fire) do
 		if icon.frame.shown then fire = fire + 1 end
@@ -1518,6 +1518,9 @@ do
 	UnitPower = function() return 800 end
 	ns.ManaCue.Refresh()
 	Check("mana 80%: cue hidden", ns.ManaCue.shown == false)
+	UnitPower = function() return 700 end
+	ns.ManaCue.Refresh()
+	Check("mana 70%: cue shows (line at 75%)", ns.ManaCue.shown == true)
 	UnitPower, UnitPowerMax = wasPower, wasMax
 	state.combat = false
 	ns.Display.Refresh()

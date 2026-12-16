@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- As Restoration, Riptide leads the healer spell row, with the time left on its cooldown under the icon.
+- As Restoration, the low mana cue shows your mana percent below 75% (it was 35%). You can still change the line in Settings.
+
 ## 0.3.1
 
 - Fixed: as a healer, the weapon buff popup showed but could not be clicked. It now casts your imbue like it does for Enhancement. As a healer it shows only out of combat, never mid-fight.

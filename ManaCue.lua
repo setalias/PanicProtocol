@@ -1,7 +1,7 @@
 -- PanicProtocol: low mana cue for healer mode (2026-12-12). A small Mana Tide Totem icon
 -- with your mana percent that comes up in a fight when you drop below the threshold (default
--- 35%). No glow or flashing, like the low health cue it sits beside. Movable on its own
--- (Unlock, drag "mana"). Only in Restoration mode.
+-- 75% since 2026-12-16, was 35%). No glow or flashing, like the low health cue it sits beside.
+-- Movable on its own (Unlock, drag "mana"). Only in Restoration mode.
 --
 -- Your mana is a secret value in combat on Forever, so nothing here compares it in Lua: the game
 -- evaluates curves (UnitPowerPercent with a curve) and the results go straight into colors and
@@ -52,7 +52,7 @@ local function Curves(threshold)
 end
 
 local function Threshold()
-	return math.max(0.05, math.min(0.95, (ns.db.mana.threshold or 35) / 100))
+	return math.max(0.05, math.min(0.95, (ns.db.mana.threshold or 75) / 100))
 end
 
 -- Reads a curve at your mana (a secret in combat; only handed on to the game).

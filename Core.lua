@@ -67,7 +67,7 @@ ns.DEFAULTS = {
 	},
 	mana = {
 		enabled = true, -- healer mode: your mana percent pops up below the threshold (2026-12-12)
-		threshold = 35, -- percent
+		threshold = 75, -- percent (sandy 2026-12-16: was 35)
 		outOfCombat = false, -- also between fights
 		size = 40,
 		scale = 1,
@@ -308,6 +308,13 @@ ns.On("ADDON_LOADED", function(_, name)
 	if not ns.db.stormFaceV2 then
 		ns.db.stormFaceV2 = true
 		ns.db.storm.point = nil
+	end
+	-- The mana cue shows below 75% now (sandy 2026-12-16): move the old default once.
+	if not ns.db.manaLineV1 then
+		ns.db.manaLineV1 = true
+		if ns.db.mana.threshold == 35 then
+			ns.db.mana.threshold = 75
+		end
 	end
 	-- Showing on target now covers every enemy, on for everyone once (2026-12-11).
 	if not ns.db.targetAnyV1 then

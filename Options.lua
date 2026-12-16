@@ -747,7 +747,7 @@ local function BuildMana(page)
 			ns.ManaCue.Refresh()
 		end)
 	page:Slider(L["Show below"], nil, 10, 90, 5, function()
-		return ns.db.mana.threshold or 35
+		return ns.db.mana.threshold or 75
 	end, function(v)
 		ns.db.mana.threshold = math.floor(v + 0.5)
 		ns.ManaCue.Apply()

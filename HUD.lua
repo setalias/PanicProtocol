@@ -337,7 +337,7 @@ local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] =
 	-- Totems with a cooldown of their own (classic values, UNVERIFIED on Forever; the game's
 	-- own numbers replace them once read out of combat).
 	["Grounding Totem"] = 15, ["Earthbind Totem"] = 15, ["Stoneclaw Totem"] = 30,
-	["Nature's Swiftness"] = 180, ["Mana Tide Totem"] = 300 }
+	["Nature's Swiftness"] = 180, ["Mana Tide Totem"] = 300, ["Riptide"] = 6 }
 local SHOCKS = { ["Earth Shock"] = true, ["Flame Shock"] = true, ["Frost Shock"] = true }
 local cdUntil = {} -- spell name -> GetTime when its cooldown ends (from your casts)
 local sceneFakes = nil -- what a settings preview faked (HUD.Preview), to take back
