@@ -146,12 +146,13 @@ Matchup.PROFILES = {
 	-- the spell row is what a healer times, not shocks. Which of the two applies follows who is
 	-- in your party (Matchup.HealKey). No fire totem by default: it would cost mana every minute.
 	-- Totem picks are classic habits, UNVERIFIED on Forever; both are yours to change on the
-	-- Matchups page. Riptide leads the spell row with its time left (sandy 2026-12-16).
+	-- Matchups page. Riptide leads the spell row with its time left, then Earth Shock's cooldown
+	-- (sandy 2026-12-16).
 	HEALMELEE = {
 		plan = L["Totems down  |  Mana Tide when low"],
 		totems = { "Windfury Totem", "Strength of Earth Totem", "Mana Spring Totem" },
 		priority = {},
-		offense = { "Riptide", "Nature's Swiftness", "Mana Tide Totem" },
+		offense = { "Riptide", "Earth Shock", "Nature's Swiftness", "Mana Tide Totem" },
 		survival = SURVIVE,
 		fireRow = {},
 		heal = true,
@@ -160,7 +161,7 @@ Matchup.PROFILES = {
 		plan = L["Totems down  |  Mana Tide when low"],
 		totems = { "Mana Spring Totem", "Tranquil Air Totem" },
 		priority = {},
-		offense = { "Riptide", "Nature's Swiftness", "Mana Tide Totem" },
+		offense = { "Riptide", "Earth Shock", "Nature's Swiftness", "Mana Tide Totem" },
 		survival = SURVIVE,
 		fireRow = {},
 		heal = true,

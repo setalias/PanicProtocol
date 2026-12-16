@@ -1501,8 +1501,8 @@ do
 	for _, icon in ipairs(ns.HUD.tiles.offense) do
 		if icon.frame.shown and icon.spell then row[#row + 1] = icon.spell end
 	end
-	Check("healer row: Riptide first, then Nature's Swiftness and Mana Tide, no shocks",
-		table.concat(row, ",") == "Riptide,Nature's Swiftness,Mana Tide Totem" or print_real(table.concat(row, ",")))
+	Check("healer row: Riptide, Earth Shock, Nature's Swiftness, Mana Tide",
+		table.concat(row, ",") == "Riptide,Earth Shock,Nature's Swiftness,Mana Tide Totem" or print_real(table.concat(row, ",")))
 	local fire = 0
 	for _, icon in ipairs(ns.HUD.tiles.fire) do
 		if icon.frame.shown then fire = fire + 1 end
