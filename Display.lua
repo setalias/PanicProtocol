@@ -16,7 +16,7 @@ ns.Display = Display
 
 local DEFAULT_SPOTS = {
 	shield = { "CENTER", "CENTER", 0, 150 }, -- above your character, where your eyes are
-	-- One place to look, above your character (sandy 2026-12-09): Stormstrike cue, shield popup,
+	-- One place to look, above your character (2026-12-09): Stormstrike cue, shield popup,
 	-- totem range popup, left to right.
 	storm = { "CENTER", "CENTER", -48, 150 },
 	rangeCue = { "CENTER", "CENTER", 48, 150 },
@@ -114,7 +114,7 @@ local function ShowRange(name, preview)
 		rangeIcon:SetIcon(ok and not ns.IsSecret(tex) and tex or 136098)
 	end
 	rangeIcon:SetLabel(preview and L["Totem range"] or L["Out of range"])
-	-- Seconds until Totemic Call (pulls your totems to you) is ready, on the icon (sandy 2026-12-11).
+	-- Seconds until Totemic Call (pulls your totems to you) is ready, on the icon (2026-12-11).
 	local left = ns.HUD.CooldownLeft and ns.HUD.CooldownLeft("Totemic Call")
 	if preview then
 		left = 12
@@ -144,7 +144,7 @@ local function FarTotem()
 	return nil
 end
 
--- The Lightning Bolt popup charges up with your Maelstrom Weapon stacks (sandy 2026-12-11,
+-- The Lightning Bolt popup charges up with your Maelstrom Weapon stacks (2026-12-11,
 -- Fable's design): hidden at 0-2; 3 and 4 small, dim and grey with the count under it; 5 full
 -- size, full color, glowing, "Bolt now (key)", with a small pop as it arrives. Size, alpha and
 -- color ease together; the icon grows upward from its bottom edge so it never nudges the shield
@@ -245,7 +245,7 @@ end
 
 -- Maelstrom Weapon runs out 30 s after its last new stack (probe: duration 30). In a fight the
 -- buff is hidden, so the time is kept from when the stack count last went up: a hit at 5 stacks
--- that refreshes the buff can't be seen, so at 5 the time may run out early (sandy 2026-12-11).
+-- that refreshes the buff can't be seen, so at 5 the time may run out early (2026-12-11).
 local MAELSTROM_TIME = 30
 local maelstrom = { stacks = 0, at = 0 }
 
@@ -293,7 +293,7 @@ end
 
 -- Shows or hides the totem range popup.
 function Display.RefreshRange(combat)
-	-- In a fight, or whenever the HUD is up for an enemy you target (sandy 2026-12-11).
+	-- In a fight, or whenever the HUD is up for an enemy you target (2026-12-11).
 	local up = combat or (ns.HUD.Up and ns.HUD.Up())
 	local name = up and ns.db.rangeCue.enabled ~= false and FarTotem() or nil
 	Display.rangeTotem = name -- the totem the popup is up for (tests read it)
@@ -410,7 +410,7 @@ function Display.EndTest()
 	Display.Refresh()
 end
 
--- Fight situations you can preview from the settings without a fight (sandy 2026-12-09). Each
+-- Fight situations you can preview from the settings without a fight (2026-12-09). Each
 -- stays up, clickable, until you pick another, press Test again, type /panic clear, or a fight
 -- starts. Fields: see HUD.Preview, plus shield/weapon (popups shown), early (minutes on the
 -- weapon popup), storm (the Stormstrike cue on).
@@ -746,7 +746,7 @@ end
 -- Attributes for a popup's button (a list of name, value), or nil when it can cast nothing.
 local function PopAction(key)
 	if key == "shield" then
-		-- The shield you had up last (the one the popup shows), on any click (sandy 2026-12-11).
+		-- The shield you had up last (the one the popup shows), on any click (2026-12-11).
 		local shield = Detect.ShieldKey()
 		local entry = shield and Spells.LIST[shield]
 		return entry and { { "type", "spell" }, { "spell", ns.Loc(entry.name) } } or nil

@@ -28,7 +28,7 @@ local GCD_SPELL, GCD_LENGTH = 61304, 1.5
 local gcdAt = -10 -- when the last sweep started
 local gcdSource -- what timed the last sweep: read, learned or object
 -- The global cooldown a spell triggers, in seconds, learned where it reads (out of combat) into
--- db.gcdLengths by spell name: totems and hasted casts are shorter than 1.5 s (sandy 2026-12-12).
+-- db.gcdLengths by spell name: totems and hasted casts are shorter than 1.5 s (2026-12-12).
 local function SpellName(spellID)
 	if spellID == nil or ns.IsSecret(spellID) or not (C_Spell and C_Spell.GetSpellName) then
 		return nil
@@ -74,7 +74,7 @@ end
 
 -- Starts the sweep on your casts. spellID: the spell you cast. The cast spell's own cooldown
 -- info carries the global cooldown (out of combat in numbers; in a fight only "busy, on the global
--- cooldown"); the classic client has no separate global cooldown spell to read (sandy 2026-12-12:
+-- cooldown"); the classic client has no separate global cooldown spell to read (2026-12-12:
 -- test66 swept nothing). Lengths read out of combat are kept and used in fights.
 function ns.SweepGCD(spellID)
 	if not ns.db or ns.db.hud.gcd == false then
@@ -228,7 +228,7 @@ function ns.NewIcon(name, size)
 	gcd:SetDrawEdge(false)
 	gcd:SetDrawBling(false)
 	gcd:SetReverse(false)
-	gcd:SetSwipeColor(0, 0, 0, 0.36) -- 10% lighter (sandy 2026-12-12)
+	gcd:SetSwipeColor(0, 0, 0, 0.36) -- 10% lighter (2026-12-12)
 	gcd:SetHideCountdownNumbers(true)
 	self.gcd = gcd
 	ns.icons[#ns.icons + 1] = self

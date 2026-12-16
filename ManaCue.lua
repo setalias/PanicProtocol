@@ -1,4 +1,4 @@
--- PanicProtocol: low mana cue for healer mode (sandy 2026-12-12). A small Mana Tide Totem icon
+-- PanicProtocol: low mana cue for healer mode (2026-12-12). A small Mana Tide Totem icon
 -- with your mana percent that comes up in a fight when you drop below the threshold (default
 -- 35%). No glow or flashing, like the low health cue it sits beside. Movable on its own
 -- (Unlock, drag "mana"). Only in Restoration mode.

@@ -1,12 +1,12 @@
--- PanicProtocol: two fight alerts from the Warrior fights of 2026-12-16 (sandy picked both):
+-- PanicProtocol: two fight alerts from the Warrior fights of 2026-12-16:
 --
 --   Break free   while you are stunned, feared or otherwise held, a big icon of the trinket that
 --                frees you (Insignia, Medallion or one whose tooltip says loss of control), only
---                while it is ready. Nothing at all when you have no such trinket: sandy's
+--                while it is ready. Nothing at all when you have no such trinket: the
 --                Transformative Cocoon stuns yourself and Luffa only clears a bleed.
 --   New enemy    an enemy player who joins a fight you are already in (their nameplate shows up)
 --                pops up as their class icon with "+1" for a few seconds, with a sound if you
---                want one. sandy got "smashed from behind" while busy with a Warrior.
+--                want one. For getting "smashed from behind" while busy with a Warrior.
 --
 -- Neither is clickable: the HUD's trinket tile is the click. Both move with Unlock (drag
 -- "break free" / "new enemy"). The loss of control count and trinket cooldowns are readable in

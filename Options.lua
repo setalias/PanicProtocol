@@ -435,7 +435,7 @@ local function BuildCues(page)
 		end)
 end
 
--- Totem positioning (sandy 2026-12-11: its own page): the group of totems to drop.
+-- Totem positioning (2026-12-11: its own page): the group of totems to drop.
 local function BuildTotemGroup(page)
 	KeepLock(page:Buttons({
 		{ L["Unlock"], 100, ToggleLock },
@@ -475,7 +475,7 @@ local function BuildTotemGroup(page)
 		ns.HUD.PlaceGroup()
 		ns.HUD.ApplyClicks()
 	end, Percent)
-	-- Spare totems (sandy 2026-12-11): every totem you know, small, in a group of their own.
+	-- Spare totems (2026-12-11): every totem you know, small, in a group of their own.
 	local S = function()
 		return ns.db.spareGroup
 	end
@@ -525,7 +525,7 @@ local function BuildTotemGroup(page)
 	end, Percent)
 end
 
--- Totem picker (sandy 2026-12-11, replaces TotemTimers): its own bar of element flyouts and pins.
+-- Totem picker (2026-12-11, replaces TotemTimers): its own bar of element flyouts and pins.
 local function BuildPicker(page)
 	local function Rebuild()
 		ns.TotemPicker.Rebuild()
@@ -1059,7 +1059,7 @@ local function Window()
 	win = Kit.NewSettings({
 		name = "PanicProtocolSettings",
 		db = DB(),
-		-- sandy's logo (media/art/logo.png -> media/logo.tga by ForeverKit's tools/make-banner.py).
+		-- The logo (media/art/logo.png -> media/logo.tga by ForeverKit's tools/make-banner.py).
 		header = { texture = "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\logo", width = 528, height = 256,
 			texWidth = 1024, texHeight = 256 },
 		pages = PAGES,

@@ -26,10 +26,10 @@ local FIGHT_ICON = "Interface\\Icons\\Ability_DualWield"
 local MAX_GLOWS = 3
 
 local WIDTH = 330
-local ROW_X = 14 -- tiles start here, lined up with the bars (no row labels, sandy)
+local ROW_X = 14 -- tiles start here, lined up with the bars (no row labels)
 local GAP = 7
 local TILE_ROWS = { "totems", "offense", "fire", "survival" } -- survival: the trinket slot on the fire row
-local ROWS = { "totems", "offense", "fire" } -- survive row dropped, fire totems added (sandy 2026-12-08)
+local ROWS = { "totems", "offense", "fire" } -- survive row dropped, fire totems added (2026-12-08)
 local DEFAULT_POINT = { "TOP", "CENTER", 0, -140 }
 local HEADER_H = 36 -- class icon, name and plan on one line
 local BARS_H = 32 -- health, mana and target bars with the target's name (optional)
@@ -90,7 +90,7 @@ local function SpellTexture(name)
 	return tex
 end
 
--- Your on-use trinkets, both slots (sandy 2026-12-12): a list of { slot, id, tex, name }.
+-- Your on-use trinkets, both slots (2026-12-12): a list of { slot, id, tex, name }.
 local function Trinkets()
 	local out = {}
 	for _, slot in ipairs({ 13, 14 }) do
@@ -108,9 +108,9 @@ local function Trinkets()
 end
 
 -- The PvP trinket that breaks stuns and fears (Insignia, Medallion), by name, or by its tooltip
--- ("loss of control" effects) for other names. Only these: sandy's Transformative Cocoon stuns
+-- ("loss of control" effects) for other names. Only these: the Transformative Cocoon stuns
 -- yourself and Luffa only clears a bleed, so "any on-use trinket" pointed at the wrong button
--- while stunned (sandy 2026-12-16).
+-- while stunned (2026-12-16).
 local cachedBreaks = {} -- item ID -> true/false from its tooltip
 local function BreaksCC(name, id)
 	if type(name) == "string" and (name:find("Insignia", 1, true) or name:find("Medallion", 1, true)) then
@@ -198,7 +198,7 @@ local function NewTile(row, index)
 	far:Hide()
 	icon.farDot = far
 	-- In range of a totem whose buff can't be watched (Tremor, the cleansing totems: they put no
-	-- buff on you): the same green dot, from your distance to it (sandy 2026-12-12).
+	-- buff on you): the same green dot, from your distance to it (2026-12-12).
 	local near = strip:CreateTexture(nil, "OVERLAY")
 	near:SetTexture("Interface\\COMMON\\Indicator-Green")
 	near:SetSize(7, 7)
@@ -227,7 +227,7 @@ local function Draw(icon, s)
 	f:SetScale(k)
 	f:ClearAllPoints()
 	if icon.row == "totems" and icon.spareIndex and HUD.SpareGroup() then
-		-- Spare totems in a group of their own (sandy 2026-12-11): a line at its own angle.
+		-- Spare totems in a group of their own (2026-12-11): a line at its own angle.
 		local db = ns.db.spareGroup
 		local small = ns.db.hud.size * (icon.spot or 1)
 		local n = math.max(1, parts.spareCount or 1)
@@ -240,7 +240,7 @@ local function Draw(icon, s)
 		return
 	end
 	if icon.row == "totems" and HUD.TotemGroup() then
-		-- The totem group (sandy 2026-12-11): the same line of tiles, laid along any angle around
+		-- The totem group (2026-12-11): the same line of tiles, laid along any angle around
 		-- the group's center, in a frame of its own you can move and size.
 		local size = ns.db.hud.size
 		local main = math.max(1, parts.totemMain or 4)
@@ -421,7 +421,7 @@ local function TileSpell(icon)
 end
 
 -- Grey for a totem tile: sitting out, walked out of, or on its own cooldown (solid grey until it
--- can be cast again, standing or not: sandy 2026-12-12 saw it blink between grey and color).
+-- can be cast again, standing or not: on 2026-12-12 it blinked between grey and color).
 local function TotemGrey(icon, busy)
 	return icon.off == true or icon.far == true or busy == true
 end
@@ -516,7 +516,7 @@ local function Priority(profile, advice, target)
 	local function Missing(name)
 		local element = name and Matchup.TOTEM_ELEMENT[name]
 		local standing = element and Matchup.dropped[element] == name and Matchup.SlotFilled(element) == true
-		-- Earthbind behind you no longer slows whoever chases you: drop it again (sandy 2026-12-16).
+		-- Earthbind behind you no longer slows whoever chases you: drop it again (2026-12-16).
 		if standing and name == "Earthbind Totem" and ns.TotemRange and ns.TotemRange.Away(element, name) == true then
 			standing = false
 		end
@@ -760,7 +760,7 @@ local function Build()
 	parts.group:SetMovable(true)
 	parts.group:SetClampedToScreen(true)
 	-- While unlocked: a soft dark field under the group and a word above it, so you can see
-	-- what to grab (sandy 2026-12-11: nothing showed it could move).
+	-- what to grab (2026-12-11: nothing showed it could move).
 	local handle = parts.group:CreateTexture(nil, "BACKGROUND")
 	handle:SetPoint("TOPLEFT", -8, 8)
 	handle:SetPoint("BOTTOMRIGHT", 8, -12)
@@ -843,7 +843,7 @@ function HUD.TotemGroup()
 	return parts.group ~= nil and ns.db.totemGroup and ns.db.totemGroup.enabled ~= false or false
 end
 
--- The tiles stay upright whatever the angle (sandy 2026-12-11); how far apart they sit along the
+-- The tiles stay upright whatever the angle (2026-12-11); how far apart they sit along the
 -- line is yours to set (db.totemGroup.spacing, pixels between tiles). Returns the factor on the
 -- usual spacing.
 function HUD.GroupStretch()
@@ -1130,7 +1130,7 @@ local function Layout(profile, advice, armed)
 		end
 		return at
 	end
-	-- Totemic Call at the bottom right, after the dock: its cooldown on the strip (sandy 2026-12-11).
+	-- Totemic Call at the bottom right, after the dock: its cooldown on the strip (2026-12-11).
 	if ns.db.hud.recall ~= false then
 		local tex = Get(C_Spell.GetSpellTexture, ns.Loc("Totemic Call"))
 		if tex or mode ~= "live" then
@@ -1450,14 +1450,14 @@ local function Mark(advice, profile)
 			-- Mid-fight the tiles can't change, so a new target may want another totem of the same
 			-- element than the tile holds (Grounding vs a caster, the tile still Grace of Air from
 			-- the last pull). An empty slot still wants a totem: the tile keeps that element's rank
-			-- instead of going grey (sandy 2026-12-11, Firegut Ogre Mage).
+			-- instead of going grey (2026-12-11, Firegut Ogre Mage).
 			icon.rank = rank[icon.options[1]]
 			if not icon.rank and icon.element and byElement[icon.element] then
 				icon.rank = byElement[icon.element]
 				byElement[icon.element] = nil -- one tile per element stands in
 			end
 			-- A totem you have standing never fades out, advised or not: mid-fight the tiles
-			-- can't change, so a new target's pick may have no tile (sandy 2026-12-11, Grace of
+			-- can't change, so a new target's pick may have no tile (2026-12-11, Grace of
 			-- Air went grey and small vs an Incendosaur until the fight ended).
 			local standing = icon.element and Matchup.dropped[icon.element] == icon.options[1]
 				and Matchup.TimeLeft(icon.element, icon.options[1]) ~= nil
@@ -1480,8 +1480,8 @@ end
 
 local OFF_ALPHA = 0.28 -- a tile the current fight does not ask for (still clickable)
 
--- How visible a tile is while the fight doesn't ask for it: not at all in the live HUD (sandy
--- 2026-12-11: invisible until needed, in its spot, still clickable), faint in previews and while
+-- How visible a tile is while the fight doesn't ask for it: not at all in the live HUD
+-- (2026-12-11: invisible until needed, in its spot, still clickable), faint in previews and while
 -- unlocked so you can see the layout.
 local function OffAlpha()
 	if mode == "live" and ns.db.hud.hideOff ~= false then
@@ -1717,8 +1717,8 @@ function HUD.UpdateTimes()
 				end
 				icon.strip:Show()
 				icon.pip:Hide()
-				-- Where your position reads, the dots come from your distance, at once (sandy
-				-- 2026-12-13: the game's buff dot lagged a second or two, since the buff only
+				-- Where your position reads, the dots come from your distance, at once
+				-- (2026-12-13: the game's buff dot lagged a second or two, since the buff only
 				-- comes and goes on the totem's pulse). Elsewhere the game's buff dot stays.
 				local name = icon.options and icon.options[1]
 				local dist = icon.element and ns.TotemRange and ns.TotemRange.Far(icon.element, name)
@@ -1773,7 +1773,7 @@ local function Wanted(combat, target)
 	if db.showOnPull ~= false and ns.Now() < pullUntil and target.exists and target.hostile then
 		return true -- you have started an attack spell on it: the fight is about to start
 	end
-	-- Any enemy you target (sandy 2026-12-11: see what to drop before you engage), not critters or corpses.
+	-- Any enemy you target (2026-12-11: see what to drop before you engage), not critters or corpses.
 	return db.showOnTarget ~= false and target.exists and target.hostile and not target.dead
 		and not target.critter and true or false
 end
@@ -1828,7 +1828,7 @@ local function FadeIn()
 		parts.fadeIn:Play()
 	elseif not parts.fadeIn:IsPlaying() then
 		-- A fade in cut short by a fade out, then that cut short too (target, untarget, target
-		-- again quickly) left the panel shown at alpha 0 for the whole fight (sandy 2026-12-12).
+		-- again quickly) left the panel shown at alpha 0 for the whole fight (2026-12-12).
 		hud:SetAlpha(1)
 	end
 end
@@ -1874,7 +1874,7 @@ function HUD.Refresh(combat)
 	-- The full grid (spare tiles for every totem and shock) only when an enemy player is in the
 	-- fight: against monsters your four totems and your shocks are all you need.
 	-- Also when the fight starts without a live enemy targeted (jumped by a rogue right after the
-	-- last fight, sandy 2026-12-11): who it is can't be known yet, and the grid can't grow later.
+	-- last fight, 2026-12-11): who it is can't be known yet, and the grid can't grow later.
 	local engaged = target.exists and target.hostile and not target.dead
 	local armed = ns.db.hud.clickable and (combat or fighting)
 		and (ns.db.spareGroup.everyFight ~= false or not Matchup.MONSTER[key]
@@ -2091,7 +2091,7 @@ function HUD.SetUnlocked(unlocked)
 		local g = parts.group
 		g:EnableMouse(HUD.TotemGroup())
 		parts.groupHandle:SetShown(HUD.TotemGroup())
-		-- Grab the group anywhere, the totem icons too (sandy 2026-12-11).
+		-- Grab the group anywhere, the totem icons too (2026-12-11).
 		for _, icon in ipairs(tiles.totems) do
 			local f = icon.frame
 			f:EnableMouse(HUD.TotemGroup())

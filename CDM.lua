@@ -11,7 +11,7 @@ ns.CDM = CDM
 
 local BUFF_VIEWERS = { "BuffIconCooldownViewer", "BuffBarCooldownViewer" }
 -- Hidden with the buff icons: Blizzard's cooldown bars too. As Restoration Blizzard fills the
--- Essential bar by itself (a stray Riptide icon, sandy 2026-12-16). PanicProtocol's HUD shows
+-- Essential bar by itself (a stray Riptide icon, 2026-12-16). PanicProtocol's HUD shows
 -- the cooldowns that matter.
 local HIDE_VIEWERS = { "BuffIconCooldownViewer", "BuffBarCooldownViewer", "EssentialCooldownViewer",
 	"UtilityCooldownViewer" }
@@ -168,7 +168,7 @@ end
 --
 -- Blizzard sets the viewer's alpha itself (its opacity and "show in combat / when active"
 -- settings, Edit Mode, layout refreshes), and its icons can flash with their own alpha, so a
--- one-time SetAlpha did not stick: the icon came back now and then (sandy 2026-12-10). So every
+-- one-time SetAlpha did not stick: the icon came back now and then (2026-12-10). So every
 -- buff viewer and every icon in it gets a post-hook on SetAlpha that puts 0 back, in combat too.
 -- These frames are not protected; a frame that ever reports IsProtected is left alone in combat.
 local alphaHooked = setmetatable({}, { __mode = "k" })
@@ -250,7 +250,7 @@ function CDM.ApplyHide()
 					KeepHidden(child)
 					-- While hiding, every icon goes back to 0 on every pass: one that came back
 					-- through a path no hook sees stayed up until /panic cdm was toggled twice
-					-- (sandy 2026-12-16, Water Shield "9m 3" in healer mode).
+					-- (2026-12-16, Water Shield "9m 3" in healer mode).
 					if not had or changed or lastHiding then
 						Force(child)
 					end
@@ -282,7 +282,7 @@ end
 
 -- Keeps the hide on from the display's ticker (every 0.15 s; acts every 0.5 s). The shield
 -- check only asks the Cooldown Manager when it can't read your buffs itself, so with your shield
--- up out of combat nothing else re-applied the hide and its icon showed (sandy 2026-12-16).
+-- up out of combat nothing else re-applied the hide and its icon showed (2026-12-16).
 local lastTick = -100
 function CDM.Tick()
 	if not Hiding() or ns.Now() - lastTick < 0.5 then

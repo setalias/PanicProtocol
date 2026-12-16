@@ -13,7 +13,7 @@ ns.L, ns.AddLocale = Kit.NewLocale()
 -- Settings and their first values. Missing keys are filled from here on every login.
 ns.DEFAULTS = {
 	enabled = true,
-	spec = "auto", -- auto (follows your talents), enh, resto (sandy 2026-12-12: Resto is the raid spec)
+	spec = "auto", -- auto (follows your talents), enh, resto (2026-12-12: Resto is the raid spec)
 	scale = 1,
 	minimapHide = false,
 	tooltips = true, -- the game's spell tooltip when you hover an icon
@@ -24,10 +24,10 @@ ns.DEFAULTS = {
 		which = "auto", -- auto (last one you cast), water, lightning
 		clickable = true, -- click the popup: left Water Shield, right Lightning Shield
 		outOfCombat = false, -- also remind when out of combat
-		dock = false, -- sit in the HUD's upkeep slot (off: its own spot above your character, sandy 2026-12-09)
+		dock = false, -- sit in the HUD's upkeep slot (off: its own spot above your character, 2026-12-09)
 		hideCDM = true, -- hide Blizzard's buff icons once your shield is tracked there
 		scale = 1, -- on top of the overall scale
-		size = 42, -- sandy's pick: 75% of the old 56
+		size = 42, -- 75% of the old 56
 		point = nil, -- saved spot { point, relativePoint, x, y }
 	},
 	bolt = {
@@ -37,15 +37,15 @@ ns.DEFAULTS = {
 		point = nil,
 	},
 	totemGroup = {
-		enabled = true, -- the totems to drop in a group of their own (sandy 2026-12-11)
+		enabled = true, -- the totems to drop in a group of their own (2026-12-11)
 		angle = 0, -- degrees: 0 left to right, 90 bottom to top, -90 top to bottom
 		spacing = 28, -- pixels between the tiles along the line
 		scale = 1,
 		point = nil, -- default: just under your character
 	},
 	spareGroup = {
-		everyFight = true, -- every fight lays out all your totems, the spares clickable (sandy 2026-12-11)
-		enabled = true, -- spares in a group of their own, apart from your four (sandy 2026-12-11)
+		everyFight = true, -- every fight lays out all your totems, the spares clickable (2026-12-11)
+		enabled = true, -- spares in a group of their own, apart from your four (2026-12-11)
 		angle = 0,
 		spacing = 4,
 		scale = 1,
@@ -58,15 +58,15 @@ ns.DEFAULTS = {
 		point = nil,
 	},
 	health = {
-		enabled = true, -- your health percent pops up below the threshold (sandy 2026-12-11)
+		enabled = true, -- your health percent pops up below the threshold (2026-12-11)
 		threshold = 50, -- percent
-		outOfCombat = false, -- also between fights (sandy: it should go away after the fight)
+		outOfCombat = false, -- also between fights (it should go away after the fight)
 		size = 40,
 		scale = 1,
 		point = nil, -- default: just under the shield popup
 	},
 	mana = {
-		enabled = true, -- healer mode: your mana percent pops up below the threshold (sandy 2026-12-12)
+		enabled = true, -- healer mode: your mana percent pops up below the threshold (2026-12-12)
 		threshold = 35, -- percent
 		outOfCombat = false, -- also between fights
 		size = 40,
@@ -74,20 +74,20 @@ ns.DEFAULTS = {
 		point = nil, -- default: left of the low health cue
 	},
 	breakFree = {
-		enabled = true, -- held, and a trinket that frees you is ready: big icon (sandy 2026-12-16)
+		enabled = true, -- held, and a trinket that frees you is ready: big icon (2026-12-16)
 		size = 52,
 		scale = 1,
 		point = nil, -- default: under the shield popup
 	},
 	newEnemy = {
-		enabled = true, -- an enemy player joins your fight: class icon and +1 (sandy 2026-12-16)
+		enabled = true, -- an enemy player joins your fight: class icon and +1 (2026-12-16)
 		sound = false,
 		size = 40,
 		scale = 1,
 		point = nil, -- default: above the shield popup
 	},
 	tracking = {
-		enabled = true, -- Find Herbs / Find Minerals off: a popup between fights, click to turn on (sandy 2026-12-13)
+		enabled = true, -- Find Herbs / Find Minerals off: a popup between fights, click to turn on (2026-12-13)
 		herbs = true,
 		minerals = true,
 		instances = false, -- also in dungeons and raids
@@ -95,7 +95,7 @@ ns.DEFAULTS = {
 		point = nil, -- default: above the shield popup's spot
 	},
 	picker = {
-		enabled = true, -- totem picker bar (sandy 2026-12-11, replaces TotemTimers)
+		enabled = true, -- totem picker bar (2026-12-11, replaces TotemTimers)
 		elements = true, -- one button per element with a flyout; off leaves only the pins
 		pins = { "Stoneclaw Totem", "Earthbind Totem" }, -- one press, no flyout
 		openOn = "hover", -- or "click" (right click)
@@ -111,18 +111,18 @@ ns.DEFAULTS = {
 		idleAlpha = 100, -- percent between fights
 		scale = 1,
 		face = {}, -- element -> last pick
-		tooltips = true, -- tooltips on the picker's totems, apart from the HUD's (sandy 2026-12-12)
-		sequence = true, -- the four totems button: /castsequence of the HUD's four (sandy 2026-12-12)
+		tooltips = true, -- tooltips on the picker's totems, apart from the HUD's (2026-12-12)
+		sequence = true, -- the four totems button: /castsequence of the HUD's four (2026-12-12)
 		seqSize = 36,
 		seqPoint = nil,
 		point = nil,
 	},
-	hideGameTotemBar = true, -- park the game's own totem bar while PanicProtocol is on (sandy 2026-12-12)
-	euiUnlock = true, -- EllesmereUI's unlock mode unlocks PanicProtocol too (sandy 2026-12-12)
-	snap = true, -- dropped pieces snap to an invisible grid (sandy 2026-12-11)
+	hideGameTotemBar = true, -- park the game's own totem bar while PanicProtocol is on (2026-12-12)
+	euiUnlock = true, -- EllesmereUI's unlock mode unlocks PanicProtocol too (2026-12-12)
+	snap = true, -- dropped pieces snap to an invisible grid (2026-12-11)
 	gridSize = 8, -- pixels
 	alert = {
-		move = true, -- put the game's big "Stunned"/"Feared" alert where you dragged it (sandy 2026-12-11)
+		move = true, -- put the game's big "Stunned"/"Feared" alert where you dragged it (2026-12-11)
 		hide = false, -- hide that alert entirely
 		scale = 1,
 		point = nil, -- default: where the game puts it
@@ -134,12 +134,12 @@ ns.DEFAULTS = {
 		estimate = true, -- fall back to your own casts when the aura container is not available
 		label = "Shock now",
 		scale = 1,
-		size = 38, -- sandy's pick: 80% of the old 48
+		size = 38, -- 80% of the old 48
 		point = nil,
 	},
 	weapon = {
 		enabled = true, -- popup when a weapon imbue is gone in combat
-		outOfCombat = true, -- also when out of combat (sandy expected it there, 2026-12-08)
+		outOfCombat = true, -- also when out of combat (expected there, 2026-12-08)
 		clickable = true, -- click the popup to cast the imbue
 		early = true, -- out of combat, also pop up when the imbue is about to run out
 		earlyMinutes = 5, -- how many minutes ahead (1 to 30)
@@ -155,7 +155,7 @@ ns.DEFAULTS = {
 	hud = {
 		enabled = true, -- the matchup panel below your character
 		hideOff = true, -- tiles the fight doesn't ask for are invisible (still in place, still clickable)
-		racial = true, -- your racial lights up when you target an enemy player and it is ready (sandy 2026-12-11)
+		racial = true, -- your racial lights up when you target an enemy player and it is ready (2026-12-11)
 		recall = true, -- Totemic Call and its cooldown at the HUD's bottom right
 		showOnTarget = true, -- also out of combat while you target any enemy
 		showOnPull = true, -- also when you start an attack spell on any enemy out of combat
@@ -256,7 +256,7 @@ ns.On = Kit.NewEvents(function(message)
 end)
 
 -- A fight is starting while the pieces are unlocked for moving: lock them first, like
--- EllesmereUI does, so the bars are clickable for the fight (sandy 2026-12-15). Registered here,
+-- EllesmereUI does, so the bars are clickable for the fight (2026-12-15). Registered here,
 -- before every other file's PLAYER_REGEN_DISABLED handler, so the HUD and cues set up their
 -- click buttons already locked. Combat lockdown starts after this event, so it is the last
 -- moment secure frames can still change.
@@ -298,18 +298,18 @@ ns.On("ADDON_LOADED", function(_, name)
 			ns.db.storm.size = 38
 		end
 	end
-	-- The Stormstrike cue now sits beside the shock row (sandy 2026-12-09): forget a dragged spot once.
+	-- The Stormstrike cue now sits beside the shock row (2026-12-09): forget a dragged spot once.
 	if not ns.db.stormPinV1 then
 		ns.db.stormPinV1 = true
 		ns.db.storm.point = nil
 	end
-	-- The Stormstrike cue moved beside the shield popup, above your character (sandy 2026-12-09),
+	-- The Stormstrike cue moved beside the shield popup, above your character (2026-12-09),
 	-- then to its left when the totem range popup took the right.
 	if not ns.db.stormFaceV2 then
 		ns.db.stormFaceV2 = true
 		ns.db.storm.point = nil
 	end
-	-- Showing on target now covers every enemy, on for everyone once (sandy 2026-12-11).
+	-- Showing on target now covers every enemy, on for everyone once (2026-12-11).
 	if not ns.db.targetAnyV1 then
 		ns.db.targetAnyV1 = true
 		ns.db.hud.showOnTarget = true
@@ -321,7 +321,7 @@ ns.On("ADDON_LOADED", function(_, name)
 			schools.frost = nil
 		end
 	end
-	-- The shield popup left the HUD for a spot in front of you (sandy 2026-12-09): forget an old drag once.
+	-- The shield popup left the HUD for a spot in front of you (2026-12-09): forget an old drag once.
 	if not ns.db.shieldFaceV1 then
 		ns.db.shieldFaceV1 = true
 		ns.db.shield.point = nil
@@ -380,7 +380,7 @@ local SPELL_ID = {
 	["Windfury Weapon"] = 8232, ["Flametongue Weapon"] = 8024, ["Frostbrand Weapon"] = 8033,
 	["Rockbiter Weapon"] = 8017,
 	["Find Herbs"] = 2383, ["Find Minerals"] = 2580,
-	-- Racials (sandy 2026-12-11: a reminder when you target an enemy player).
+	-- Racials (2026-12-11: a reminder when you target an enemy player).
 	["Blood Fury"] = 20572, ["Berserking"] = 26297, ["War Stomp"] = 20549, ["Will of the Forsaken"] = 7744,
 	["Stoneform"] = 20594, ["Escape Artist"] = 20589, ["Shadowmeld"] = 20580, ["Cannibalize"] = 20577,
 	["Perception"] = 20600,

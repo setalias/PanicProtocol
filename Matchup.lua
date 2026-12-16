@@ -142,7 +142,7 @@ Matchup.PROFILES = {
 		offense = { "Stormstrike", "Earth Shock", "Flame Shock", "Frost Shock" },
 		survival = SURVIVE,
 	},
-	-- Healer mode (Restoration, sandy 2026-12-12): the totems are for your own party of five, and
+	-- Healer mode (Restoration, 2026-12-12): the totems are for your own party of five, and
 	-- the spell row is what a healer times, not shocks. Which of the two applies follows who is
 	-- in your party (Matchup.HealKey). No fire totem by default: it would cost mana every minute.
 	-- Totem picks are classic habits, UNVERIFIED on Forever; both are yours to change on the
@@ -188,9 +188,9 @@ Matchup.MONSTER = { FIGHT = true, CASTER = true }
 -- Monster classes that cast (classic monsters are Warrior, Paladin, Rogue or Mage).
 local CASTER_CLASS = { MAGE = true, PRIEST = true, WARLOCK = true, SHAMAN = true, DRUID = true }
 
--- The fire row under offense, in every matchup (sandy 2026-12-08). Fire Nova is a totem on some
+-- The fire row under offense, in every matchup (2026-12-08). Fire Nova is a totem on some
 -- clients and a plain spell on others: whichever you know.
-Matchup.FIRE_ROW = { { "Fire Nova Totem", "Fire Nova" } } -- Searing and Magma taken off (sandy)
+Matchup.FIRE_ROW = { { "Fire Nova Totem", "Fire Nova" } } -- Searing and Magma taken off
 
 -- Class files in the order /panic vs lists them.
 Matchup.CLASSES = { "ROGUE", "WARRIOR", "MAGE", "WARLOCK", "PRIEST", "HUNTER", "PALADIN", "SHAMAN", "DRUID" }
@@ -200,7 +200,7 @@ Matchup.CLASSES = { "ROGUE", "WARRIOR", "MAGE", "WARLOCK", "PRIEST", "HUNTER", "
 -- entry means the built-in pick.
 
 -- Windfury Totem is never a default pick: it does nothing for a weapon that already carries
--- your own Windfury Weapon (sandy caught this 2026-12-08). Grace of Air is the air pick instead.
+-- your own Windfury Weapon (caught 2026-12-08). Grace of Air is the air pick instead.
 -- A totem you have not learned yet stands in for one you have (low levels).
 local STAND_IN = {
 	["Magma Totem"] = { "Searing Totem" }, -- Magma is learned later
@@ -597,11 +597,11 @@ end
 -- The profile for the current engagement: profile, key, target.
 -- key is a class file, "CASTER" for caster monsters, or "FIGHT" for other monsters and unknown classes.
 -- -------------------------------------------------------------------- immune monsters
--- Some monsters shrug off a whole school (Magma Elementals and Nature, sandy 2026-12-11). The HUD
+-- Some monsters shrug off a whole school (Magma Elementals and Nature, 2026-12-11). The HUD
 -- then swaps the spell for one that lands: Earth Shock -> Frost Shock, and drops the rest of that
 -- school. Known per monster: a starter list by name, what you mark with /panic immune, and what
 -- the game reports as IMMUNE on your target (UNIT_COMBAT, if Forever lets it through: UNVERIFIED).
--- Good enough for now, not perfect (sandy).
+-- Good enough for now, not perfect.
 
 Matchup.SCHOOL = {
 	["Earth Shock"] = "nature", ["Lightning Bolt"] = "nature", ["Chain Lightning"] = "nature",
@@ -731,7 +731,7 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 end)
 -- The game says your target was immune: remember it for this monster. Damage of a school
 -- landing on it proves the opposite: an "Immune" right next to a hit of the same school is only
--- the spell's side effect (Frost Shock's slow on an elemental, sandy 2026-12-11), and a hit later
+-- the spell's side effect (Frost Shock's slow on an elemental, 2026-12-11), and a hit later
 -- takes a wrong mark back.
 local lastWound = {} -- school -> GetTime of your last hit of it on the target
 ns.On("UNIT_COMBAT", function(_, unit, action, _, _, school)
@@ -985,7 +985,7 @@ Matchup.ForTraits = ForTraits
 
 -- What a fight teaches about the monster you are on. Hits of one magic school on you (3 in a
 -- fight) mark it as casting that school; a fear, charm or sleep on you marks it as a fear caster.
--- Not perfect: another monster may be the one hitting you (sandy: "doesn't need to be perfect").
+-- Not perfect: another monster may be the one hitting you ("doesn't need to be perfect").
 local hitsOnYou = {} -- school -> count this fight
 local function Taught(trait, what)
 	local t = Matchup.ReadTarget()
@@ -1065,7 +1065,7 @@ function Matchup.ForEnemy(t)
 	return ForTarget(ForTraits(Matchup.Profile(key), t), t), key, t
 end
 
--- A healer's totems while an enemy is targeted (sandy 2026-12-16: "the totems should still show
+-- A healer's totems while an enemy is targeted (2026-12-16: "the totems should still show
 -- up based on what type of enemy I have targeted so I can best assist the group"): the enemy
 -- matchup's totems first (Tremor against fears, Grounding against casters and so on), then your
 -- party's for the elements still open, one per element, four at most. The enemy's totems come

@@ -1,6 +1,6 @@
--- PanicProtocol: low health cue (sandy 2026-12-11). A small Lesser Healing Wave icon with your
+-- PanicProtocol: low health cue (2026-12-11). A small Lesser Healing Wave icon with your
 -- health percent that comes up when you drop below the threshold (default 50%): yellow at the
--- threshold, red below 25%. No glow or flashing (sandy 2026-12-11: "doesn't need to flash").
+-- threshold, red below 25%. No glow or flashing (2026-12-11: "doesn't need to flash").
 -- Movable on its own (Unlock, drag "health").
 --
 -- Your health is a secret value in combat on Forever, so nothing here compares it in Lua: the
@@ -35,7 +35,7 @@ local function Curves(threshold)
 	end
 	local out = {}
 	-- White with alpha 1 below the threshold, 0 at or above it (icon art). Sharp linear edges,
-	-- not a Step curve: a Step curve left the red beat up after healing (sandy 2026-12-11).
+	-- not a Step curve: a Step curve left the red beat up after healing (2026-12-11).
 	local function Edge(x, r, g, b)
 		local c = CU.CreateColorCurve()
 		c:AddPoint(0, C(r, g, b, 1))

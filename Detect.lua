@@ -177,8 +177,8 @@ local function Remember(key)
 end
 Detect.RememberShield = Remember
 
--- The shield to show: the setting, else the last one you had up in this spec (sandy
--- 2026-12-16: Lightning Shield as Enhancement, Water Shield as Restoration, each remembered on
+-- The shield to show: the setting, else the last one you had up in this spec
+-- (2026-12-16: Lightning Shield as Enhancement, Water Shield as Restoration, each remembered on
 -- its own), else that spec's usual one, else whichever you know.
 function Detect.ShieldKey()
 	local which = ns.db and ns.db.shield.which or "auto"
@@ -470,7 +470,7 @@ ns.On("PLAYER_TARGET_CHANGED", function()
 end)
 
 -- ---------------------------------------------------------------- Maelstrom Weapon
--- At 5 stacks of Maelstrom Weapon your next Lightning Bolt is instant (sandy 2026-12-11: the HUD
+-- At 5 stacks of Maelstrom Weapon your next Lightning Bolt is instant (2026-12-11: the HUD
 -- forgot it). Buffs are hidden in combat, so this asks every way the game might still tell:
 --   1. out of combat the buff itself (stack count readable)
 --   2. the game's own proc glow on Lightning Bolt (IsSpellOverlayed, or the glow events)
@@ -490,7 +490,7 @@ end
 Detect.BoltID = BoltID
 
 -- Lightning Bolt's cast time with no stacks, learned out of combat (each stack takes a share off
--- it, so the cast time in a fight tells the count: UNVERIFIED, sandy's 3/4/5 cue 2026-12-11).
+-- it, so the cast time in a fight tells the count: UNVERIFIED, the 3/4/5 cue 2026-12-11).
 local baseCast = nil
 
 -- Maelstrom Weapon stacks: 0 to 5, or nil when it cannot be told.

@@ -1,4 +1,4 @@
--- PanicProtocol: totem picker (sandy 2026-12-11, replaces TotemTimers). A small bar of its own:
+-- PanicProtocol: totem picker (2026-12-11, replaces TotemTimers). A small bar of its own:
 -- one button per element that casts the totem shown on it, with a flyout of that element's other
 -- totems (hover, or right click), then pinned totems that cast in one press (Stoneclaw and
 -- Earthbind by default). Under each button: time left on the totem standing in that element.
@@ -160,7 +160,7 @@ end
 local function Tip(b)
 	b:SetScript("OnEnter", function(self)
 		local spell = self:GetAttribute("spell")
-		-- The picker has its own tooltip switch, apart from the HUD's (sandy 2026-12-12).
+		-- The picker has its own tooltip switch, apart from the HUD's (2026-12-12).
 		ns.ShowTip(self, spell and ns.Eng(spell) or St(self).totem, nil, ns.db.picker.tooltips ~= false)
 	end)
 	b:SetScript("OnLeave", ns.HideTip)
@@ -605,7 +605,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 end)
 
 -- -------------------------------------------------------------------- the four totems button
--- One button (sandy 2026-12-12): /castsequence of the four totems the HUD recommends, in its
+-- One button (2026-12-12): /castsequence of the four totems the HUD recommends, in its
 -- order, so pressing it again and again drops all four. A secure macro button: its macro can only
 -- change out of combat, so in a fight it keeps the four it had when the fight started. The
 -- sequence starts over when you leave combat (reset=combat).
@@ -643,7 +643,7 @@ function Picker.SequenceMacro(list)
 end
 
 -- The four totems button's tooltip: the list, the next one in gold. Redrawn as you drop
--- totems while the mouse stays on it (sandy 2026-12-12: the gold line didn't move).
+-- totems while the mouse stays on it (2026-12-12: the gold line didn't move).
 local function SeqTip(self)
 	local tip = _G.GameTooltip
 	if not (tip and SDB().tooltips ~= false) then
@@ -675,13 +675,13 @@ local function BuildSeq()
 	count:SetPoint("BOTTOMRIGHT", seq, "BOTTOMRIGHT", -1, 2)
 	count:SetTextColor(1, 0.86, 0.35)
 	St(seq).count = count
-	-- The global cooldown sweep, like the HUD tiles (sandy 2026-12-12): ns.SweepGCD starts it.
+	-- The global cooldown sweep, like the HUD tiles (2026-12-12): ns.SweepGCD starts it.
 	local gcd = CreateFrame("Cooldown", nil, seq, "CooldownFrameTemplate")
 	gcd:SetAllPoints(St(seq).icon)
-	-- As plain to see as an action button's (sandy: the faint one didn't show).
+	-- As plain to see as an action button's (the faint one didn't show).
 	gcd:SetDrawEdge(true)
 	gcd:SetDrawBling(false)
-	gcd:SetSwipeColor(0, 0, 0, 0.63) -- 10% lighter (sandy 2026-12-12)
+	gcd:SetSwipeColor(0, 0, 0, 0.63) -- 10% lighter (2026-12-12)
 	gcd:SetHideCountdownNumbers(true)
 	gcd:SetFrameLevel(seq:GetFrameLevel() + 5)
 	St(seq).gcd = gcd
@@ -760,7 +760,7 @@ function Picker.RefreshSequence(fighting)
 		seqStep = 1 -- the game started it over too
 	end
 	-- Mid-sequence the list holds: the totems you just dropped change the advice, and a new
-	-- macro would start the game's sequence over (sandy 2026-12-12: the 4th never dropped).
+	-- macro would start the game's sequence over (2026-12-12: the 4th never dropped).
 	local list = seqStep > 1 and seqList or Picker.SequenceTotems()
 	local changed = #list ~= #seqList
 	for i = 1, math.max(#list, #seqList) do
@@ -772,7 +772,7 @@ function Picker.RefreshSequence(fighting)
 		seq:SetAttribute("macrotext", #list > 0 and Picker.SequenceMacro(list) or nil)
 	end
 	Picker.seqMacro = #list > 0 and Picker.SequenceMacro(list) or nil -- (tests read it)
-	-- Up with the rest of the HUD (sandy 2026-12-12): in a fight, or when it is up for your target.
+	-- Up with the rest of the HUD (2026-12-12): in a fight, or when it is up for your target.
 	local hudUp = fighting or (ns.HUD and ns.HUD.Up and ns.HUD.Up())
 	local on = ns.db.enabled and db.sequence ~= false and ((#list > 0 and hudUp) or unlocked)
 	if on then
@@ -815,7 +815,7 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	end
 end)
 -- reset=combat starts the sequence over when you LEAVE combat. A fight that starts mid-sequence
--- (your first totem pulled) keeps its place (sandy 2026-12-12: the face sat on Searing Totem).
+-- (your first totem pulled) keeps its place (2026-12-12: the face sat on Searing Totem).
 ns.On("PLAYER_REGEN_DISABLED", function()
 	Picker.RefreshSequence(true)
 	SeqFace()
@@ -839,7 +839,7 @@ seqDriver:SetScript("OnUpdate", function(_, dt)
 end)
 
 -- The game's own totem bar (Call of the Elements, MultiCastActionBarFrame): hidden while ours is
--- up (sandy 2026-12-12, default on). Parked on a hidden frame out of combat only (a protected
+-- up (2026-12-12, default on). Parked on a hidden frame out of combat only (a protected
 -- frame can't be moved in a fight); turning it back on gives it back to its old parent.
 local parking, gameBarParent, gameBarPending
 function Picker.ApplyGameBar()

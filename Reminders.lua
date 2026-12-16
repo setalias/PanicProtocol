@@ -35,7 +35,7 @@ local SPOTS = {
 	water = { 24, -70 },
 	air = { 72, -70 },
 }
-local SMALL = 39 -- 75% of the old 52, to sit with the 42 shield (sandy)
+local SMALL = 39 -- 75% of the old 52, to sit with the 42 shield
 
 local icons = {}
 
@@ -224,7 +224,7 @@ function Reminders.HandUsable(hand)
 end
 
 -- True when the weapon popup may show (and be clicked) in a fight. Not as a healer: Forever
--- has no healing imbue, so a missing one is never worth a mid-fight nag (sandy 2026-12-16).
+-- has no healing imbue, so a missing one is never worth a mid-fight nag (2026-12-16).
 -- The popup used to show out of combat as a healer with no click button over it.
 function Reminders.InFights()
 	return not ns.Spec.Resto()

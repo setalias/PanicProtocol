@@ -577,7 +577,7 @@ local TALLY_EVENTS = {
 	"UNIT_HEALTH",
 	"LOSS_OF_CONTROL_ADDED",
 	"SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
-	"UNIT_COMBAT", -- (immune targets: does "IMMUNE" reach addons? sandy 2026-12-11, Magma Elemental)
+	"UNIT_COMBAT", -- (immune targets: does "IMMUNE" reach addons? 2026-12-11, Magma Elemental)
 	"UNIT_COMBAT immune", -- (not an event: the UNIT_COMBAT lines on the target that said IMMUNE)
 	-- test37 unknowns (monster threats, 2026-12-11):
 	"UNIT_SPELLCAST_INTERRUPTED", -- does a stopped target cast reach addons? (learning interrupts)

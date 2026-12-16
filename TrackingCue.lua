@@ -1,4 +1,4 @@
--- PanicProtocol: gathering tracking popup (sandy 2026-12-13). When Find Herbs (or Find Minerals)
+-- PanicProtocol: gathering tracking popup (2026-12-13). When Find Herbs (or Find Minerals)
 -- is off on the minimap, its icon pops up between fights; click it to turn tracking back on.
 -- Never in a fight, never while dead, on a flight path or in a dungeon or raid (unless asked).
 -- With both trackings known it only asks when neither is on (the classic client runs one at a
