@@ -4,7 +4,7 @@
 
 - As Restoration, Riptide leads the healer spell row, with the time left on its cooldown under the icon.
 - Fixed: the Find Herbs / Find Minerals popup could stay away while your tracking was off. It now also checks your spellbook and the tracking buff on you, not only the minimap's list.
-- New for Restoration: a food popup. When Well Fed is gone, your food's icon pops up between fights; click it to eat the food you ate last. Not in cities or inns unless you turn that on (Settings > Food buff).
+- New for Restoration: a food popup. When Well Fed is gone, your food's icon pops up between fights; click it to eat the food you ate last. Only in a party or raid, and not in cities or inns, unless you turn those on (Settings > Food buff).
 - As Restoration, the low mana cue shows your mana percent below 75% (it was 35%). You can still change the line in Settings.
 
 ## 0.3.1

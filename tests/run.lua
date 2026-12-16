@@ -1675,6 +1675,11 @@ do
 	ns.Spec.Set("resto")
 	state.combat = false
 	state.now = state.now + 10 -- past the grace after zoning
+	local wasGroup = IsInGroup
+	IsInGroup = function() return false end
+	FC.Refresh()
+	Check("alone: no food popup", FC.want == nil)
+	IsInGroup = function() return true end
 	FC.Refresh()
 	Check("Resto, no Well Fed between fights: food popup", FC.want == true and food.shown == true)
 	-- You eat: the item you used before Well Fed came on is your food.
@@ -1696,6 +1701,7 @@ do
 	ns.Spec.Set("enh")
 	FC.Refresh()
 	Check("as Enhancement: no food popup", FC.want == nil)
+	IsInGroup = wasGroup
 	ns.Spec.Set("auto")
 	C_UnitAuras.GetAuraDataByIndex, C_Item.GetItemCount = wasByIndex, wasCount
 	ns.db.food.item = nil

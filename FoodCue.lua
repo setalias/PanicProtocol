@@ -1,8 +1,8 @@
 -- PanicProtocol: food buff popup for healers (sandy 2026-12-16: "tell me when my healing food is
 -- gone, same way we monitor shields"). When Well Fed is gone, a food icon pops up between fights
 -- (you cannot eat in a fight, and buffs are hidden from addons there). Click it to eat the food
--- you ate last, while you still carry it. Only as Restoration. Not in cities or inns unless
--- asked. Movable with Unlock (drag "food").
+-- you ate last, while you still carry it. Only as Restoration, only in a group. Not in cities
+-- or inns unless asked. Movable with Unlock (drag "food").
 --
 -- The food you ate is learned, not guessed: the last item you used before Well Fed came on.
 -- The click is a secure item button, set up out of combat only.
@@ -91,6 +91,13 @@ local function Allowed()
 	local okT, taxi = ns.Try(UnitOnTaxi, "player")
 	if (okD and dead == true) or (okT and taxi == true) then
 		return false
+	end
+	-- Only in a group unless asked (sandy 2026-12-16): solo, food can wait.
+	if db.groupOnly ~= false then
+		local okG, grouped = ns.Try(_G.IsInGroup)
+		if okG and grouped ~= true then
+			return false
+		end
 	end
 	if not db.resting then
 		local okR, resting = ns.Try(_G.IsResting)

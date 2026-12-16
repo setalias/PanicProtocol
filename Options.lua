@@ -870,6 +870,12 @@ local function BuildFood(page)
 		ns.db.food.enabled = v and true or false
 		ns.FoodCue.Refresh()
 	end)
+	page:Check(L["Only in a group"], L["Off: also when you play alone."], function()
+		return ns.db.food.groupOnly ~= false
+	end, function(v)
+		ns.db.food.groupOnly = v and true or false
+		ns.FoodCue.Refresh()
+	end)
 	page:Check(L["In cities and inns too"], nil, function()
 		return ns.db.food.resting == true
 	end, function(v)

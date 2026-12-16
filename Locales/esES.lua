@@ -421,4 +421,6 @@ ns.AddLocale("esES", {
 	["Your food's icon pops up when Well Fed is gone."] = "El icono de tu comida aparece cuando Bien alimentado se ha ido.",
 	["In cities and inns too"] = "También en ciudades y posadas",
 	["Healer mode: Well Fed gone? One click eats."] = "Modo sanador: ¿sin Bien alimentado? Un clic para comer.",
+	["Only in a group"] = "Solo en grupo",
+	["Off: also when you play alone."] = "Desactivado: también cuando juegas solo.",
 })

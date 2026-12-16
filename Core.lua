@@ -88,6 +88,7 @@ ns.DEFAULTS = {
 	},
 	food = {
 		enabled = true, -- healer: Well Fed gone, a popup between fights, click eats your food (2026-12-16)
+		groupOnly = true, -- only in a party or raid (sandy 2026-12-16)
 		resting = false, -- also in cities and inns
 		item = nil, -- the food you ate last (learned)
 		scale = 1,

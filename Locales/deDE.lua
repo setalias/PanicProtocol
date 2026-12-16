@@ -421,4 +421,6 @@ ns.AddLocale("deDE", {
 	["Your food's icon pops up when Well Fed is gone."] = "Das Symbol deines Essens erscheint, wenn Satt weg ist.",
 	["In cities and inns too"] = "Auch in Städten und Gasthäusern",
 	["Healer mode: Well Fed gone? One click eats."] = "Heilermodus: Satt weg? Ein Klick isst.",
+	["Only in a group"] = "Nur in einer Gruppe",
+	["Off: also when you play alone."] = "Aus: auch wenn du allein spielst.",
 })
