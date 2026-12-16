@@ -2407,6 +2407,10 @@ function Window:AdoptGuests()
 	end
 end
 
+-- Addons that get no icon at the foot of the other addons' menus yet (sandy 2026-12-16:
+-- PanicProtocol is not ready to be shown there). Take a name out to bring its icon back.
+local NOT_YET = { PanicProtocol = true }
+
 -- Closes this window and opens another addon's in the same spot.
 function Window:SwitchTo(entry)
 	local win = self.frame
@@ -2428,8 +2432,9 @@ function Window:CreateNavFoot(nav)
 	local C = theme
 	local others = {}
 	for _, e in ipairs(Kit.suite or {}) do
-		-- Not itself, and not an addon whose pages are in this window's menu already.
-		if e.key ~= self.suite and not (self.guests and self.guests[e.key]) then
+		-- Not itself, not an addon whose pages are in this window's menu already, and not one
+		-- that is kept out of the other addons' menus for now (NOT_YET).
+		if e.key ~= self.suite and not (self.guests and self.guests[e.key]) and not NOT_YET[e.key] then
 			others[#others + 1] = e
 		end
 	end
