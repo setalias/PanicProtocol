@@ -586,6 +586,9 @@ local TALLY_EVENTS = {
 	"player debuff type", -- (pseudo) your debuff's dispel type (Poison/Disease) readable?
 	"loss of control type", -- (pseudo) FEAR / STUN ... readable?
 	"target creature type", -- (pseudo) e.g. "Totem" for an enemy totem
+	-- 2026-12-16 (Hamstrung by a Warrior): can a slow on you be seen in a fight?
+	"your run speed", -- (pseudo) GetUnitSpeed(player) run speed changed: readable? lower when slowed?
+	"your debuffs", -- (pseudo) HARMFUL aura reads on you in a fight (name, dispel type)
 }
 
 -- Turns the event tally into lines.
@@ -607,7 +610,7 @@ end
 
 -- -------------------------------------------------------------------- wiring
 
-local fightStart, fightShots, ticker
+local fightStart, fightShots, ticker, speedTicker
 
 ns.OnReady(function()
 	local f = CreateFrame("Frame")
@@ -694,6 +697,47 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 	tally = {}
 	fightStart = ns.Now()
 	fightShots = 0
+	-- Your run speed four times a second: a Hamstring should show as a lower run speed, if the
+	-- game lets addons read it in a fight (UNVERIFIED). Notes each change.
+	if speedTicker then
+		speedTicker:Cancel()
+	end
+	local lastRun
+	speedTicker = C_Timer.NewTicker(0.25, function()
+		if not ns.InCombat() or type(_G.GetUnitSpeed) ~= "function" then
+			return
+		end
+		local ok, current, run = pcall(_G.GetUnitSpeed, "player")
+		if not ok then
+			Note("your run speed", "error")
+			return
+		end
+		if ns.IsSecret(run) or ns.IsSecret(current) then
+			Note("your run speed", "SECRET")
+			return
+		end
+		local r = type(run) == "number" and math.floor(run * 100 + 0.5) / 100 or run
+		if r ~= lastRun then
+			lastRun = r
+			Note("your run speed", string.format("+%.1fs current=%s run=%s", ns.Now() - fightStart, D(current), D(run)))
+		end
+		-- One look at your debuffs per second.
+		if math.floor((ns.Now() - fightStart) * 4) % 4 == 0 and C_UnitAuras
+			and type(C_UnitAuras.GetAuraDataByIndex) == "function" then
+			local okA, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", 1, "HARMFUL")
+			if not okA then
+				Note("your debuffs", "error " .. tostring(a))
+			elseif a ~= nil then
+				local okN, name = pcall(function()
+					return a.name
+				end)
+				local okT, kind = pcall(function()
+					return a.dispelName
+				end)
+				Note("your debuffs", "name=" .. (okN and D(name) or "ERR") .. " dispel=" .. (okT and D(kind) or "ERR"))
+			end
+		end
+	end)
 	if ticker then
 		ticker:Cancel()
 	end
@@ -715,6 +759,10 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 	if ticker then
 		ticker:Cancel()
 		ticker = nil
+	end
+	if speedTicker then
+		speedTicker:Cancel()
+		speedTicker = nil
 	end
 	if tally and ns.db then
 		Store(TallyLines(fightStart))

@@ -762,6 +762,51 @@ local function BuildMana(page)
 	end, Percent)
 end
 
+local function BuildFightAlerts(page)
+	KeepLock(page:Buttons({
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
+			ns.FightAlerts.Reset()
+		end },
+		{ L["Preview"], 100, function()
+			ns.Display.Show("held")
+		end },
+	}))
+	page:Section(L["Break free"])
+	page:Check(L["Show it"], L["Stunned or feared and a trinket that frees you is ready: its icon, big. Nothing for trinkets that don't free you."],  -- luacheck: no max line length
+		function()
+			return ns.db.breakFree.enabled ~= false
+		end, function(v)
+			ns.db.breakFree.enabled = v and true or false
+			ns.FightAlerts.Refresh()
+		end)
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
+		return ns.db.breakFree.scale or 1
+	end, function(v)
+		ns.db.breakFree.scale = Round(v)
+		ns.FightAlerts.Place()
+	end, Percent)
+	page:Section(L["New enemy"])
+	page:Check(L["Show it"], L["An enemy player joins the fight you are in: their class icon and +1 for a few seconds."],  -- luacheck: no max line length
+		function()
+			return ns.db.newEnemy.enabled ~= false
+		end, function(v)
+			ns.db.newEnemy.enabled = v and true or false
+			ns.FightAlerts.Refresh()
+		end)
+	page:Check(L["With a sound"], nil, function()
+		return ns.db.newEnemy.sound == true
+	end, function(v)
+		ns.db.newEnemy.sound = v and true or false
+	end)
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
+		return ns.db.newEnemy.scale or 1
+	end, function(v)
+		ns.db.newEnemy.scale = Round(v)
+		ns.FightAlerts.Place()
+	end, Percent)
+end
+
 local function BuildTracking(page)
 	KeepLock(page:Buttons({
 		{ L["Unlock"], 100, ToggleLock },
@@ -927,6 +972,8 @@ local PAGES = {
 		build = BuildHealth },
 	{ key = "mana", label = L["Low mana"], subtitle = L["Healer mode: your mana percent when it runs low."],
 		build = BuildMana },
+	{ key = "alerts", label = L["Fight alerts"], subtitle = L["Break free with your trinket, a new enemy joining."],
+		build = BuildFightAlerts },
 	{ key = "tracking", label = L["Gathering"], subtitle = L["Find Herbs off? One click turns it back on."],
 		build = BuildTracking },
 	{ key = "storm", label = L["Stormstrike"], subtitle = L["The cue that says shock now."], build = BuildStorm,
@@ -970,8 +1017,8 @@ local function ApplyAll()
 	local steps = {
 		{ ns.Keybinds, "Scan" }, { ns.TotemRange, "Build" }, { ns.Display, "ApplyScales" }, { ns.AlertMover, "Apply" },
 		{ ns.CDM, "ApplyHide" }, { ns.StormAura, "Build" }, { ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" },
-		{ ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" }, { ns.TrackingCue, "Place" }, { ns.TotemPicker, "Rebuild" },
-		{ ns.TotemPicker, "Place" },
+		{ ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" }, { ns.FightAlerts, "Place" }, { ns.TrackingCue, "Place" },
+		{ ns.TotemPicker, "Rebuild" }, { ns.TotemPicker, "Place" },
 		{ ns.TotemPicker, "ApplyFade" }, { ns.HUD, "PlaceGroup" }, { ns.HUD, "ApplyClicks" }, { ns.HUD, "Relayout" },
 		{ ns.Display, "Refresh" },
 	}

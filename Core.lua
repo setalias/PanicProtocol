@@ -73,6 +73,19 @@ ns.DEFAULTS = {
 		scale = 1,
 		point = nil, -- default: left of the low health cue
 	},
+	breakFree = {
+		enabled = true, -- held, and a trinket that frees you is ready: big icon (sandy 2026-12-16)
+		size = 52,
+		scale = 1,
+		point = nil, -- default: under the shield popup
+	},
+	newEnemy = {
+		enabled = true, -- an enemy player joins your fight: class icon and +1 (sandy 2026-12-16)
+		sound = false,
+		size = 40,
+		scale = 1,
+		point = nil, -- default: above the shield popup
+	},
 	tracking = {
 		enabled = true, -- Find Herbs / Find Minerals off: a popup between fights, click to turn on (sandy 2026-12-13)
 		herbs = true,

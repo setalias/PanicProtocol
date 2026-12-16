@@ -162,13 +162,37 @@ end
 
 -- -------------------------------------------------------------------- shield
 
--- The shield to show: the setting, else the last one seen or cast, else whichever you know
--- (Water Shield first). Healer mode too: it used to force Water Shield, but sandy wants the one
--- they had up last in either spec (2026-12-16).
+-- The spec you play now ("enh" or "resto").
+local function SpecNow()
+	return ns.Spec and ns.Spec.Mode and ns.Spec.Mode() or "enh"
+end
+
+-- Remembers the shield you had up, for the spec you are in (saved, so it lasts past a reload).
+local function Remember(key)
+	memory.shieldKey = key
+	if ns.db and (key == "water" or key == "lightning") then
+		ns.db.shieldBySpec = ns.db.shieldBySpec or {}
+		ns.db.shieldBySpec[SpecNow()] = key
+	end
+end
+Detect.RememberShield = Remember
+
+-- The shield to show: the setting, else the last one you had up in this spec (sandy
+-- 2026-12-16: Lightning Shield as Enhancement, Water Shield as Restoration, each remembered on
+-- its own), else that spec's usual one, else whichever you know.
 function Detect.ShieldKey()
 	local which = ns.db and ns.db.shield.which or "auto"
 	if which == "water" or which == "lightning" then
 		return which
+	end
+	local mode = SpecNow()
+	local mine = ns.db and ns.db.shieldBySpec and ns.db.shieldBySpec[mode]
+	if mine and Spells.Known(mine) then
+		return mine
+	end
+	local usual = mode == "resto" and "water" or "lightning"
+	if Spells.Known(usual) then
+		return usual
 	end
 	if memory.shieldKey and Spells.Known(memory.shieldKey) then
 		return memory.shieldKey
@@ -202,7 +226,7 @@ function Detect.Shield()
 			end
 			local expires = ns.Num(ReadField(aura, "expirationTime"))
 			memory.shieldExpires = (expires and expires > 0) and expires or nil
-			memory.shieldKey = k
+			Remember(k)
 			memory.shieldMissing = false
 			return {
 				state = "present",
@@ -235,7 +259,9 @@ function Detect.Shield()
 				return { state = "flag", flag = flag, key = cdmKey or key, source = "cdm" }
 			end
 			if flag then
-				memory.shieldKey = cdmKey or memory.shieldKey
+				if cdmKey then
+					Remember(cdmKey)
+				end
 				return { state = "present", key = cdmKey or key, source = "cdm" }
 			end
 			return { state = "missing", key = key, source = "cdm" }
@@ -349,7 +375,7 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	if key == "water" or key == "lightning" then
 		memory.shieldCastAt = now
 		memory.shieldCastKey = key
-		memory.shieldKey = key
+		Remember(key)
 		memory.shieldExpires = now + (Spells.LIST[key].duration or 600)
 		memory.shieldMissing = false
 		memory.shieldRemoved = false

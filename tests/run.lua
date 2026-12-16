@@ -668,6 +668,7 @@ do
 	px = 130
 	Check("30 yards off -> out of range", ns.TotemRange.Far("water", "Poison Cleansing Totem") == true)
 	Check("a totem that works on enemies has no range mark", ns.TotemRange.Far("earth", "Earthbind Totem") == nil)
+	Check("but you can be away from your Earthbind", ns.TotemRange.Away("earth", "Earthbind Totem") == true)
 	ns.Refresh()
 	Check("walked out in a fight -> range popup", _G.PanicProtocolRangeCue.shown == true
 		and ns.Display.rangeTotem == "Poison Cleansing Totem")
@@ -1382,11 +1383,17 @@ do
 	Check("Riptide without Stormstrike: Restoration", ns.Spec.Resto())
 	Check("healer mode: Water Shield is the shield", ns.Detect.ShieldKey() == "water")
 	do
-		local had, hadLS = ns.Detect.memory.shieldKey, state.known["Lightning Shield"]
+		local had, hadLS = ns.db.shieldBySpec, state.known["Lightning Shield"]
 		state.known["Lightning Shield"] = true
-		ns.Detect.memory.shieldKey = "lightning"
-		Check("healer mode: the shield you had up last (Lightning Shield)", ns.Detect.ShieldKey() == "lightning")
-		ns.Detect.memory.shieldKey, state.known["Lightning Shield"] = had, hadLS
+		ns.db.shieldBySpec = nil
+		Check("healer mode, nothing remembered: Water Shield", ns.Detect.ShieldKey() == "water")
+		ns.Detect.RememberShield("lightning")
+		Check("healer mode: the shield you had up last in this spec", ns.Detect.ShieldKey() == "lightning")
+		ns.db.shieldBySpec = { enh = "water", resto = "lightning" }
+		Check("each spec keeps its own shield", ns.Detect.ShieldKey() == "lightning")
+		ns.db.shieldBySpec = { enh = "lightning" }
+		Check("Enhancement's shield doesn't carry over to healer mode", ns.Detect.ShieldKey() == "water")
+		ns.db.shieldBySpec, state.known["Lightning Shield"] = had, hadLS
 	end
 	-- Healer weapon popup: out of combat it shows and has a click button; in a fight it is quiet.
 	do
@@ -1569,6 +1576,63 @@ do
 	state.combat = false
 	C_Minimap, IsInInstance = wasMinimap, wasInstance
 	ns.TrackingCue.Refresh()
+end
+
+-- Fight alerts: break free only with a trinket that frees you, new enemy after the first second.
+do
+	local HUD, FA = ns.HUD, ns.FightAlerts
+	local was = { HUD.Trinkets, HUD.BreaksCC, HUD.CrowdControlled, GetInventoryItemCooldown }
+	local cc, breaks = false, false
+	HUD.Trinkets = function() return { { slot = 13, id = 1, tex = 123, name = "Trinket" } } end
+	HUD.BreaksCC = function() return breaks end
+	HUD.CrowdControlled = function() return cc end
+	GetInventoryItemCooldown = function() return 0, 0, 1 end
+	local bf, ne = _G.PanicProtocolBreakFree, _G.PanicProtocolNewEnemy
+	FA.SetUnlocked(false)
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	cc = true
+	FA.Refresh()
+	Check("stunned, trinket does not free you: no break free", not bf.shown)
+	breaks = true
+	FA.Refresh()
+	Check("stunned, trinket frees you and is ready: break free shows", bf.shown == true)
+	GetInventoryItemCooldown = function() return state.now, 120, 1 end
+	FA.Refresh()
+	Check("trinket on cooldown: no break free", not bf.shown)
+	GetInventoryItemCooldown = function() return 0, 0, 1 end
+	cc = false
+	FA.Refresh()
+	Check("not stunned: no break free", not bf.shown)
+	state.combat = false
+	cc = true
+	FA.Refresh()
+	Check("out of a fight: no break free", not bf.shown)
+	state.combat = true
+	cc = false
+	local roster = ns.Matchup.roster
+	for k in pairs(roster) do roster[k] = nil end
+	roster["Player-1"] = { class = "WARRIOR" }
+	FA.Refresh()
+	Check("enemy up at the start of the fight: no new enemy alert", FA.Alert() == nil and not ne.shown)
+	state.now = state.now + 2
+	roster["Player-2"] = { class = "ROGUE" }
+	FA.Refresh()
+	Check("enemy joins later: new enemy alert", FA.Alert() == "ROGUE" and ne.shown == true)
+	state.now = state.now + 5
+	FA.Refresh()
+	Check("new enemy alert goes after a few seconds", FA.Alert() == nil and not ne.shown)
+	FA.Preview({ breakFree = true })
+	Check("preview shows break free only", bf.shown == true and not ne.shown)
+	FA.Preview(nil)
+	FA.SetUnlocked(true)
+	Check("unlocked: both show", bf.shown == true and ne.shown == true)
+	FA.SetUnlocked(false)
+	Check("locked again: both hidden", not bf.shown and not ne.shown)
+	for k in pairs(roster) do roster[k] = nil end
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	HUD.Trinkets, HUD.BreaksCC, HUD.CrowdControlled, GetInventoryItemCooldown = was[1], was[2], was[3], was[4]
 end
 
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))

@@ -117,6 +117,28 @@ function Range.Far(element, name)
 	return dx * dx + dy * dy > reach * reach
 end
 
+-- Have you walked out of a totem that works on enemies (Earthbind)? Same yes/no/nil as Far, but
+-- for those totems: an enemy chasing you is outside it too (sandy 2026-12-16, Hamstrung by a
+-- Warrior: Earthbind lights up again once you are past its reach).
+function Range.Away(element, name)
+	local preview = ns.Matchup and ns.Matchup.preview
+	if preview then
+		local e = preview[element]
+		return e and e.name == name and e.far == true or nil
+	end
+	local s = spot[element]
+	if not s or s.name ~= name then
+		return nil
+	end
+	local x, y = Range.Here()
+	if not x then
+		return nil
+	end
+	local dx, dy = x - s.x, y - s.y
+	local reach = Radius(name) + SLACK
+	return dx * dx + dy * dy > reach * reach
+end
+
 -- Is this spell Totemic Call? On Forever it pulls your standing totems to you (sandy 2026-12-11),
 -- so every totem's spot becomes where you stand.
 local function IsTotemicCall(spellID)

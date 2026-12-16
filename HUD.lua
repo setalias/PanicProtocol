@@ -107,10 +107,39 @@ local function Trinkets()
 	return out
 end
 
--- The PvP trinket that breaks stuns and fears (Insignia, Medallion), by name.
-local function BreaksCC(name)
-	return type(name) == "string" and (name:find("Insignia", 1, true) or name:find("Medallion", 1, true)) and true or false
+-- The PvP trinket that breaks stuns and fears (Insignia, Medallion), by name, or by its tooltip
+-- ("loss of control" effects) for other names. Only these: sandy's Transformative Cocoon stuns
+-- yourself and Luffa only clears a bleed, so "any on-use trinket" pointed at the wrong button
+-- while stunned (sandy 2026-12-16).
+local cachedBreaks = {} -- item ID -> true/false from its tooltip
+local function BreaksCC(name, id)
+	if type(name) == "string" and (name:find("Insignia", 1, true) or name:find("Medallion", 1, true)) then
+		return true
+	end
+	if type(id) ~= "number" then
+		return false
+	end
+	if cachedBreaks[id] == nil then
+		local found = false
+		local TI = _G.C_TooltipInfo
+		local data = TI and type(TI.GetItemByID) == "function" and Get(TI.GetItemByID, id)
+		if type(data) == "table" and type(data.lines) == "table" then
+			for _, line in ipairs(data.lines) do
+				local text = type(line) == "table" and line.leftText
+				if type(text) == "string" and not ns.IsSecret(text) and text:lower():find("loss of control", 1, true) then
+					found = true
+				end
+			end
+			cachedBreaks[id] = found
+		end
+		return found
+	end
+	return cachedBreaks[id]
 end
+HUD.Trinkets = function()
+	return Trinkets()
+end
+HUD.BreaksCC = BreaksCC
 
 -- -------------------------------------------------------------------- tiles
 
@@ -486,8 +515,12 @@ end)
 local function Priority(profile, advice, target)
 	local function Missing(name)
 		local element = name and Matchup.TOTEM_ELEMENT[name]
-		return element and not (Matchup.dropped[element] == name and Matchup.SlotFilled(element) == true)
-			and not Busy(name) -- a totem still on its cooldown can't be dropped yet
+		local standing = element and Matchup.dropped[element] == name and Matchup.SlotFilled(element) == true
+		-- Earthbind behind you no longer slows whoever chases you: drop it again (sandy 2026-12-16).
+		if standing and name == "Earthbind Totem" and ns.TotemRange and ns.TotemRange.Away(element, name) == true then
+			standing = false
+		end
+		return element and not standing and not Busy(name) -- (still cooling down: can't drop it yet)
 	end
 	local enemy = target.exists and target.hostile
 	-- They are casting: Earth Shock stops it, ahead of everything else. Not on a monster that
@@ -1038,7 +1071,7 @@ local function Layout(profile, advice, armed)
 				local list = Trinkets()
 				local t = list[1]
 				for _, each in ipairs(list) do
-					if BreaksCC(each.name) then
+					if BreaksCC(each.name, each.id) then
 						t = each
 						break
 					end
@@ -1073,10 +1106,6 @@ local function Layout(profile, advice, armed)
 	-- Your on-use trinket, in the dock: it glows while you are stunned, feared or otherwise held.
 	if ns.db.hud.trinket ~= false then
 		local list = Trinkets()
-		local anyBreaker = false
-		for _, t in ipairs(list) do
-			anyBreaker = anyBreaker or BreaksCC(t.name)
-		end
 		for i, t in ipairs(list) do
 			local icon = Tile("survival", i)
 			icon.x = DockX(TrinketSlot() + i - 1)
@@ -1084,9 +1113,8 @@ local function Layout(profile, advice, armed)
 			Draw(icon, 1)
 			Plain(icon)
 			icon.trinketSlot = t.slot
-			-- Only the trinket that frees you glows while you are held (the first one when
-			-- neither name says so).
-			icon.breaksCC = (anyBreaker and BreaksCC(t.name)) or (not anyBreaker and i == 1)
+			-- Only a trinket that frees you glows while you are held; none when you have none.
+			icon.breaksCC = BreaksCC(t.name, t.id)
 			icon:SetIcon(t.tex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02")
 			ShowKey(icon, t.name)
 			RefreshCooldown(icon)
@@ -1556,6 +1584,7 @@ local function CrowdControlled()
 	local n = LoC and Get(LoC.GetActiveLossOfControlDataCount)
 	return type(n) == "number" and not ns.IsSecret(n) and n > 0
 end
+HUD.CrowdControlled = CrowdControlled
 
 -- Racials worth a press in a fight, the first one you know wins (Blood Fury, Berserking first).
 local RACIALS = { "Blood Fury", "Berserking", "War Stomp", "Stoneform", "Will of the Forsaken", "Escape Artist",

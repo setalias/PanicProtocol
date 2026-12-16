@@ -397,6 +397,9 @@ function Display.EndTest()
 	if ns.HealthCue then
 		ns.HealthCue.Preview(nil)
 	end
+	if ns.FightAlerts then
+		ns.FightAlerts.Preview(nil)
+	end
 	if ns.ManaCue then
 		ns.ManaCue.Preview(nil)
 	end
@@ -450,8 +453,10 @@ Display.SCENES = {
 	{ key = "healer", label = L["Healer"], note = L["Restoration: your group's totems, Nature's Swiftness, Mana Tide, low mana."],  -- luacheck: no max line length
 		scene = { key = "HEALMELEE", glow = { kind = "totem" }, cooling = { ["Nature's Swiftness"] = 95 } },
 		shield = true, mana = 0.22, health = 0.32 },
-	{ key = "held", label = L["Stunned"], note = L["A Warrior has you stunned: your trinket lights up."],
-		scene = { key = "WARRIOR", grid = true, cc = true, glow = {} } },
+	{ key = "held", label = L["Stunned"], note = L["A Warrior has you stunned: a trinket that frees you lights up."],
+		scene = { key = "WARRIOR", grid = true, cc = true, glow = {} }, breakFree = true },
+	{ key = "newenemy", label = L["New enemy"], note = L["A Rogue joins the fight you are in."],
+		scene = { key = "WARRIOR", roster = { "WARRIOR", "ROGUE" }, grid = true, glow = {} }, newEnemy = true },
 }
 
 -- The scene with this key, or nil.
@@ -512,6 +517,9 @@ function Display.Show(key)
 	end
 	if ns.ManaCue then
 		ns.ManaCue.Preview(s.mana)
+	end
+	if ns.FightAlerts then
+		ns.FightAlerts.Preview((s.breakFree or s.newEnemy) and { breakFree = s.breakFree, newEnemy = s.newEnemy } or nil)
 	end
 	return true
 end
@@ -588,6 +596,9 @@ function Display.SetUnlocked(unlocked)
 	if ns.ManaCue then
 		ns.ManaCue.SetUnlocked(unlocked)
 	end
+	if ns.FightAlerts then
+		ns.FightAlerts.SetUnlocked(unlocked)
+	end
 	if ns.TrackingCue then
 		ns.TrackingCue.SetUnlocked(unlocked)
 	end
@@ -615,6 +626,9 @@ function Display.ResetSpots()
 	end
 	if ns.ManaCue then
 		ns.ManaCue.Reset()
+	end
+	if ns.FightAlerts then
+		ns.FightAlerts.Reset()
 	end
 	if ns.TrackingCue then
 		ns.TrackingCue.Reset()
@@ -669,6 +683,9 @@ function Display.ApplyScales()
 	end
 	if ns.ManaCue then
 		ns.ManaCue.Place()
+	end
+	if ns.FightAlerts then
+		ns.FightAlerts.Place()
 	end
 	if ns.TrackingCue then
 		ns.TrackingCue.Place()

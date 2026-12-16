@@ -66,7 +66,7 @@ Matchup.PROFILES = {
 		survival = SURVIVE,
 	},
 	WARRIOR = {
-		plan = L["Slow them  |  Heal at range  |  Hit and step out"],
+		plan = L["Earthbind first  |  Frost Shock them  |  Heal in melee"],
 		totems = { "Earthbind Totem", "Grace of Air Totem", "Healing Stream Totem", "Searing Totem" },
 		priority = { "totem1", "Frost Shock", "Stormstrike", "Earth Shock" },
 		offense = { "Frost Shock", "Stormstrike", "Earth Shock" },
