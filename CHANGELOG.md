@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - As Restoration, poison or disease on you or your party puts Poison Cleansing or Disease Cleansing Totem first in the totem row and lights it up until it is down, whatever you have targeted. (Monsters that show up mid-fight, like Cave Creepers, were missed before.)
 - As Restoration, fire, frost or nature damage hitting you or your party (three hits within a few seconds) puts the matching resistance totem first and lights it up while it is not down.
