@@ -1632,7 +1632,7 @@ do
 	ns.ManaCue.Spent(10395)
 	UnitPower = function() return SECRET end
 	ns.ManaCue.Refresh()
-	Check("mana hidden: regen while casting (4) minus 200 over 2 s = -96/s", ns.ManaCue.Rate() == 4 - 100
+	Check("mana hidden: regen while casting (4) minus 200 over 4 s = -46/s", ns.ManaCue.Rate() == 4 - 50
 		or print_real(tostring(ns.ManaCue.Rate())))
 	state.now = state.now + 11
 	Check("11 s later, no casts: plain regen (+10/s)", ns.ManaCue.Rate() == 10 or print_real(tostring(ns.ManaCue.Rate())))

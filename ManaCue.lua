@@ -26,11 +26,11 @@ local RED = { 1, 0.45, 0.4 }
 -- Next to the cue: how fast your mana goes up or down (asked 2026-12-17: "so I can see how I'm
 -- managing"). When your mana is readable it is measured over the last few seconds. When the game
 -- hides it (fights, often dungeons) it is worked out: your regen (GetPowerRegen) minus the cost
--- of the spells you finished in the last 2 s. UNVERIFIED in game: that GetPowerRegen and the
+-- of the spells you finished in the last 4 s. UNVERIFIED in game: that GetPowerRegen and the
 -- spell cost tables read plainly in a fight. Mana Spring and Water Shield returns are not in the
 -- worked-out number.
-local MEASURE = 2 -- seconds of readings for the measured rate (asked 2026-12-17: "2s window")
-local SPEND = 2 -- seconds of casts for the worked-out rate (same window)
+local MEASURE = 4 -- seconds of readings for the measured rate (asked 2026-12-17: "4 second window")
+local SPEND = 4 -- seconds of casts for the worked-out rate (same window)
 local FIVE_SECOND_RULE = 5
 local readings = {} -- { t, mana } while readable
 local spent = {} -- { t, cost } of your finished casts
@@ -93,7 +93,7 @@ function ManaCue.Rate()
 		table.remove(spent, 1)
 	end
 	local first, last = readings[1], readings[#readings]
-	if first and last and last.t - first.t >= 1 then
+	if first and last and last.t - first.t >= 2 then
 		return (last.mana - first.mana) / (last.t - first.t)
 	end
 	local regen
