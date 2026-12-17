@@ -495,8 +495,26 @@ local function HealerFacts(lines)
 					return a.dispelName
 				end)
 			end
+			-- Poison on the group in a fight (2026-12-17, Cave Creepers): the other ways in.
+			Call(lines, "GetAuraDataByIndex(" .. unit .. ",1,HARMFUL)", U.GetAuraDataByIndex, unit, 1, "HARMFUL")
+			local okI, ids = ns.Try(U.GetUnitAuraInstanceIDs, unit, "HARMFUL")
+			lines[#lines + 1] = "  GetUnitAuraInstanceIDs(" .. unit .. ",HARMFUL) = "
+				.. (okI and (type(ids) == "table" and not ns.IsSecret(ids) and ("count " .. #ids) or D(ids))
+				or ("ERROR " .. ns.Kit.PlainText(tostring(ids)):sub(1, 100)))
+			if okI and type(ids) == "table" and not ns.IsSecret(ids) and ids[1] ~= nil then
+				local okA, aura = ns.Try(U.GetAuraDataByAuraInstanceID, unit, ids[1])
+				AuraFields(lines, "  first by instance ID", okA and aura or nil)
+				if okA and type(aura) == "table" and not ns.IsSecret(aura) then
+					Call(lines, "    its dispelName", function()
+						return aura.dispelName
+					end)
+				end
+			end
 		end
 	end
+	local ail = ns.Matchup.Ailments and ns.Matchup.Ailments()
+	lines[#lines + 1] = "  group ailments seen = " .. (ail and ((ail.poison and "poison " or "")
+		.. (ail.disease and "disease" or "")) or "none")
 	lines[#lines + 1] = "  group units read = " .. seen
 end
 

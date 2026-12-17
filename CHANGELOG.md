@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- As Restoration, poison or disease on you or your party puts Poison Cleansing or Disease Cleansing Totem first in the totem row and lights it up until it is down, whatever you have targeted. (Monsters that show up mid-fight, like Cave Creepers, were missed before.)
 - Fixed: on characters that are not Shamans (a bank alt, say) the mana cue could show "0%". PanicProtocol now stays asleep on every other class: nothing shows, and /panic says it only runs on Shamans.
 - As Restoration, Riptide leads the healer spell row, then Earth Shock, each with the time left on its cooldown under the icon.
 - Fixed: the Find Herbs / Find Minerals popup could stay away while your tracking was off. It now also checks your spellbook and the tracking buff on you, not only the minimap's list.

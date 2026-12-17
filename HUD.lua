@@ -539,6 +539,16 @@ local function Priority(profile, advice, target)
 			end
 		end
 	end
+	-- Poison or disease on your group (healer): its cleansing totem is the one glow while it is
+	-- not down (2026-12-17, Cave Creepers).
+	if profile.heal and profile.ailments then
+		for kind, name in pairs({ poison = "Poison Cleansing Totem", disease = "Disease Cleansing Totem" }) do
+			local pick = profile.ailments[kind] and Matchup.Pick(name, Matchup.Known)
+			if pick and Missing(pick) then
+				return { kind = "totem", name = pick }
+			end
+		end
+	end
 	-- A big pull as a healer: Nature's Swiftness, then Mana Tide, light up while ready (no alert,
 	-- just the glow; asked 2026-12-17 after a 13-mob overpull).
 	if profile.heal and ns.InCombat() and Matchup.EnemyCount() >= Matchup.BIG_PULL then

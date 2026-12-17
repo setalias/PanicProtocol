@@ -1556,6 +1556,47 @@ do
 		UnitExists, UnitCanAttack, UnitIsDead = wasExists, wasAttack, wasDead
 		state.now = state.now + 1
 	end
+	-- Poison on a party member (Cave Creepers): Poison Cleansing goes first and is the one glow.
+	do
+		local wasExists, wasByIndex = UnitExists, C_UnitAuras.GetAuraDataByIndex
+		UnitExists = function(u)
+			if u == "party1" then return true end
+			return wasExists(u)
+		end
+		C_UnitAuras.GetAuraDataByIndex = function(unit, i, filter)
+			if unit == "party1" and i == 1 and filter == "HARMFUL" then
+				return { name = "Creeper Venom", dispelName = "Poison" }
+			end
+			return nil
+		end
+		state.known["Poison Cleansing Totem"] = true
+		local wasWater = ns.Matchup.dropped.water
+		ns.Matchup.dropped.water = nil -- (dropped in an earlier check)
+		ns.Matchup.ResetAilments()
+		state.now = state.now + 1
+		local hp = ns.Matchup.Current()
+		Check("party poisoned: Poison Cleansing first in the healer totems",
+			hp.totems[1] == "Poison Cleansing Totem" or print_real(table.concat(hp.totems, ",")))
+		local water = 0
+		for _, n in ipairs(hp.totems) do
+			if n == "Mana Spring Totem" then water = water + 1 end
+		end
+		Check("party poisoned: it takes the water slot (no Mana Spring)", water == 0)
+		ns.Refresh()
+		local up = ns.HUD.NextUp()
+		Check("party poisoned: Poison Cleansing is the one glow",
+			type(up) == "table" and up.name == "Poison Cleansing Totem" or print_real(up and up.name))
+		C_UnitAuras.GetAuraDataByIndex = function() return nil end
+		state.now = state.now + 5
+		Check("poison cleansed: still kept a few seconds", ns.Matchup.Ailments() ~= nil)
+		state.now = state.now + 6
+		ns.Refresh()
+		Check("10 s later: back to the group totems", select(1, ns.Matchup.Current()).totems[1] ~= "Poison Cleansing Totem")
+		UnitExists, C_UnitAuras.GetAuraDataByIndex = wasExists, wasByIndex
+		ns.Matchup.dropped.water = wasWater
+		ns.Matchup.ResetAilments()
+		ns.Refresh()
+	end
 	-- Low mana cue: readable mana below the line shows it, above hides it; never as Enhancement.
 	local wasPower, wasMax = UnitPower, UnitPowerMax
 	UnitPower = function() return 200 end

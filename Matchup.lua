@@ -1074,6 +1074,124 @@ ns.On("LOSS_OF_CONTROL_ADDED", function()
 	end
 end)
 
+-- Poison or disease on you or your party, read from the debuffs themselves (2026-12-17: Cave
+-- Creepers poisoned the whole group and nothing asked for Poison Cleansing; as a healer you
+-- target friends, so the monster's own data never came into play). Out of combat the debuffs read
+-- plainly. In a fight the game hides most of them: UNVERIFIED what still reads there (the probe
+-- logs it). A sighting is kept for 10 s so the totem does not flicker. Returns { poison, disease }.
+local AILMENT_KEEP = 10
+local ailSeen = { poison = -100, disease = -100 }
+local ailAt = -100
+local AILMENT_UNITS = { "player", "party1", "party2", "party3", "party4" }
+
+-- The dispel type of one debuff table ("Poison", "Disease" ...), or nil.
+local function DispelOf(aura)
+	if type(aura) ~= "table" or ns.IsSecret(aura) then
+		return nil
+	end
+	local ok, kind = pcall(function()
+		return aura.dispelName
+	end)
+	return ok and type(kind) == "string" and not ns.IsSecret(kind) and kind or nil
+end
+
+local function Look(unit)
+	local UA = _G.C_UnitAuras
+	if not UA then
+		return
+	end
+	local function Note(kind)
+		if kind == "Poison" then
+			ailSeen.poison = ns.Now()
+		elseif kind == "Disease" then
+			ailSeen.disease = ns.Now()
+		end
+	end
+	local found = false
+	if type(UA.GetAuraDataByIndex) == "function" then
+		for i = 1, 16 do
+			local ok, aura = pcall(UA.GetAuraDataByIndex, unit, i, "HARMFUL")
+			if not ok or aura == nil then
+				break
+			end
+			found = true
+			Note(DispelOf(aura))
+		end
+	end
+	-- Hidden by index: try the instance IDs (UNVERIFIED that they read in a fight).
+	if not found and type(UA.GetUnitAuraInstanceIDs) == "function"
+		and type(UA.GetAuraDataByAuraInstanceID) == "function" then
+		local ok, ids = pcall(UA.GetUnitAuraInstanceIDs, unit, "HARMFUL")
+		if ok and type(ids) == "table" and not ns.IsSecret(ids) then
+			for _, id in ipairs(ids) do
+				if not ns.IsSecret(id) then
+					local okA, aura = pcall(UA.GetAuraDataByAuraInstanceID, unit, id)
+					Note(okA and DispelOf(aura) or nil)
+				end
+			end
+		end
+	end
+end
+
+function Matchup.Ailments()
+	local now = ns.Now()
+	if now - ailAt >= 0.5 then
+		ailAt = now
+		for _, unit in ipairs(AILMENT_UNITS) do
+			if Plain(UnitExists, unit) then
+				Look(unit)
+			end
+		end
+	end
+	local out = {
+		poison = now - ailSeen.poison < AILMENT_KEEP or nil,
+		disease = now - ailSeen.disease < AILMENT_KEEP or nil,
+	}
+	return next(out) and out or nil
+end
+
+-- Forgets the sightings (tests).
+function Matchup.ResetAilments()
+	ailSeen.poison, ailSeen.disease, ailAt = -100, -100, -100
+end
+
+-- A healer's strip with the cleansing totems for what is on your group put first.
+function Matchup.WithCleansing(p, ail, known)
+	if not (p and ail) then
+		return p
+	end
+	known = known or Matchup.Known
+	local first = {}
+	if ail.poison then
+		first[#first + 1] = "Poison Cleansing Totem"
+	end
+	if ail.disease then
+		first[#first + 1] = "Disease Cleansing Totem"
+	end
+	local totems, taken = {}, {}
+	for i, source in ipairs({ first, p.totems or {} }) do
+		for _, pick in ipairs(source) do
+			local name = pick and (i == 1 and Matchup.Pick(pick, known) or pick)
+			local element = name and TOTEM_ELEMENT[name]
+			if element and not taken[element] and #totems < 4 then
+				taken[element] = true
+				totems[#totems + 1] = name
+			end
+		end
+	end
+	local out = setmetatable({}, { __index = p })
+	out.totems = totems
+	local traits = {}
+	for k, v in pairs(p.traits or {}) do
+		traits[k] = v
+	end
+	traits.poison = traits.poison or ail.poison
+	traits.disease = traits.disease or ail.disease
+	out.traits = traits
+	out.ailments = ail
+	return out
+end
+
 function Matchup.Current()
 	local t = Matchup.ReadTarget()
 	local pinned = ns.versus -- pinned for this session only
@@ -1087,6 +1205,7 @@ function Matchup.Current()
 			local enemy, enemyKey = Matchup.ForEnemy(t)
 			heal = Matchup.HealerTotems(heal, enemy, enemyKey)
 		end
+		heal = Matchup.WithCleansing(heal, Matchup.Ailments())
 		return heal, key, t
 	end
 	return Matchup.ForEnemy(t)
