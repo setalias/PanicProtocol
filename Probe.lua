@@ -640,6 +640,7 @@ local TALLY_EVENTS = {
 	-- test37 unknowns (monster threats, 2026-12-11):
 	"UNIT_SPELLCAST_INTERRUPTED", -- does a stopped target cast reach addons? (learning interrupts)
 	"UNIT_COMBAT player", -- (pseudo) hits on you: is the school plain?
+	"UNIT_COMBAT party", -- (pseudo) hits on party members: do they reach addons, school plain?
 	"target cast notInterruptible", -- (pseudo) the cast bar's "can't interrupt" flag readable?
 	"player debuff type", -- (pseudo) your debuff's dispel type (Poison/Disease) readable?
 	"loss of control type", -- (pseudo) FEAR / STUN ... readable?
@@ -737,6 +738,9 @@ ns.OnReady(function()
 			end
 		elseif event == "UNIT_COMBAT" then
 			local unit, action = ...
+			if type(unit) == "string" and not ns.IsSecret(unit) and unit:find("^party%d$") then
+				Note("UNIT_COMBAT party", Args(...)) -- (fire / frost hits on the group: school readable?)
+			end
 			if unit == "target" or unit == "player" then
 				Note(event, Args(...))
 				if unit == "player" then

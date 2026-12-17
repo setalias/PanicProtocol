@@ -539,12 +539,18 @@ local function Priority(profile, advice, target)
 			end
 		end
 	end
-	-- Poison or disease on your group (healer): its cleansing totem is the one glow while it is
-	-- not down (2026-12-17, Cave Creepers).
+	-- Poison or disease on your group, or fire / frost / nature damage landing on it (healer): its
+	-- totem is the one glow while it is not down (2026-12-17, Cave Creepers).
 	if profile.heal and profile.ailments then
-		for kind, name in pairs({ poison = "Poison Cleansing Totem", disease = "Disease Cleansing Totem" }) do
-			local pick = profile.ailments[kind] and Matchup.Pick(name, Matchup.Known)
-			if pick and Missing(pick) then
+		for _, pair in ipairs({ { "poison", "Poison Cleansing Totem" }, { "disease", "Disease Cleansing Totem" },
+			{ "fire", "Fire Resistance Totem" }, { "frost", "Frost Resistance Totem" },
+			{ "nature", "Nature Resistance Totem" } }) do
+			local pick = profile.ailments[pair[1]] and Matchup.Pick(pair[2], Matchup.Known)
+			local listed = false
+			for _, n in ipairs(advice or {}) do
+				listed = listed or n == pick
+			end
+			if pick and listed and Missing(pick) then
 				return { kind = "totem", name = pick }
 			end
 		end

@@ -1597,6 +1597,37 @@ do
 		ns.Matchup.ResetAilments()
 		ns.Refresh()
 	end
+	-- Frost damage landing on the party (3 hits in 8 s): Frost Resistance Totem first and lit.
+	do
+		IDS["Frost Resistance Totem"] = IDS["Frost Resistance Totem"] or 10479
+		state.known["Frost Resistance Totem"] = true
+		local wasFire = ns.Matchup.dropped.fire
+		ns.Matchup.dropped.fire = nil
+		ns.Matchup.ResetAilments()
+		Fire("UNIT_COMBAT", "party2", "WOUND", "", 300, 16)
+		Fire("UNIT_COMBAT", "party2", "WOUND", "", 300, 16)
+		Check("two frost hits: not yet", not (ns.Matchup.Ailments() or {}).frost)
+		Fire("UNIT_COMBAT", "player", "WOUND", "", 300, 16)
+		state.now = state.now + 1
+		local hp = ns.Matchup.Current()
+		Check("three frost hits on the group: Frost Resistance first",
+			hp.totems[1] == "Frost Resistance Totem" or print_real(table.concat(hp.totems, ",")))
+		ns.Refresh()
+		local up = ns.HUD.NextUp()
+		Check("frost on the group: Frost Resistance is the one glow",
+			type(up) == "table" and up.name == "Frost Resistance Totem" or print_real(up and up.name))
+		Fire("UNIT_COMBAT", "party2", "WOUND", "", 300, 32)
+		Check("shadow damage: no totem for it", not (ns.Matchup.Ailments() or {}).shadow)
+		state.now = state.now + 11
+		Check("10 s with no more frost: gone", not (ns.Matchup.Ailments() or {}).frost)
+		ns.Matchup.dropped.fire = wasFire
+		ns.Matchup.ResetAilments()
+		state.known["Frost Resistance Totem"] = nil
+		ns.Refresh()
+		for i = #ns.db.log, 1, -1 do
+			if ns.db.log[i]:find("Learned: ", 1, true) then table.remove(ns.db.log, i) end
+		end
+	end
 	-- Low mana cue: readable mana below the line shows it, above hides it; never as Enhancement.
 	local wasPower, wasMax = UnitPower, UnitPowerMax
 	UnitPower = function() return 200 end

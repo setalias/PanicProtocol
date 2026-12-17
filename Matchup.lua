@@ -1041,7 +1041,13 @@ local function Taught(trait, what)
 	end
 end
 ns.On("UNIT_COMBAT", function(_, unit, action, _, _, school)
-	if unit ~= "player" or ns.IsSecret(action) or action ~= "WOUND" or ns.IsSecret(school) then
+	if ns.IsSecret(unit) or ns.IsSecret(action) or action ~= "WOUND" or ns.IsSecret(school) then
+		return
+	end
+	if SCHOOL_BIT[school] then
+		Matchup.GroupHit(unit, SCHOOL_BIT[school])
+	end
+	if unit ~= "player" then
 		return
 	end
 	local s = SCHOOL_BIT[school]
@@ -1080,7 +1086,13 @@ end)
 -- plainly. In a fight the game hides most of them: UNVERIFIED what still reads there (the probe
 -- logs it). A sighting is kept for 10 s so the totem does not flicker. Returns { poison, disease }.
 local AILMENT_KEEP = 10
-local ailSeen = { poison = -100, disease = -100 }
+local ailSeen = { poison = -100, disease = -100, fire = -100, frost = -100, nature = -100 }
+-- Fire, frost or nature damage landing on you or your party (asked 2026-12-17: "also watch for
+-- things like frost dmg or fire dmg"): 3 hits of one school within 8 s count, kept like the
+-- debuffs. UNIT_COMBAT's school reads plainly on you in a fight (probe); on party members UNVERIFIED.
+local SCHOOL_HITS, SCHOOL_SPAN = 3, 8
+local groupHits = { fire = {}, frost = {}, nature = {} }
+local GROUP_UNIT = { player = true, party1 = true, party2 = true, party3 = true, party4 = true }
 local ailAt = -100
 local AILMENT_UNITS = { "player", "party1", "party2", "party3", "party4" }
 
@@ -1143,16 +1155,40 @@ function Matchup.Ailments()
 			end
 		end
 	end
-	local out = {
-		poison = now - ailSeen.poison < AILMENT_KEEP or nil,
-		disease = now - ailSeen.disease < AILMENT_KEEP or nil,
-	}
+	local out = {}
+	for kind, at in pairs(ailSeen) do
+		out[kind] = now - at < AILMENT_KEEP or nil
+	end
 	return next(out) and out or nil
+end
+
+-- Damage of a school on you or your party (from UNIT_COMBAT).
+function Matchup.GroupHit(unit, school)
+	local list = GROUP_UNIT[unit] and groupHits[school]
+	if not list then
+		return
+	end
+	local now = ns.Now()
+	list[#list + 1] = now
+	while #list > 0 and now - list[1] > SCHOOL_SPAN do
+		table.remove(list, 1)
+	end
+	if #list >= SCHOOL_HITS then
+		ailSeen[school] = now
+	end
 end
 
 -- Forgets the sightings (tests).
 function Matchup.ResetAilments()
-	ailSeen.poison, ailSeen.disease, ailAt = -100, -100, -100
+	for kind in pairs(ailSeen) do
+		ailSeen[kind] = -100
+	end
+	for _, list in pairs(groupHits) do
+		for i = #list, 1, -1 do
+			list[i] = nil
+		end
+	end
+	ailAt = -100
 end
 
 -- A healer's strip with the cleansing totems for what is on your group put first.
@@ -1167,6 +1203,11 @@ function Matchup.WithCleansing(p, ail, known)
 	end
 	if ail.disease then
 		first[#first + 1] = "Disease Cleansing Totem"
+	end
+	for _, r in ipairs(RESIST_TOTEM) do
+		if ail[r[1]] then
+			first[#first + 1] = r[2]
+		end
 	end
 	local totems, taken = {}, {}
 	for i, source in ipairs({ first, p.totems or {} }) do
@@ -1187,6 +1228,9 @@ function Matchup.WithCleansing(p, ail, known)
 	end
 	traits.poison = traits.poison or ail.poison
 	traits.disease = traits.disease or ail.disease
+	for _, r in ipairs(RESIST_TOTEM) do
+		traits[r[1]] = traits[r[1]] or ail[r[1]] -- (threat icons: "hits with fire" ...)
+	end
 	out.traits = traits
 	out.ailments = ail
 	return out
