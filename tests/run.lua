@@ -1472,6 +1472,10 @@ do
 		Check("Grace of Air covered by the party: Windfury for air",
 			table.concat(adv2, ","):find("Windfury Totem", 1, true) ~= nil
 			and not table.concat(adv2, ","):find("Grace of Air", 1, true) or print_real(table.concat(adv2, ",")))
+		Check("covered totem reads as covered", ns.Matchup.IsCovered("Grace of Air Totem") == true)
+		ns.HUD.ToggleCovered("Grace of Air Totem")
+		Check("toggle again: not covered", ns.Matchup.IsCovered("Grace of Air Totem") == false)
+		ns.HUD.ToggleCovered("Grace of Air Totem")
 		local wasIn = IsInGroup
 		IsInGroup = function() return false end
 		Check("left the group: the mark goes", ns.Matchup.CheckCovered() == true and next(ns.Matchup.covered) == nil)

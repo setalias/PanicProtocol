@@ -210,6 +210,7 @@ local CLICK = [[
 -- A pick: the element button now shows and casts it; the flyout closes. Only on the release,
 -- so a cast that waits for the release still happens.
 local PICK = [[
+	if button == "RightButton" then return end
 	if not down then
 		owner:GetFrameRef("main"):SetAttribute("spell", self:GetAttribute("spell"))
 		if not owner:GetAttribute("pinned") then owner:Hide() end
@@ -283,6 +284,15 @@ local function FlyButton(name, element)
 	Dress(b, 26)
 	Tip(b)
 	Wrap(b, "OnClick", fly, PICK)
+	-- Right click (asked 2026-12-17): "my party keeps this one up", dimmed and left out of the
+	-- picks until the group changes; again to take it back. Casts nothing, works in a fight.
+	b:SetAttribute("type2", "panicskip")
+	b:HookScript("PostClick", function(_, button, down)
+		if button == "RightButton" and not down and ns.HUD and ns.HUD.ToggleCovered then
+			ns.HUD.ToggleCovered(name)
+			Picker.Refresh()
+		end
+	end)
 	flyButtons[name] = b
 	return b
 end
@@ -362,8 +372,14 @@ local function Build()
 		end
 	end)
 	lock:SetScript("OnEnter", function(self)
-		ns.ShowTip(self, DB().keepOpen and L["Flyouts stay open"] or L["Flyouts close"],
-			L["Click: keep every totem flyout open, or let them close again."], ns.db.picker.tooltips ~= false)
+		local tip = _G.GameTooltip
+		if not (tip and ns.db and ns.db.picker.tooltips ~= false) then
+			return
+		end
+		tip:SetOwner(self, "ANCHOR_RIGHT")
+		tip:SetText(DB().keepOpen and L["Flyouts stay open"] or L["Flyouts close"])
+		tip:AddLine(L["Click: keep every totem flyout open, or let them close again."], 1, 1, 1, true)
+		tip:Show()
 	end)
 	lock:SetScript("OnLeave", ns.HideTip)
 	Picker.lock = lock
@@ -551,8 +567,11 @@ local function RefreshButton(b, name, element)
 	-- Greyed and swept while it is on its own cooldown (not the global one).
 	local ready = ns.HUD and ns.HUD.Ready and ns.HUD.Ready(name)
 	local busy = ready == false and ns.Matchup.Known(name)
-	St(b).icon:SetDesaturated(busy and true or false)
+	local skipped = ns.Matchup.IsCovered(name)
+	St(b).icon:SetDesaturated((busy or skipped) and true or false)
+	St(b).icon:SetAlpha(skipped and 0.35 or 1)
 	St(b).busy = busy
+	St(b).skipped = skipped or nil
 	if busy and db.sweep ~= false then
 		local ok, dur = ns.Try(C_Spell and C_Spell.GetSpellCooldownDuration, ns.Loc(name))
 		local set = ok and dur ~= nil and type(St(b).cooldown.SetCooldownFromDurationObject) == "function"

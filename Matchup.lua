@@ -258,6 +258,11 @@ function Matchup.SetCovered(name, on)
 	return on
 end
 
+-- True when the party keeps this totem up (marked by you).
+function Matchup.IsCovered(name)
+	return name ~= nil and covered[name] == true
+end
+
 -- Forgets every mark.
 function Matchup.ClearCovered()
 	for k in pairs(covered) do
