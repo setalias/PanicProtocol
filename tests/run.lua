@@ -1788,6 +1788,29 @@ do
 	Check("Divine Spirit up: no food popup", FC.want == nil)
 	state.playerAuras["Divine Spirit"] = nil
 	FC.Refresh()
+	-- Prayer of Spirit with an ID this list does not know: found by name.
+	local wasName = C_Spell.GetSpellName
+	C_Spell.GetSpellName = function(id)
+		if id == 27681 then return "Prayer of Spirit" end
+		return wasName and wasName(id)
+	end
+	buffs[1] = { name = "Prayer of Spirit", spellId = 999001 }
+	FC.Refresh()
+	Check("Prayer of Spirit (other rank) up: no food popup", FC.want == nil)
+	buffs[1] = nil
+	C_Spell.GetSpellName = wasName
+	FC.Refresh()
+	Check("it fades: popup again", FC.want == true)
+	-- The game says no when you eat: quiet for 30 minutes.
+	Check("another error: still there", FC.Bounced("Out of range.") == false and FC.want == true)
+	Fire("UI_ERROR_MESSAGE", 50, "A more powerful spell is already active")
+	Check("a more powerful spell is already active: popup goes quiet", FC.want == nil)
+	state.now = state.now + 31 * 60
+	FC.Refresh()
+	Check("30 minutes later: popup again", FC.want == true)
+	for i = #ns.db.log, 1, -1 do
+		if ns.db.log[i]:find("Food popup: ", 1, true) then table.remove(ns.db.log, i) end
+	end
 	ns.db.food.item = 8766 -- a drink learned by an older build
 	Check("a drink learned before is forgotten", FC.Item() == nil and ns.db.food.item == nil)
 	state.combat = true

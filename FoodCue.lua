@@ -18,7 +18,11 @@ local FALLBACK_ICON = 133943 -- a meal
 local WELL_FED_IDS = { 19705, 1249927 } -- classic Well Fed, and the one a player's probe showed
 -- Buffs that outdo your food's Spirit: while one is on you, no popup (asked 2026-12-16, with
 -- Divine Spirit up: "if a more powerful spell is active than my drink then don't bring up the popup").
-local STRONGER = { 14752, 14818, 14819, 27841, 27681 } -- Divine Spirit ranks, Prayer of Spirit
+local STRONGER = { 14752, 14818, 14819, 27841, 25312, 27681, 32999 } -- Divine Spirit, Prayer of Spirit
+-- The game itself said no ("A more powerful spell is already active") when you ate: no popup for
+-- this long (asked 2026-12-17, after the popup came up with such a buff on).
+local BOUNCED_QUIET = 30 * 60
+local bouncedUntil = -1
 FoodCue.STRONGER = STRONGER
 local LEARN_WINDOW = 45 -- seconds from using an item to Well Fed (eating takes up to 30)
 
@@ -77,11 +81,49 @@ function FoodCue.Covered()
 	if ns.InCombat() or not (UA and type(UA.GetPlayerAuraBySpellID) == "function") then
 		return false
 	end
+	if ns.Now() < bouncedUntil then
+		return true
+	end
 	for _, id in ipairs(STRONGER) do
 		local ok, aura = pcall(UA.GetPlayerAuraBySpellID, id)
 		if ok and aura ~= nil and not ns.IsSecret(aura) then
 			return true
 		end
+	end
+	-- Same buffs by name, for ranks whose IDs differ on this server.
+	if type(UA.GetAuraDataByIndex) == "function" then
+		local wanted = {}
+		for _, id in ipairs(STRONGER) do
+			local ok, name = ns.Try(C_Spell and C_Spell.GetSpellName, id)
+			if ok and type(name) == "string" and not ns.IsSecret(name) then
+				wanted[name] = true
+			end
+		end
+		for i = 1, 40 do
+			local ok, aura = pcall(UA.GetAuraDataByIndex, "player", i, "HELPFUL")
+			if not ok or type(aura) ~= "table" or ns.IsSecret(aura) then
+				break
+			end
+			local name = aura.name
+			if not ns.IsSecret(name) and wanted[name] then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- The game refused your food because a stronger buff is on you: quiet for a while.
+function FoodCue.Bounced(message)
+	local text = _G.SPELL_FAILED_AURA_BOUNCED or "A more powerful spell is already active"
+	if type(message) ~= "string" or ns.IsSecret(message) or message ~= text then
+		return false
+	end
+	if FoodCue.want or (ns.Now() - lastUse.at < 5) or ns.Now() - (FoodCue.clickedAt or -100) < 5 then
+		bouncedUntil = ns.Now() + BOUNCED_QUIET
+		ns.Log("Food popup: the game said a stronger buff is on you; quiet for 30 minutes")
+		FoodCue.Refresh()
+		return true
 	end
 	return false
 end
@@ -189,6 +231,9 @@ function FoodCue.Build()
 		tip:Show()
 	end)
 	click:SetScript("OnLeave", ns.HideTip)
+	click:HookScript("PostClick", function()
+		FoodCue.clickedAt = ns.Now()
+	end)
 	click:Hide()
 	FoodCue.Place()
 	local since = 0
@@ -347,6 +392,10 @@ ns.OnReady(function()
 			end
 		end)
 	end
+end)
+
+ns.On("UI_ERROR_MESSAGE", function(_, _, message)
+	FoodCue.Bounced(message)
 end)
 
 ns.On("PLAYER_ENTERING_WORLD", function()

@@ -448,6 +448,12 @@ local function HealerFacts(lines)
 	Call(lines, "IsSpellUsable(Healing Wave)", C_Spell and C_Spell.IsSpellUsable, ns.Loc("Healing Wave"))
 	Call(lines, "GetSpellPowerCost(Healing Wave)", C_Spell and C_Spell.GetSpellPowerCost, ns.Loc("Healing Wave"))
 	Call(lines, "GetPowerRegen", _G.GetPowerRegen)
+	if ns.db.food and type(ns.db.food.item) == "number" then
+		Call(lines, "GetItemSpell(learned food " .. ns.db.food.item .. ")", C_Item and C_Item.GetItemSpell,
+			ns.db.food.item)
+	end
+	Call(lines, "GetItemSpell(249869)", C_Item and C_Item.GetItemSpell, 249869)
+	Call(lines, "GetItemInfo(249869)", C_Item and C_Item.GetItemInfo, 249869)
 	do -- the cost table's fields (for the mana per second readout, 2026-12-17)
 		local get = C_Spell and C_Spell.GetSpellPowerCost
 		local ok, list = pcall(get or error, ns.Loc("Healing Wave"))
