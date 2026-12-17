@@ -302,6 +302,10 @@ ns.Commands = { Log = COMMANDS.log }
 SLASH_PANICPROTOCOL1 = "/panic"
 SLASH_PANICPROTOCOL2 = "/panicprotocol"
 SlashCmdList.PANICPROTOCOL = function(msg)
+	if ns.Asleep() then
+		Say(L["only runs on Shamans."])
+		return
+	end
 	if not ns.db or Kit.IsBlocked() then
 		return
 	end

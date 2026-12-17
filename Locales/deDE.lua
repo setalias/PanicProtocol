@@ -259,6 +259,7 @@ ns.AddLocale("deDE", {
 	["casts nature"] = "wirkt Natur",
 	["classes: %s, or auto."] = "Klassen: %s oder auto.",
 	["closes that preview, the HUD follows your target's class again"] = "schließt diese Vorschau, das HUD folgt wieder der Klasse deines Ziels",
+	["only runs on Shamans."] = "läuft nur auf Schamanen.",
 	["commands:"] = "Befehle:",
 	["cues back in their default spots."] = "Hinweise wieder auf ihren Standardplätzen.",
 	["cues locked."] = "Hinweise gesperrt.",

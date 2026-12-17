@@ -259,6 +259,7 @@ ns.AddLocale("frFR", {
 	["casts nature"] = "sorts de nature",
 	["classes: %s, or auto."] = "classes : %s, ou auto.",
 	["closes that preview, the HUD follows your target's class again"] = "ferme cet aperçu, le HUD suit à nouveau la classe de votre cible",
+	["only runs on Shamans."] = "ne fonctionne que sur les chamans.",
 	["commands:"] = "commandes :",
 	["cues back in their default spots."] = "signaux remis à leur position par défaut.",
 	["cues locked."] = "signaux verrouillés.",

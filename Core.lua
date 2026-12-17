@@ -259,9 +259,36 @@ end
 
 -- -------------------------------------------------------------------- events
 
-ns.On = Kit.NewEvents(function(message)
+-- PanicProtocol is for Shamans only. On any other character (a bank alt, say) it stays asleep:
+-- no events, no settings loaded, nothing on screen (2026-12-17: the mana cue showed 0% on a
+-- Rogue). Decided once when the addon loads.
+local asleep = false
+
+-- Checks the character's class. Returns true for a Shaman (or when the game does not say).
+function ns.CheckClass()
+	local ok, _, class = pcall(UnitClass, "player")
+	asleep = ok and type(class) == "string" and class ~= "SHAMAN"
+	return not asleep
+end
+
+-- True on a character that is not a Shaman.
+function ns.Asleep()
+	return asleep
+end
+
+local register = Kit.NewEvents(function(message)
 	ns.Log("Error: " .. message)
 end)
+
+-- Like Kit's event register, but every handler sleeps on a character that is not a Shaman.
+function ns.On(event, handler)
+	register(event, function(...)
+		if asleep then
+			return
+		end
+		return handler(...)
+	end)
+end
 
 -- A fight is starting while the pieces are unlocked for moving: lock them first, like
 -- EllesmereUI does, so the bars are clickable for the fight (2026-12-15). Registered here,
@@ -287,7 +314,7 @@ function ns.OnReady(fn)
 end
 
 ns.On("ADDON_LOADED", function(_, name)
-	if name ~= ADDON or ns.db then
+	if name ~= ADDON or ns.db or not ns.CheckClass() then
 		return
 	end
 	PanicProtocolDB = type(PanicProtocolDB) == "table" and PanicProtocolDB or {}

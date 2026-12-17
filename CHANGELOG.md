@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: on characters that are not Shamans (a bank alt, say) the mana cue could show "0%". PanicProtocol now stays asleep on every other class: nothing shows, and /panic says it only runs on Shamans.
 - As Restoration, Riptide leads the healer spell row, then Earth Shock, each with the time left on its cooldown under the icon.
 - Fixed: the Find Herbs / Find Minerals popup could stay away while your tracking was off. It now also checks your spellbook and the tracking buff on you, not only the minimap's list.
 - New for Restoration: a food popup. When Well Fed is gone, your food's icon pops up between fights; click it to eat the food you ate last. Only in a party or raid, and not in cities or inns, unless you turn those on (Settings > Food buff). It never takes a drink for your food. It also stays away while Divine Spirit or Prayer of Spirit is on you.

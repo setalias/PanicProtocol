@@ -1779,6 +1779,28 @@ do
 	end
 end
 
+-- Not a Shaman (a Rogue bank alt): the addon sleeps, no handler runs, /panic says why.
+do
+	local wasClass = UnitClass
+	UnitClass = function() return "Rogue", "ROGUE" end
+	local ran = false
+	ns.On("PANIC_TEST_EVENT", function() ran = true end)
+	Check("a Rogue: PanicProtocol sleeps", ns.CheckClass() == false and ns.Asleep() == true)
+	Fire("PANIC_TEST_EVENT")
+	Check("a Rogue: no event handler runs", ran == false)
+	local said
+	local wasPrint = print
+	print = function(t) said = t end
+	SlashCmdList.PANICPROTOCOL("")
+	print = wasPrint
+	Check("a Rogue: /panic says it is for Shamans", type(said) == "string" and said:find("Shamans") ~= nil)
+	UnitClass = function() return "Shaman", "SHAMAN" end
+	Check("a Shaman: awake again", ns.CheckClass() == true and ns.Asleep() == false)
+	Fire("PANIC_TEST_EVENT")
+	Check("a Shaman: handlers run", ran == true)
+	UnitClass = wasClass
+end
+
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)
