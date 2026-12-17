@@ -11,6 +11,7 @@
 - As Restoration, the totem row always suggests one totem for each element, fire included (Searing Totem), so no slot is left empty. What you drop is still up to you.
 - As Restoration, Nature's Swiftness and then Mana Tide Totem light up when a big pull hits (six or more enemies with nameplates), while they are ready. No popup or sound, just the glow.
 - As Restoration, the low mana cue shows your mana percent below 75% (it was 35%), in fights and between them, with or without the HUD up, so you know when to drink. Both are in Settings > Low mana.
+- New for Restoration: mana per second to the right of the low mana cue, green while your mana goes up, red while it goes down, so you can see how you are managing. In fights, where the game hides your mana, it is worked out from your regen and the spells you cast. Settings > Low mana > Mana per second.
 
 ## 0.3.1
 

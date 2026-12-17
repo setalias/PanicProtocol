@@ -746,6 +746,13 @@ local function BuildMana(page)
 			ns.db.mana.outOfCombat = v and true or false
 			ns.ManaCue.Refresh()
 		end)
+	page:Check(L["Mana per second"], L["To the right of it: how fast your mana goes up (green) or down (red). In fights it is worked out from your regen and the spells you cast."],  -- luacheck: no max line length
+		function()
+			return ns.db.mana.rate ~= false
+		end, function(v)
+			ns.db.mana.rate = v and true or false
+			ns.ManaCue.Refresh()
+		end)
 	page:Slider(L["Show below"], nil, 10, 90, 5, function()
 		return ns.db.mana.threshold or 75
 	end, function(v)

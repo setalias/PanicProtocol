@@ -179,6 +179,8 @@ ns.AddLocale("deDE", {
 	["Shock now"] = "Jetzt Schock",
 	["Shocks and Stormstrike down: a totem next."] = "Schocks und Sturmschlag klingen ab: als Nächstes ein Totem.",
 	["Show and pin a matchup until Test or /panic clear"] = "Ein Matchup zeigen und festhalten bis Test oder /panic clear",
+	["Mana per second"] = "Mana pro Sekunde",
+	["To the right of it: how fast your mana goes up (green) or down (red). In fights it is worked out from your regen and the spells you cast."] = "Rechts daneben: wie schnell dein Mana steigt (grün) oder sinkt (rot). Im Kampf wird es aus deiner Regeneration und deinen gewirkten Zaubern berechnet.",
 	["Show below"] = "Anzeigen unter",
 	["Show it"] = "Anzeigen",
 	["Show on HUD"] = "Im HUD zeigen",

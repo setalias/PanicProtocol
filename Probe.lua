@@ -447,6 +447,20 @@ local function HealerFacts(lines)
 	Call(lines, "UnitPowerPercent(player,0)", _G.UnitPowerPercent, "player", 0)
 	Call(lines, "IsSpellUsable(Healing Wave)", C_Spell and C_Spell.IsSpellUsable, ns.Loc("Healing Wave"))
 	Call(lines, "GetSpellPowerCost(Healing Wave)", C_Spell and C_Spell.GetSpellPowerCost, ns.Loc("Healing Wave"))
+	Call(lines, "GetPowerRegen", _G.GetPowerRegen)
+	do -- the cost table's fields (for the mana per second readout, 2026-12-17)
+		local get = C_Spell and C_Spell.GetSpellPowerCost
+		local ok, list = pcall(get or error, ns.Loc("Healing Wave"))
+		local first = ok and type(list) == "table" and not ns.IsSecret(list) and list[1]
+		if type(first) == "table" then
+			local okT, kind = pcall(function() return first.type end)
+			local okC, cost = pcall(function() return first.cost end)
+			lines[#lines + 1] = "  Healing Wave cost: type=" .. (okT and D(kind) or "ERR")
+				.. " cost=" .. (okC and D(cost) or "ERR")
+		else
+			lines[#lines + 1] = "  Healing Wave cost: " .. D(ok and list or nil)
+		end
+	end
 	Call(lines, "IsInRaid", _G.IsInRaid)
 	Call(lines, "GetNumGroupMembers", _G.GetNumGroupMembers)
 	Call(lines, "C_Spell.GetSpellCooldown(Nature's Swiftness)", C_Spell and C_Spell.GetSpellCooldown,

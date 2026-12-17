@@ -69,6 +69,7 @@ ns.DEFAULTS = {
 		enabled = true, -- healer mode: your mana percent pops up below the threshold (2026-12-12)
 		threshold = 75, -- percent (asked 2026-12-16: was 35)
 		outOfCombat = true, -- also between fights (asked 2026-12-16: to know when to drink)
+		rate = true, -- mana per second to the right of it (2026-12-17)
 		size = 40,
 		scale = 1,
 		point = nil, -- default: left of the low health cue

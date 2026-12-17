@@ -1568,6 +1568,36 @@ do
 	UnitPower = function() return 700 end
 	ns.ManaCue.Refresh()
 	Check("mana 70%: cue shows (line at 75%)", ns.ManaCue.shown == true)
+	-- Mana per second next to it: measured while mana is readable.
+	local manaNow = 700
+	UnitPower = function() return manaNow end
+	state.now = state.now + 5 -- (past the readings of the checks above)
+	ns.ManaCue.Refresh()
+	for _ = 1, 4 do
+		state.now = state.now + 0.5
+		manaNow = manaNow - 20
+		ns.ManaCue.Refresh()
+	end
+	Check("mana dropping 40 a second: shows -40/s", ns.ManaCue.rateLabel == "-40/s"
+		or print_real(tostring(ns.ManaCue.rateLabel)))
+	ns.db.mana.rate = false
+	ns.ManaCue.Refresh()
+	Check("mana per second off: no rate", ns.ManaCue.rateLabel == nil)
+	ns.db.mana.rate = true
+	-- Mana hidden by the game: regen minus what your casts cost.
+	local wasRegen, wasCost = GetPowerRegen, C_Spell.GetSpellPowerCost
+	GetPowerRegen = function() return 10, 4 end
+	C_Spell.GetSpellPowerCost = function(id) if id == 10395 then return { { type = 0, cost = 200 } } end end
+	ns.ManaCue.Spent(10395)
+	UnitPower = function() return SECRET end
+	ns.ManaCue.Refresh()
+	Check("mana hidden: regen while casting (4) minus 200 over 10 s = -16/s", ns.ManaCue.Rate() == 4 - 20
+		or print_real(tostring(ns.ManaCue.Rate())))
+	state.now = state.now + 11
+	Check("10 s later, no casts: plain regen (+10/s)", ns.ManaCue.Rate() == 10 or print_real(tostring(ns.ManaCue.Rate())))
+	GetPowerRegen, C_Spell.GetSpellPowerCost = wasRegen, wasCost
+	UnitPower = function() return 700 end
+	ns.ManaCue.Refresh()
 	local wasCombatM = state.combat
 	state.combat = false
 	ns.ManaCue.Refresh()

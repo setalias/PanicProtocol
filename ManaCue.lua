@@ -19,8 +19,108 @@ local DEFAULT_SPOT = { "CENTER", "CENTER", -48, 102 } -- left of the low health 
 local FALLBACK_ICON = "Interface\\Icons\\Spell_Frost_SummonWaterElemental" -- Mana Tide Totem
 local MANA = 0 -- the power type
 local BLUE = { 0.45, 0.78, 1 }
+local GREEN = { 0.45, 1, 0.45 }
+local RED = { 1, 0.45, 0.4 }
 
-local f, icon, text
+-- ------------------------------------------------------------- mana per second
+-- Next to the cue: how fast your mana goes up or down (asked 2026-12-17: "so I can see how I'm
+-- managing"). When your mana is readable it is measured over the last few seconds. When the game
+-- hides it (fights, often dungeons) it is worked out: your regen (GetPowerRegen) minus the cost
+-- of the spells you finished in the last 10 s. UNVERIFIED in game: that GetPowerRegen and the
+-- spell cost tables read plainly in a fight. Mana Spring and Water Shield returns are not in the
+-- worked-out number.
+local MEASURE = 4 -- seconds of readings for the measured rate
+local SPEND = 10 -- seconds of casts for the worked-out rate
+local FIVE_SECOND_RULE = 5
+local readings = {} -- { t, mana } while readable
+local spent = {} -- { t, cost } of your finished casts
+local costs = {} -- spell ID -> mana cost, learned while readable
+local lastSpend = -100
+
+local function Plain(v)
+	return type(v) == "number" and not ns.IsSecret(v) and v or nil
+end
+
+-- A spell's mana cost, or nil.
+local function Cost(id)
+	local get = C_Spell and C_Spell.GetSpellPowerCost
+	if type(get) == "function" and Plain(id) then
+		local ok, list = pcall(get, id)
+		if ok and type(list) == "table" and not ns.IsSecret(list) then
+			for _, c in ipairs(list) do
+				local okT, kind = pcall(function()
+					return c.type
+				end)
+				local okC, cost = pcall(function()
+					return c.cost
+				end)
+				if okT and okC and Plain(kind) == MANA and Plain(cost) then
+					costs[id] = cost
+					return cost
+				end
+			end
+		end
+	end
+	return costs[id]
+end
+
+-- You finished a cast: count its cost.
+function ManaCue.Spent(id)
+	local cost = Cost(id)
+	if cost and cost > 0 then
+		spent[#spent + 1] = { t = ns.Now(), cost = cost }
+		lastSpend = ns.Now()
+	end
+end
+
+-- Keeps a plain mana reading (or forgets the readings once mana turns secret).
+local function Remember(mana)
+	local now = ns.Now()
+	if not mana then
+		readings = {}
+		return
+	end
+	readings[#readings + 1] = { t = now, mana = mana }
+	while #readings > 1 and now - readings[1].t > MEASURE do
+		table.remove(readings, 1)
+	end
+end
+
+-- Mana per second: measured when it can be, else worked out. Returns the rate or nil.
+function ManaCue.Rate()
+	local now = ns.Now()
+	while #spent > 0 and now - spent[1].t > SPEND do
+		table.remove(spent, 1)
+	end
+	local first, last = readings[1], readings[#readings]
+	if first and last and last.t - first.t >= 1.5 then
+		return (last.mana - first.mana) / (last.t - first.t)
+	end
+	local regen
+	local get = _G.GetPowerRegen
+	if type(get) == "function" then
+		local ok, base, casting = pcall(get)
+		if ok then
+			regen = (now - lastSpend < FIVE_SECOND_RULE) and Plain(casting) or Plain(base)
+		end
+	end
+	local cost = 0
+	for _, s in ipairs(spent) do
+		cost = cost + s.cost
+	end
+	if not regen and cost == 0 then
+		return nil
+	end
+	return (regen or 0) - cost / SPEND
+end
+
+-- "+12/s" or "-85/s".
+local function RateLabel(rate)
+	local n = math.floor(math.abs(rate) + 0.5)
+	return (rate < -0.5 and "-" or "+") .. n .. "/s"
+end
+
+local f, icon, text, rateText
 local curves, builtFor
 local mode = "live" -- live, test (preview), unlocked
 local previewPct = 0.22
@@ -44,7 +144,8 @@ local function Curves(threshold)
 		c:AddPoint(1, C(r, g, b, 0))
 		return c
 	end
-	local out = { show = Edge(1, 1, 1), textColor = Edge(BLUE[1], BLUE[2], BLUE[3]) }
+	local out = { show = Edge(1, 1, 1), textColor = Edge(BLUE[1], BLUE[2], BLUE[3]),
+		up = Edge(GREEN[1], GREEN[2], GREEN[3]), down = Edge(RED[1], RED[2], RED[3]) }
 	out.pct = CU.CreateCurve()
 	out.pct:AddPoint(0, 0)
 	out.pct:AddPoint(1, 100)
@@ -109,6 +210,12 @@ function ManaCue.Build()
 	text:SetShadowColor(0, 0, 0, 1)
 	text:SetShadowOffset(1, -1)
 	text:SetTextColor(BLUE[1], BLUE[2], BLUE[3], 0)
+	rateText = f:CreateFontString(nil, "OVERLAY")
+	rateText:SetFont(FONT, math.max(11, math.floor(size * 0.36)), "OUTLINE")
+	rateText:SetPoint("LEFT", f, "RIGHT", 4, 0)
+	rateText:SetShadowColor(0, 0, 0, 1)
+	rateText:SetShadowOffset(1, -1)
+	rateText:SetTextColor(GREEN[1], GREEN[2], GREEN[3], 0)
 	f.label = f:CreateFontString(nil, "OVERLAY")
 	f.label:SetFont(FONT, 10, "OUTLINE")
 	f.label:SetPoint("BOTTOM", f, "TOP", 0, 4)
@@ -148,12 +255,30 @@ local function Art()
 	return ok and (type(tex) == "number" or type(tex) == "string") and not ns.IsSecret(tex) and tex or FALLBACK_ICON
 end
 
+-- The rate text: shown (with alpha a, a secret in combat) or hidden.
+local function ShowRate(rate, color)
+	if not rate or ns.db.mana.rate == false then
+		rateText:SetText("")
+		ManaCue.rateLabel = nil
+		return
+	end
+	rateText:SetText(RateLabel(rate))
+	ManaCue.rateLabel = RateLabel(rate) -- (tests look)
+	if color then
+		Paint(rateText, color)
+	else
+		local c = rate < -0.5 and RED or GREEN
+		rateText:SetTextColor(c[1], c[2], c[3], 1)
+	end
+end
+
 -- Shows the cue with a plain percent (previews, and out of combat where mana is readable).
-local function ShowPlain(pct)
+local function ShowPlain(pct, rate)
 	f:SetAlpha(1)
 	icon:SetVertexColor(1, 1, 1, 1)
 	text:SetText(math.floor(pct * 100 + 0.5) .. "%")
 	text:SetTextColor(BLUE[1], BLUE[2], BLUE[3], 1)
+	ShowRate(rate)
 	ManaCue.shown = true -- (tests look)
 end
 
@@ -170,7 +295,7 @@ function ManaCue.Refresh()
 	local db = ns.db.mana
 	icon:SetTexture(Art())
 	if mode ~= "live" then
-		ShowPlain(previewPct)
+		ShowPlain(previewPct, -24)
 		return
 	end
 	local ok, dead = ns.Try(UnitIsDeadOrGhost, "player")
@@ -188,14 +313,16 @@ function ManaCue.Refresh()
 	local okM, mpMax = ns.Try(UnitPowerMax, "player", MANA)
 	if okP and okM and type(mp) == "number" and type(mpMax) == "number" and not ns.IsSecret(mp)
 		and not ns.IsSecret(mpMax) and mpMax > 0 then
+		Remember(mp)
 		local pct = mp / mpMax
 		if pct >= th then
 			HidePlain()
 		else
-			ShowPlain(pct)
+			ShowPlain(pct, ManaCue.Rate())
 		end
 		return
 	end
+	Remember(nil)
 	if builtFor ~= th then
 		curves, builtFor = Curves(th), th
 	end
@@ -212,6 +339,8 @@ function ManaCue.Refresh()
 	if pct == nil or not pcall(text.SetFormattedText, text, "%.0f%%", pct) then
 		text:SetText("")
 	end
+	local rate = ManaCue.Rate()
+	ShowRate(rate, rate and Eval(rate < -0.5 and curves.down or curves.up))
 end
 
 -- Unlocked (true): shows it at full strength with a "mana" label so you can drag it. Only in
@@ -253,6 +382,7 @@ function ManaCue.Apply()
 		local size = ns.db.mana.size or 40
 		f:SetSize(size, size)
 		text:SetFont(FONT, math.max(11, math.floor(size * 0.36)), "OUTLINE")
+		rateText:SetFont(FONT, math.max(11, math.floor(size * 0.36)), "OUTLINE")
 		ManaCue.Place()
 		ManaCue.Refresh()
 	end
@@ -266,4 +396,10 @@ end
 
 ns.OnReady(function()
 	ManaCue.Build()
+end)
+
+ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, id)
+	if unit == "player" and ns.Spec.Resto() then
+		ManaCue.Spent(id)
+	end
 end)
