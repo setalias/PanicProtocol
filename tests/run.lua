@@ -1904,6 +1904,40 @@ do
 	end
 end
 
+-- Ankh popup: shows between fights when Reincarnation uses an Ankh and you carry none.
+do
+	local wasCount, wasName, wasTI = C_Item.GetItemCount, C_Item.GetItemNameByID, _G.C_TooltipInfo
+	local ankhs = 0
+	local reagent = "Reagents: Ankh"
+	C_Item.GetItemCount = function(id) return id == 17030 and ankhs or 0 end
+	C_Item.GetItemNameByID = function(id) return id == 17030 and "Ankh" or nil end
+	_G.C_TooltipInfo = { GetSpellByID = function() return { lines = { { leftText = "Reincarnation" },
+		{ leftText = reagent } } } end }
+	IDS["Reincarnation"] = 20608
+	state.known["Reincarnation"] = true
+	state.combat = false
+	state.now = state.now + 10
+	ns.AnkhCue.Refresh()
+	Check("no Ankh: the popup shows", _G.PanicProtocolAnkh.shown == true)
+	ankhs = 3
+	ns.AnkhCue.Refresh()
+	Check("Ankhs in the bags: no popup", ns.AnkhCue.Missing() == false)
+	ankhs = 0
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	ns.AnkhCue.Refresh()
+	Check("in a fight: no popup", not _G.PanicProtocolAnkh.shown)
+	state.combat = false
+	state.known["Reincarnation"] = nil
+	Check("no Reincarnation: never asks", ns.AnkhCue.Missing() == false)
+	state.known["Reincarnation"] = true
+	C_Item.GetItemCount, C_Item.GetItemNameByID, _G.C_TooltipInfo = wasCount, wasName, wasTI
+	for i = #ns.db.log, 1, -1 do
+		if ns.db.log[i]:find("Ankh popup", 1, true) then table.remove(ns.db.log, i) end
+	end
+	state.known["Reincarnation"] = nil
+end
+
 -- Not a Shaman (a Rogue bank alt): the addon sleeps, no handler runs, /panic says why.
 do
 	local wasClass = UnitClass

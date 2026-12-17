@@ -95,6 +95,11 @@ ns.DEFAULTS = {
 		scale = 1,
 		point = nil, -- default: right of the tracking popup
 	},
+	ankh = {
+		enabled = true, -- no Ankh for Reincarnation: a popup between fights (2026-12-17)
+		scale = 1,
+		point = nil, -- default: left of the tracking popup
+	},
 	tracking = {
 		enabled = true, -- Find Herbs / Find Minerals off: a popup between fights, click to turn on (2026-12-13)
 		herbs = true,

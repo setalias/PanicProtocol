@@ -409,6 +409,9 @@ function Display.EndTest()
 	if ns.FoodCue then
 		ns.FoodCue.Preview(nil)
 	end
+	if ns.AnkhCue then
+		ns.AnkhCue.Preview(nil)
+	end
 	ns.HUD.EndPreview()
 	Display.Refresh()
 end
@@ -451,8 +454,9 @@ Display.SCENES = {
 	{ key = "totems", label = L["Totems down"], note = L["Times under them, one you walked out of."],
 		scene = { key = "FIGHT", name = "Dustbelcher Mauler", standing = { 38, 252, 65 }, far = 2,
 			glow = { kind = "spell", name = "Stormstrike" } }, range = true },
-	{ key = "upkeep", label = L["Buffs missing"], note = L["Shield gone, weapon buff running out."],
-		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = {} }, shield = true, weapon = true, early = 4 },
+	{ key = "upkeep", label = L["Buffs missing"], note = L["Shield gone, weapon buff running out, no Ankh."],
+		scene = { key = "FIGHT", name = "Dustbelcher Mauler", glow = {} }, shield = true, weapon = true, early = 4,
+		ankh = true },
 	{ key = "healer", label = L["Healer"], note = L["Restoration: your group's totems, Nature's Swiftness, Mana Tide, low mana."],  -- luacheck: no max line length
 		scene = { key = "HEALMELEE", glow = { kind = "totem" }, cooling = { ["Nature's Swiftness"] = 95 } },
 		shield = true, mana = 0.22, health = 0.32, food = true },
@@ -523,6 +527,9 @@ function Display.Show(key)
 	end
 	if ns.FoodCue then
 		ns.FoodCue.Preview(s.food and true or nil)
+	end
+	if ns.AnkhCue then
+		ns.AnkhCue.Preview(s.ankh and true or nil)
 	end
 	if ns.FightAlerts then
 		ns.FightAlerts.Preview((s.breakFree or s.newEnemy) and { breakFree = s.breakFree, newEnemy = s.newEnemy } or nil)
@@ -611,6 +618,9 @@ function Display.SetUnlocked(unlocked)
 	if ns.FoodCue then
 		ns.FoodCue.SetUnlocked(unlocked)
 	end
+	if ns.AnkhCue then
+		ns.AnkhCue.SetUnlocked(unlocked)
+	end
 	if ns.TotemPicker then
 		ns.TotemPicker.SetUnlocked(unlocked)
 	end
@@ -644,6 +654,9 @@ function Display.ResetSpots()
 	end
 	if ns.FoodCue then
 		ns.FoodCue.Reset()
+	end
+	if ns.AnkhCue then
+		ns.AnkhCue.Reset()
 	end
 	if ns.TotemPicker then
 		ns.TotemPicker.Reset()
@@ -704,6 +717,9 @@ function Display.ApplyScales()
 	end
 	if ns.FoodCue then
 		ns.FoodCue.Place()
+	end
+	if ns.AnkhCue then
+		ns.AnkhCue.Place()
 	end
 	if ns.TotemPicker then
 		ns.TotemPicker.Place()

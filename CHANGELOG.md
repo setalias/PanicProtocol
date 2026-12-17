@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New Ankh popup: when Reincarnation needs an Ankh and you carry none, the Ankh pops up between fights so you can buy some before the next pull. Either spec. Settings > Ankh.
+
 ## 0.4.0
 
 - As Restoration, poison or disease on you or your party puts Poison Cleansing or Disease Cleansing Totem first in the totem row and lights it up until it is down, whatever you have targeted. (Monsters that show up mid-fight, like Cave Creepers, were missed before.)

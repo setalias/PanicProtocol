@@ -858,6 +858,33 @@ local function BuildTracking(page)
 	end, Percent)
 end
 
+-- Ankh popup (2026-12-17).
+local function BuildAnkh(page)
+	KeepLock(page:Buttons({
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
+			ns.AnkhCue.Reset()
+		end },
+		{ L["Preview"], 100, function()
+			ns.AnkhCue.Preview(not ns.AnkhCue.Preview())
+		end },
+	}))
+	page:Section(L["Ankh"])
+	page:Text(L["Only between fights, either spec."], 11)
+	page:Check(L["Show it"], L["The Ankh pops up when you carry none for Reincarnation."], function()
+		return ns.db.ankh.enabled ~= false
+	end, function(v)
+		ns.db.ankh.enabled = v and true or false
+		ns.AnkhCue.Refresh()
+	end)
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
+		return ns.db.ankh.scale or 1
+	end, function(v)
+		ns.db.ankh.scale = Round(v)
+		ns.AnkhCue.Place()
+	end, Percent)
+end
+
 -- Healer food buff popup (asked 2026-12-16).
 local function BuildFood(page)
 	KeepLock(page:Buttons({
@@ -1024,6 +1051,8 @@ local PAGES = {
 		build = BuildFood },
 	{ key = "tracking", label = L["Gathering"], subtitle = L["Find Herbs off? One click turns it back on."],
 		build = BuildTracking },
+	{ key = "ankh", label = L["Ankh"], subtitle = L["Out of Ankhs? A reminder before the next pull."],
+		build = BuildAnkh },
 	{ key = "storm", label = L["Stormstrike"], subtitle = L["The cue that says shock now."], build = BuildStorm,
 		db = DB("storm") },
 	{ key = "weapon", label = L["Weapon buff"], subtitle = L["Imbue gone."], build = BuildReminders,
@@ -1066,7 +1095,7 @@ local function ApplyAll()
 		{ ns.Keybinds, "Scan" }, { ns.TotemRange, "Build" }, { ns.Display, "ApplyScales" }, { ns.AlertMover, "Apply" },
 		{ ns.CDM, "ApplyHide" }, { ns.StormAura, "Build" }, { ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" },
 		{ ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" }, { ns.FightAlerts, "Place" }, { ns.TrackingCue, "Place" },
-		{ ns.FoodCue, "Place" },
+		{ ns.FoodCue, "Place" }, { ns.AnkhCue, "Place" },
 		{ ns.TotemPicker, "Rebuild" }, { ns.TotemPicker, "Place" },
 		{ ns.TotemPicker, "ApplyFade" }, { ns.HUD, "PlaceGroup" }, { ns.HUD, "ApplyClicks" }, { ns.HUD, "Relayout" },
 		{ ns.Display, "Refresh" },
