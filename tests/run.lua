@@ -1591,10 +1591,10 @@ do
 	ns.ManaCue.Spent(10395)
 	UnitPower = function() return SECRET end
 	ns.ManaCue.Refresh()
-	Check("mana hidden: regen while casting (4) minus 200 over 10 s = -16/s", ns.ManaCue.Rate() == 4 - 20
+	Check("mana hidden: regen while casting (4) minus 200 over 2 s = -96/s", ns.ManaCue.Rate() == 4 - 100
 		or print_real(tostring(ns.ManaCue.Rate())))
 	state.now = state.now + 11
-	Check("10 s later, no casts: plain regen (+10/s)", ns.ManaCue.Rate() == 10 or print_real(tostring(ns.ManaCue.Rate())))
+	Check("11 s later, no casts: plain regen (+10/s)", ns.ManaCue.Rate() == 10 or print_real(tostring(ns.ManaCue.Rate())))
 	GetPowerRegen, C_Spell.GetSpellPowerCost = wasRegen, wasCost
 	UnitPower = function() return 700 end
 	ns.ManaCue.Refresh()
