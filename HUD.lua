@@ -1913,6 +1913,10 @@ function HUD.Refresh(combat)
 	end
 	local profile, key, target = Matchup.Current()
 	Matchup.Note(target, combat)
+	-- Worked out even while the HUD is hidden: the four-totems button reads it (2026-12-17: a
+	-- totem your party covers stayed in its rotation because the advice was stale).
+	local advice = Matchup.Advice(key, Known, profile)
+	HUD.advice = advice -- your totems in the recommended order
 	if not Wanted(combat, target) then
 		nextUp = nil
 		FadeOut()
@@ -1923,8 +1927,6 @@ function HUD.Refresh(combat)
 	end
 	-- Spots and clicks hold for a fight (the game locks clickable buttons in combat); what is
 	-- lit, dimmed and ranked follows the fight. Without clicks the tiles simply re-sort.
-	local advice = Matchup.Advice(key, Known, profile)
-	HUD.advice = advice -- your totems in the recommended order (the four-totems button reads it)
 	-- The full grid (spare tiles for every totem and shock) only when an enemy player is in the
 	-- fight: against monsters your four totems and your shocks are all you need.
 	-- Also when the fight starts without a live enemy targeted (jumped by a rogue right after the

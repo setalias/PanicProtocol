@@ -1473,6 +1473,15 @@ do
 			table.concat(adv2, ","):find("Windfury Totem", 1, true) ~= nil
 			and not table.concat(adv2, ","):find("Grace of Air", 1, true) or print_real(table.concat(adv2, ",")))
 		Check("covered totem reads as covered", ns.Matchup.IsCovered("Grace of Air Totem") == true)
+		ns.HUD.Refresh(false)
+		local seqNames = table.concat(ns.TotemPicker.SequenceTotems(), ",")
+		Check("covered totem left out of the four-totems rotation",
+			not seqNames:find("Grace of Air", 1, true) or print_real(seqNames))
+		local staleAdvice = ns.HUD.advice
+		ns.HUD.advice = { "Grace of Air Totem", "Mana Spring Totem" }
+		Check("stale advice: covered totem still left out",
+			table.concat(ns.TotemPicker.SequenceTotems(), ",") == "Mana Spring Totem")
+		ns.HUD.advice = staleAdvice
 		ns.HUD.ToggleCovered("Grace of Air Totem")
 		Check("toggle again: not covered", ns.Matchup.IsCovered("Grace of Air Totem") == false)
 		ns.HUD.ToggleCovered("Grace of Air Totem")

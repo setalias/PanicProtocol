@@ -711,7 +711,8 @@ end
 function Picker.SequenceTotems()
 	local out = {}
 	for _, name in ipairs((ns.HUD and ns.HUD.advice) or {}) do
-		if ns.Matchup.TOTEM_ELEMENT[name] and ns.Matchup.Known(name) and #out < 4 then
+		if ns.Matchup.TOTEM_ELEMENT[name] and ns.Matchup.Known(name) and not ns.Matchup.IsCovered(name)
+			and #out < 4 then
 			out[#out + 1] = name
 		end
 	end
