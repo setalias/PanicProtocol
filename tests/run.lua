@@ -1801,13 +1801,13 @@ do
 	C_Spell.GetSpellName = wasName
 	FC.Refresh()
 	Check("it fades: popup again", FC.want == true)
-	-- The game says no when you eat: quiet for 30 minutes.
+	-- The game says no when you eat: quiet for 30 seconds.
 	Check("another error: still there", FC.Bounced("Out of range.") == false and FC.want == true)
 	Fire("UI_ERROR_MESSAGE", 50, "A more powerful spell is already active")
 	Check("a more powerful spell is already active: popup goes quiet", FC.want == nil)
-	state.now = state.now + 31 * 60
+	state.now = state.now + 31
 	FC.Refresh()
-	Check("30 minutes later: popup again", FC.want == true)
+	Check("30 seconds later: popup again", FC.want == true)
 	for i = #ns.db.log, 1, -1 do
 		if ns.db.log[i]:find("Food popup: ", 1, true) then table.remove(ns.db.log, i) end
 	end

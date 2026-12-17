@@ -20,8 +20,8 @@ local WELL_FED_IDS = { 19705, 1249927 } -- classic Well Fed, and the one a playe
 -- Divine Spirit up: "if a more powerful spell is active than my drink then don't bring up the popup").
 local STRONGER = { 14752, 14818, 14819, 27841, 25312, 27681, 32999 } -- Divine Spirit, Prayer of Spirit
 -- The game itself said no ("A more powerful spell is already active") when you ate: no popup for
--- this long (asked 2026-12-17, after the popup came up with such a buff on).
-local BOUNCED_QUIET = 30 * 60
+-- this long (2026-12-17). Short: the blocking buff can end seconds later (it did).
+local BOUNCED_QUIET = 30
 local bouncedUntil = -1
 FoodCue.STRONGER = STRONGER
 local LEARN_WINDOW = 45 -- seconds from using an item to Well Fed (eating takes up to 30)
@@ -121,7 +121,7 @@ function FoodCue.Bounced(message)
 	end
 	if FoodCue.want or (ns.Now() - lastUse.at < 5) or ns.Now() - (FoodCue.clickedAt or -100) < 5 then
 		bouncedUntil = ns.Now() + BOUNCED_QUIET
-		ns.Log("Food popup: the game said a stronger buff is on you; quiet for 30 minutes")
+		ns.Log("Food popup: the game said a stronger buff is on you; quiet for 30 seconds")
 		FoodCue.Refresh()
 		return true
 	end
