@@ -1463,6 +1463,20 @@ do
 		Check("caster group without Tranquil Air: four totems, Grace of Air for air",
 			table.concat(adv, ",") == "Mana Spring Totem,Strength of Earth Totem,Grace of Air Totem,Searing Totem"
 			or print_real(table.concat(adv, ",")))
+		-- Another Shaman in the party keeps Grace of Air up: left out, Windfury takes air.
+		IDS["Windfury Totem"] = IDS["Windfury Totem"] or 10614
+		local hadWF = state.known["Windfury Totem"]
+		state.known["Windfury Totem"] = true
+		ns.Matchup.SetCovered("Grace of Air Totem", true)
+		local adv2 = ns.Matchup.Advice("HEALCASTER", nil, ns.Matchup.Current())
+		Check("Grace of Air covered by the party: Windfury for air",
+			table.concat(adv2, ","):find("Windfury Totem", 1, true) ~= nil
+			and not table.concat(adv2, ","):find("Grace of Air", 1, true) or print_real(table.concat(adv2, ",")))
+		local wasIn = IsInGroup
+		IsInGroup = function() return false end
+		Check("left the group: the mark goes", ns.Matchup.CheckCovered() == true and next(ns.Matchup.covered) == nil)
+		IsInGroup = wasIn
+		state.known["Windfury Totem"] = hadWF
 		state.known["Tranquil Air Totem"], state.known["Grace of Air Totem"] = hadTA, nil
 	end
 	UnitClass = function(u)

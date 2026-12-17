@@ -19,6 +19,7 @@ local HELP = {
 	{ "/panic options", L["opens the settings window"] },
 	{ "/panic test [situation]", L["shows the HUD and every cue until you run it again (or /panic clear)"] },
 	{ "/panic hud", L["turns the matchup HUD on or off"] },
+	{ "/panic skip <totem>", L["your party keeps that totem up: left out until the group changes (or Shift + right click its tile)"] },  -- luacheck: no max line length
 	{ "/panic spec [auto|enh|resto]", L["Enhancement or Restoration mode (auto follows your talents)"] },
 	{ "/panic vs <class>", L["shows and pins a matchup (rogue, mage, ...) until Test or /panic clear"] },
 	{ "/panic clear", L["closes that preview, the HUD follows your target's class again"] },
@@ -241,6 +242,36 @@ COMMANDS.totems = function(arg)
 	else
 		Toggle(ns.db.totems, "enabled", L["totem popups"])
 	end
+end
+
+-- /panic skip <totem>: your party keeps that totem up (left out until the group changes).
+-- /panic skip clear: suggest everything again. /panic skip: list.
+COMMANDS.skip = function(arg)
+	if arg == "clear" then
+		ns.Matchup.ClearCovered()
+		Say(L["every totem is suggested again."])
+		if ns.HUD and ns.HUD.Relayout then
+			ns.HUD.Relayout()
+		end
+		return
+	end
+	if arg then
+		for name in pairs(ns.Matchup.TOTEM_ELEMENT) do
+			local here = ns.Loc(name)
+			if name:lower() == arg or name:lower() == arg .. " totem"
+				or (type(here) == "string" and (here:lower() == arg or here:lower():find(arg, 1, true) == 1)) then
+				ns.HUD.ToggleCovered(name)
+				return
+			end
+		end
+		Say(L["no totem by that name."])
+		return
+	end
+	local list = {}
+	for name in pairs(ns.Matchup.covered) do
+		list[#list + 1] = ns.Loc(name)
+	end
+	Say(#list > 0 and table.concat(list, ", ") or L["no totem is left out."])
 end
 
 COMMANDS.storm = function()

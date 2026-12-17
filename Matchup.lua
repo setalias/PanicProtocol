@@ -222,12 +222,75 @@ local STAND_IN = {
 }
 
 -- The totem to show for a pick: the pick when known(name) says yes, else a known stand-in, else nil.
+-- Totems someone else in your party keeps up (asked 2026-12-17: another Shaman "will always do
+-- Grace of Air"): left out of every suggestion until the party changes. Shift + right click a
+-- totem tile on the HUD, or /panic skip. Not saved: a new group starts clean.
+local covered, coveredBy = {}, {}
+Matchup.covered = covered
+
+local function PartyGUIDs()
+	local out = {}
+	for i = 1, 4 do
+		local guid = Plain(UnitGUID, "party" .. i)
+		if type(guid) == "string" then
+			out[guid] = true
+		end
+	end
+	return out
+end
+
+-- Marks a totem as covered by your party (on = true), or takes the mark off (false / nil = flip).
+-- Returns the new state.
+function Matchup.SetCovered(name, on)
+	if type(name) ~= "string" or not TOTEM_ELEMENT[name] then
+		return nil
+	end
+	if on == nil then
+		on = not covered[name]
+	end
+	covered[name] = on or nil
+	if on and not next(coveredBy) then
+		coveredBy = PartyGUIDs()
+	end
+	if not next(covered) then
+		coveredBy = {}
+	end
+	return on
+end
+
+-- Forgets every mark.
+function Matchup.ClearCovered()
+	for k in pairs(covered) do
+		covered[k] = nil
+	end
+	coveredBy = {}
+end
+
+-- The party changed: the marks go once someone who was there when you marked is gone, or you
+-- left the group.
+function Matchup.CheckCovered()
+	if not next(covered) then
+		return false
+	end
+	local inGroup = type(_G.IsInGroup) == "function" and _G.IsInGroup()
+	local now = PartyGUIDs()
+	local gone = not inGroup
+	for guid in pairs(coveredBy) do
+		gone = gone or not now[guid]
+	end
+	if gone then
+		Matchup.ClearCovered()
+		return true
+	end
+	return false
+end
+
 function Matchup.Pick(name, known)
-	if known(name) then
+	if known(name) and not covered[name] then
 		return name
 	end
 	for _, other in ipairs(STAND_IN[name] or {}) do
-		if known(other) then
+		if known(other) and not covered[other] then
 			return other
 		end
 	end
@@ -1235,6 +1298,15 @@ function Matchup.WithCleansing(p, ail, known)
 	out.ailments = ail
 	return out
 end
+
+ns.On("GROUP_ROSTER_UPDATE", function()
+	if Matchup.CheckCovered() then
+		ns.Log("Party changed: every totem is suggested again")
+		if ns.HUD and ns.HUD.Relayout and not (type(InCombatLockdown) == "function" and InCombatLockdown()) then
+			ns.HUD.Relayout()
+		end
+	end
+end)
 
 function Matchup.Current()
 	local t = Matchup.ReadTarget()

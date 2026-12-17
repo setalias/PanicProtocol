@@ -1211,6 +1211,8 @@ local function Locked()
 	return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
 end
 
+local ClickAction -- (below)
+
 -- The secure button for a tile, made on first use.
 local function ClickButton(icon)
 	local b = clicks[icon]
@@ -1228,13 +1230,40 @@ local function ClickButton(icon)
 		ns.ShowTip(self, icon.tip())
 	end)
 	b:SetScript("OnLeave", ns.HideTip)
+	-- Shift + right click: "my party covers this totem" (casts nothing), works in a fight too.
+	b:SetAttribute("shift-type2", "panicskip")
+	b:HookScript("PostClick", function(_, button, down)
+		if down or button ~= "RightButton" or not (type(_G.IsShiftKeyDown) == "function" and _G.IsShiftKeyDown()) then
+			return
+		end
+		local _, value = ClickAction(icon)
+		HUD.ToggleCovered(value and ns.Eng(value))
+	end)
 	b:Hide()
 	clicks[icon] = b
 	return b
 end
 
+-- Marks or unmarks a totem as kept up by your party, says so, and re-lays out when it can.
+function HUD.ToggleCovered(name)
+	local on = Matchup.SetCovered(name)
+	if on == nil then
+		return
+	end
+	local shown = ns.Loc(name)
+	print("|cff7fd4ffPanicProtocol|r: " .. (on
+		and (L["%s: your party keeps it up, left out until the group changes."]):format(shown)
+		or (L["%s: suggested again."]):format(shown)))
+	if not Locked() and HUD.Relayout then
+		HUD.Relayout()
+	end
+	if HUD.Refresh then
+		HUD.Refresh(ns.InCombat())
+	end
+end
+
 -- What a tile casts: type, value for the secure button; nil when nothing.
-local function ClickAction(icon)
+function ClickAction(icon)
 	if icon.trinketSlot then
 		return "item", tostring(icon.trinketSlot)
 	end
