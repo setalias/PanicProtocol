@@ -60,7 +60,7 @@ end
 
 -- The tracking entries for what we watch that this character has: kind key -> entry.
 -- The minimap's list first; a tracking spell in your spellbook that the list did not give
--- counts too, and the buff on you decides whether it is on (sandy 2026-12-16: the popup never
+-- counts too, and the buff on you decides whether it is on (asked 2026-12-16: the popup never
 -- showed, so the minimap list alone is not trusted).
 function TrackingCue.Known()
 	local out = TrackingCue.FromMinimap()

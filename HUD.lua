@@ -539,6 +539,15 @@ local function Priority(profile, advice, target)
 			end
 		end
 	end
+	-- A big pull as a healer: Nature's Swiftness, then Mana Tide, light up while ready (no alert,
+	-- just the glow; asked 2026-12-17 after a 13-mob overpull).
+	if profile.heal and ns.InCombat() and Matchup.EnemyCount() >= Matchup.BIG_PULL then
+		for _, name in ipairs({ "Nature's Swiftness", "Mana Tide Totem" }) do
+			if Get(C_Spell.GetSpellTexture, ns.Loc(name)) ~= nil and not Busy(name) then
+				return { kind = "spell", name = name }
+			end
+		end
+	end
 	for _, step in ipairs(profile.priority or profile.offense) do
 		local nth = type(step) == "string" and tonumber(step:match("^totem(%d)$"))
 		if nth then
@@ -602,7 +611,7 @@ local function KickResult()
 	local traits = Matchup.Traits(k.t) or {}
 	if kickFails[key] >= 2 and not traits.noInterrupt then
 		Matchup.Learn(k.t, "noInterrupt", true)
-		ns.Log("Learned: " .. tostring(k.t.name) .. " can't be interrupted")
+		ns.Log("Learned: " .. Matchup.Who(k.t) .. " can't be interrupted")
 		HUD.Relayout()
 	end
 end
@@ -621,7 +630,7 @@ ns.On("UNIT_SPELLCAST_INTERRUPTED", function(_, unit)
 		local traits = Matchup.Traits(t) or {}
 		if traits.noInterrupt then
 			Matchup.Learn(t, "noInterrupt", false)
-			ns.Log("Learned: " .. tostring(t.name) .. " can be interrupted")
+			ns.Log("Learned: " .. Matchup.Who(t) .. " can be interrupted")
 			HUD.Relayout()
 		end
 	end

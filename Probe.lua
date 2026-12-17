@@ -410,7 +410,7 @@ local function Decisions(lines)
 end
 
 -- What the gathering popup reads: the minimap's tracking list and the buff (2026-12-16: the
--- Find Herbs popup never showed for sandy).
+-- Find Herbs popup never showed for a player).
 local function TrackingFacts(lines)
 	lines[#lines + 1] = "[tracking]"
 	local CM = _G.C_Minimap
@@ -611,9 +611,36 @@ local TALLY_EVENTS = {
 	"your debuffs", -- (pseudo) HARMFUL aura reads on you in a fight (name, dispel type)
 }
 
+-- Your finished casts this fight by spell ID, and the casts that were cut off (by cast GUID).
+local casts, cutCasts
+
 -- Turns the event tally into lines.
 local function TallyLines(fightStart)
 	local lines = { "=== fight events  (" .. string.format("%.0f", ns.Now() - (fightStart or ns.Now())) .. " s)" }
+	-- Every spell you finished casting, with counts (2026-12-17: the samples below keep only 3,
+	-- so a debrief could not see Nature's Swiftness or Mana Tide use).
+	local list = {}
+	for id, n in pairs(casts or {}) do
+		list[#list + 1] = { id = id, n = n }
+	end
+	table.sort(list, function(a, b)
+		return a.n > b.n or (a.n == b.n and tostring(a.id) < tostring(b.id))
+	end)
+	local parts = {}
+	for _, c in ipairs(list) do
+		local name
+		if type(c.id) == "number" and C_Spell and type(C_Spell.GetSpellName) == "function" then
+			local ok, v = pcall(C_Spell.GetSpellName, c.id)
+			name = ok and v or nil
+		end
+		parts[#parts + 1] = D(name or "?") .. "(" .. D(c.id) .. ") x" .. c.n
+	end
+	lines[#lines + 1] = "  your casts: " .. (#parts > 0 and table.concat(parts, ", ") or "none")
+	local cut = 0
+	for _ in pairs(cutCasts or {}) do
+		cut = cut + 1
+	end
+	lines[#lines + 1] = "  your casts cut off: " .. cut
 	for _, event in ipairs(TALLY_EVENTS) do
 		local t = tally and tally[event]
 		if t then
@@ -683,6 +710,15 @@ ns.OnReady(function()
 			end
 		elseif event:find("^UNIT_SPELLCAST") or event == "UNIT_HEALTH" then
 			local unit = ...
+			if unit == "player" and casts then
+				local _, guid, id = ...
+				if event == "UNIT_SPELLCAST_SUCCEEDED" then
+					local key = (id == nil or ns.IsSecret(id)) and "secret" or id
+					casts[key] = (casts[key] or 0) + 1
+				elseif event == "UNIT_SPELLCAST_INTERRUPTED" then
+					cutCasts[(guid == nil or ns.IsSecret(guid)) and tostring(ns.Now()) or guid] = true
+				end
+			end
 			if unit == "player" or unit == "target" then
 				Note(event, Args(...))
 			end
@@ -715,6 +751,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 		return
 	end
 	tally = {}
+	casts, cutCasts = {}, {}
 	fightStart = ns.Now()
 	fightShots = 0
 	-- Your run speed four times a second: a Hamstring should show as a lower run speed, if the

@@ -147,10 +147,10 @@ Matchup.PROFILES = {
 	-- in your party (Matchup.HealKey). No fire totem by default: it would cost mana every minute.
 	-- Totem picks are classic habits, UNVERIFIED on Forever; both are yours to change on the
 	-- Matchups page. Riptide leads the spell row with its time left, then Earth Shock's cooldown
-	-- (sandy 2026-12-16).
+	-- (asked 2026-12-16).
 	HEALMELEE = {
 		plan = L["Totems down  |  Mana Tide when low"],
-		totems = { "Windfury Totem", "Strength of Earth Totem", "Mana Spring Totem" },
+		totems = { "Windfury Totem", "Strength of Earth Totem", "Mana Spring Totem", "Searing Totem" },
 		priority = {},
 		offense = { "Riptide", "Earth Shock", "Nature's Swiftness", "Mana Tide Totem" },
 		survival = SURVIVE,
@@ -159,8 +159,10 @@ Matchup.PROFILES = {
 	},
 	HEALCASTER = {
 		plan = L["Totems down  |  Mana Tide when low"],
-		-- Earth, water and air every time (sandy 2026-12-17: "only one totem showing is not ok").
-		totems = { "Mana Spring Totem", "Strength of Earth Totem", "Tranquil Air Totem" },
+		-- One per element every time (asked 2026-12-17: "only one totem showing is not ok", "not
+		-- having 4 recommended seems to leave money on the table"). Searing for fire: cheap damage;
+		-- what you drop is yours to decide.
+		totems = { "Mana Spring Totem", "Strength of Earth Totem", "Tranquil Air Totem", "Searing Totem" },
 		priority = {},
 		offense = { "Riptide", "Earth Shock", "Nature's Swiftness", "Mana Tide Totem" },
 		survival = SURVIVE,
@@ -214,7 +216,7 @@ local STAND_IN = {
 	["Tremor Totem"] = { "Earthbind Totem", "Stoneskin Totem" },
 	["Earthbind Totem"] = { "Stoneskin Totem" },
 	["Strength of Earth Totem"] = { "Stoneskin Totem" },
-	-- Tranquil Air is not on every Forever Shaman (sandy's spellbook, 2026-12-16): the caster
+	-- Tranquil Air is not on every Forever Shaman (a player's spellbook, 2026-12-16): the caster
 	-- group then gets Grace of Air, so the air slot is never empty.
 	["Tranquil Air Totem"] = { "Grace of Air Totem", "Windfury Totem" },
 }
@@ -381,6 +383,27 @@ local ROSTER_KEEP = 30 -- seconds an enemy stays on the roster after you last ta
 local roster = {} -- guid -> { class, seen }
 local lastPlates = 0 -- when nameplates were last looked at
 Matchup.roster = roster
+
+-- Enemies around you by their nameplates (any you can attack, alive), looked at twice a second.
+-- For the big pull glow (asked 2026-12-17, the Mana Remnant overpull: 13 at once).
+Matchup.BIG_PULL = 6
+local plateCount, platesAt = 0, -100
+function Matchup.EnemyCount()
+	local now = ns.Now()
+	if now - platesAt < 0.5 then
+		return plateCount
+	end
+	platesAt = now
+	local n = 0
+	for i = 1, 40 do
+		local unit = "nameplate" .. i
+		if Plain(UnitExists, unit) and Plain(UnitCanAttack, "player", unit) and not Plain(UnitIsDead, unit) then
+			n = n + 1
+		end
+	end
+	plateCount = n
+	return n
+end
 
 -- Notes the current target for the roster. combat: whether you are in combat.
 function Matchup.Note(target, combat)
@@ -630,6 +653,16 @@ function Matchup.MonsterKey(t)
 	return t and t.name and ("name:" .. t.name) or nil
 end
 
+-- A monster's name for the log: its name, or "monster <ID>" when the game hides the name in a
+-- fight (the log said "Learned: nil ..." in Dire Maul, 2026-12-16).
+function Matchup.Who(t)
+	if t and type(t.name) == "string" then
+		return t.name
+	end
+	local id = Matchup.NpcID(t)
+	return id and ("monster " .. id) or "a monster"
+end
+
 -- Schools the target is immune to: { nature = true, ... } or nil. Players are never marked.
 function Matchup.Immune(t)
 	if not (t and t.exists and not t.player) then
@@ -777,7 +810,7 @@ ns.On("UNIT_COMBAT", function(_, unit, action, _, _, school)
 			return -- the damage landed; only a side effect was shrugged off
 		end
 		Matchup.MarkImmune(t, s)
-		ns.Log("Learned: " .. tostring(t.name) .. " is immune to " .. s)
+		ns.Log("Learned: " .. Matchup.Who(t) .. " is immune to " .. s)
 		if ns.HUD and ns.HUD.Relayout then
 			ns.HUD.Relayout()
 		end
@@ -1002,7 +1035,7 @@ local function Taught(trait, what)
 		return
 	end
 	Matchup.Learn(t, trait, true)
-	ns.Log("Learned: " .. tostring(t.name) .. " " .. what)
+	ns.Log("Learned: " .. Matchup.Who(t) .. " " .. what)
 	if ns.HUD and ns.HUD.Relayout then
 		ns.HUD.Relayout()
 	end

@@ -1,4 +1,4 @@
--- PanicProtocol: food buff popup for healers (sandy 2026-12-16: "tell me when my healing food is
+-- PanicProtocol: food buff popup for healers (asked 2026-12-16: "tell me when my healing food is
 -- gone, same way we monitor shields"). When Well Fed is gone, a food icon pops up between fights
 -- (you cannot eat in a fight, and buffs are hidden from addons there). Click it to eat the food
 -- you ate last, while you still carry it. Only as Restoration, only in a group. Not in cities
@@ -15,8 +15,8 @@ ns.FoodCue = FoodCue
 local SIZE = 39 -- like the weapon, totem and tracking popups
 local DEFAULT_SPOT = { "CENTER", "CENTER", 48, 200 } -- right of the tracking popup
 local FALLBACK_ICON = 133943 -- a meal
-local WELL_FED_IDS = { 19705, 1249927 } -- classic Well Fed, and the one sandy's probe showed
--- Buffs that outdo your food's Spirit: while one is on you, no popup (sandy 2026-12-16, with
+local WELL_FED_IDS = { 19705, 1249927 } -- classic Well Fed, and the one a player's probe showed
+-- Buffs that outdo your food's Spirit: while one is on you, no popup (asked 2026-12-16, with
 -- Divine Spirit up: "if a more powerful spell is active than my drink then don't bring up the popup").
 local STRONGER = { 14752, 14818, 14819, 27841, 27681 } -- Divine Spirit ranks, Prayer of Spirit
 FoodCue.STRONGER = STRONGER
@@ -87,7 +87,7 @@ function FoodCue.Covered()
 end
 
 -- True when an item is a drink (its use spell is "Drink"), not a food. A drink used right
--- before Well Fed came on was taken for the food once (sandy 2026-12-16: "that's mana not food").
+-- before Well Fed came on was taken for the food once (asked 2026-12-16: "that's mana not food").
 local DRINK_SPELLS = { 430, 431, 432, 1133, 1135, 1137, 22734, 24355, 25696, 26475 }
 local drinkNames
 function FoodCue.IsDrink(id)
@@ -144,7 +144,7 @@ local function Allowed()
 	if (okD and dead == true) or (okT and taxi == true) then
 		return false
 	end
-	-- Only in a group unless asked (sandy 2026-12-16): solo, food can wait.
+	-- Only in a group unless asked (asked 2026-12-16): solo, food can wait.
 	if db.groupOnly ~= false then
 		local okG, grouped = ns.Try(_G.IsInGroup)
 		if okG and grouped ~= true then

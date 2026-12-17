@@ -851,7 +851,7 @@ local function BuildTracking(page)
 	end, Percent)
 end
 
--- Healer food buff popup (sandy 2026-12-16).
+-- Healer food buff popup (asked 2026-12-16).
 local function BuildFood(page)
 	KeepLock(page:Buttons({
 		{ L["Unlock"], 100, ToggleLock },

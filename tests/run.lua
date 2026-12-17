@@ -1069,7 +1069,7 @@ do
 	UnitIsPlayer, state.target, ns.db.hud.clickable = wasPlayer, wasTarget, wasClick
 	ns.Refresh()
 end
--- Spare totems in every fight, in a group of their own (sandy 2026-12-11).
+-- Spare totems in every fight, in a group of their own (asked 2026-12-11).
 do
 	local wasPlayer, wasClick = UnitIsPlayer, ns.db.hud.clickable
 	UnitIsPlayer = function() return false end
@@ -1101,7 +1101,7 @@ do
 	UnitIsPlayer, ns.db.hud.clickable = wasPlayer, wasClick
 	ns.Refresh()
 end
--- Racial: lights up against an enemy player when ready (sandy 2026-12-11).
+-- Racial: lights up against an enemy player when ready (asked 2026-12-11).
 do
 	state.combat = false
 	state.known["Blood Fury"] = true
@@ -1450,8 +1450,8 @@ do
 		state.known["Grace of Air Totem"] = true
 		local cp = ns.Matchup.Current()
 		local adv = ns.Matchup.Advice("HEALCASTER", nil, cp)
-		Check("caster group without Tranquil Air: three totems, Grace of Air for air",
-			table.concat(adv, ",") == "Mana Spring Totem,Strength of Earth Totem,Grace of Air Totem"
+		Check("caster group without Tranquil Air: four totems, Grace of Air for air",
+			table.concat(adv, ",") == "Mana Spring Totem,Strength of Earth Totem,Grace of Air Totem,Searing Totem"
 			or print_real(table.concat(adv, ",")))
 		state.known["Tranquil Air Totem"], state.known["Grace of Air Totem"] = hadTA, nil
 	end
@@ -1464,8 +1464,9 @@ do
 	healProfile, healKey = ns.Matchup.Current()
 	Check("a Warrior in the party: melee group", healKey == "HEALMELEE")
 	local advice = ns.Matchup.Advice(healKey, nil, healProfile)
-	Check("melee group totems: Windfury, Strength of Earth, Mana Spring",
-		table.concat(advice, ",") == "Windfury Totem,Strength of Earth Totem,Mana Spring Totem")
+	Check("melee group totems: Windfury, Strength of Earth, Mana Spring, Searing",
+		table.concat(advice, ",") == "Windfury Totem,Strength of Earth Totem,Mana Spring Totem,Searing Totem"
+		or print_real(table.concat(advice, ",")))
 	-- An enemy targeted: its matchup's totems first, then the party's for open elements.
 	do
 		state.target = true
@@ -1485,8 +1486,8 @@ do
 		local p, k = ns.Matchup.Current()
 		local adv = ns.Matchup.Advice(k, nil, p)
 		Check("healer on a Warlock: still the healer strip", k == "HEALMELEE" and p.heal == true)
-		Check("healer on a Warlock: the Warlock answers, then your party's totems (no Searing)",
-			table.concat(adv, ",") == "Tremor Totem,Grounding Totem,Mana Spring Totem"
+		Check("healer on a Warlock: the Warlock answers, then your party's totems, fire too",
+			table.concat(adv, ",") == "Tremor Totem,Grounding Totem,Mana Spring Totem,Searing Totem"
 			or print_real(table.concat(adv, ",")))
 		UnitClass = function(u)
 			if u == "target" then return "Bear", "WARRIOR" end
@@ -1495,8 +1496,8 @@ do
 		UnitIsPlayer = function() return false end
 		p, k = ns.Matchup.Current()
 		adv = ns.Matchup.Advice(k, nil, p)
-		Check("healer on a plain melee monster: your party's totems (Windfury kept, no Searing)",
-			table.concat(adv, ",") == "Windfury Totem,Strength of Earth Totem,Mana Spring Totem"
+		Check("healer on a plain melee monster: your party's totems (Windfury kept, all four)",
+			table.concat(adv, ",") == "Windfury Totem,Strength of Earth Totem,Mana Spring Totem,Searing Totem"
 			or print_real(table.concat(adv, ",")))
 		UnitClass, UnitIsPlayer, UnitCanAttack, UnitIsDead = partyClass, wasPlayer, wasAttack, wasDead
 		for _, n in ipairs({ "Tremor Totem", "Grounding Totem", "Healing Stream Totem" }) do
@@ -1522,6 +1523,39 @@ do
 	Check("healer strip: no fire row", fire == 0)
 	local up = ns.HUD.NextUp()
 	Check("healer strip: the one glow is a missing totem", type(up) == "table" and up.kind == "totem")
+	-- A big pull (6+ enemies with nameplates): Nature's Swiftness lights up instead (no alert).
+	do
+		local wasExists, wasAttack, wasDead = UnitExists, UnitCanAttack, UnitIsDead
+		UnitExists = function(u)
+			local i = tonumber(tostring(u):match("^nameplate(%d+)$"))
+			if i then return i <= 6 end
+			return wasExists(u)
+		end
+		UnitCanAttack = function(_, u)
+			if tostring(u):find("^nameplate") then return true end
+			return wasAttack and wasAttack(_, u)
+		end
+		UnitIsDead = function(u)
+			if tostring(u):find("^nameplate") then return false end
+			return wasDead and wasDead(u)
+		end
+		state.now = state.now + 1
+		ns.Refresh()
+		local big = ns.HUD.NextUp()
+		Check("big pull as healer: Nature's Swiftness is the one glow",
+			type(big) == "table" and big.name == "Nature's Swiftness" or print_real(big and big.name))
+		UnitExists = function(u)
+			local i = tonumber(tostring(u):match("^nameplate(%d+)$"))
+			if i then return i <= 3 end
+			return wasExists(u)
+		end
+		state.now = state.now + 1
+		ns.Refresh()
+		local small = ns.HUD.NextUp()
+		Check("small pull as healer: back to the missing totem", type(small) == "table" and small.kind == "totem")
+		UnitExists, UnitCanAttack, UnitIsDead = wasExists, wasAttack, wasDead
+		state.now = state.now + 1
+	end
 	-- Low mana cue: readable mana below the line shows it, above hides it; never as Enhancement.
 	local wasPower, wasMax = UnitPower, UnitPowerMax
 	UnitPower = function() return 200 end
