@@ -24,7 +24,7 @@ local COLOR = {
 local DEFAULT_SPOT = { "CENTER", "CENTER", 0, -230 }
 local MAX_PINS = 3
 
-local bar, mover, driver
+local bar, mover, driver, lock
 local mains = {} -- element -> element button
 local flyouts = {} -- element -> flyout frame
 local flyButtons = {} -- totem name -> flyout button
@@ -179,10 +179,10 @@ end
 -- Opening on hover: hide the other flyouts, show this one, close it a moment after the mouse
 -- leaves both it and its button.
 local ENTER = [[
-	if not owner:GetAttribute("hover") then return end
+	if not owner:GetAttribute("hover") or owner:GetAttribute("pinned") then return end
 	for i = 1, 3 do
 		local o = owner:GetFrameRef("other" .. i)
-		if o then o:Hide() end
+		if o and not o:GetAttribute("pinned") then o:Hide() end
 	end
 	owner:Show()
 	owner:RegisterAutoHide(owner:GetAttribute("delay") or 0.4)
@@ -191,13 +191,13 @@ local ENTER = [[
 -- Right click toggles the flyout and casts nothing.
 local CLICK = [[
 	if button == "RightButton" then
-		if not down then
+		if not down and not owner:GetAttribute("pinned") then
 			if owner:IsShown() then
 				owner:Hide()
 			else
 				for i = 1, 3 do
 					local o = owner:GetFrameRef("other" .. i)
-					if o then o:Hide() end
+					if o and not o:GetAttribute("pinned") then o:Hide() end
 				end
 				owner:Show()
 				owner:RegisterAutoHide(owner:GetAttribute("delay") or 0.4)
@@ -212,9 +212,32 @@ local CLICK = [[
 local PICK = [[
 	if not down then
 		owner:GetFrameRef("main"):SetAttribute("spell", self:GetAttribute("spell"))
-		owner:Hide()
+		if not owner:GetAttribute("pinned") then owner:Hide() end
 	end
 ]]
+-- The lock beside the bar (asked 2026-12-17: "lock open so I can quickly access things",
+-- "click something on the screen near them, attached to that bar"): every flyout stays open, or
+-- closes again. A secure snippet, so it works in a fight too.
+local LOCK = [[
+	local open = not self:GetAttribute("open")
+	self:SetAttribute("open", open)
+	for i = 1, 4 do
+		local f = self:GetFrameRef("fly" .. i)
+		if f then
+			f:SetAttribute("pinned", open)
+			if open and f:GetFrameRef("main"):IsShown() then
+				f:UnregisterAutoHide()
+				f:Show()
+			else
+				f:Hide()
+			end
+		end
+	end
+]]
+local LOCK_ART = {
+	[true] = "Interface\\Buttons\\LockButton-Locked-Up",
+	[false] = "Interface\\Buttons\\LockButton-Unlocked-Up",
+}
 
 -- The element button and its flyout, made once.
 local function Main(element)
@@ -322,6 +345,28 @@ local function Build()
 		end
 	end)
 	mover:Hide()
+	-- The lock: left of the element buttons.
+	lock = CreateFrame("Button", "PanicProtocolPickerLock", bar, "SecureHandlerClickTemplate")
+	lock:SetSize(16, 16)
+	lock:RegisterForClicks("AnyUp")
+	lock.icon = lock:CreateTexture(nil, "ARTWORK")
+	lock.icon:SetAllPoints()
+	local hl = lock:CreateTexture(nil, "HIGHLIGHT")
+	hl:SetAllPoints()
+	hl:SetColorTexture(1, 0.9, 0.7, 0.15)
+	lock:SetAttribute("_onclick", LOCK)
+	lock:SetScript("OnAttributeChanged", function(self, key, value)
+		if key == "open" then
+			DB().keepOpen = value and true or false
+			self.icon:SetTexture(LOCK_ART[value and true or false])
+		end
+	end)
+	lock:SetScript("OnEnter", function(self)
+		ns.ShowTip(self, DB().keepOpen and L["Flyouts stay open"] or L["Flyouts close"],
+			L["Click: keep every totem flyout open, or let them close again."], ns.db.picker.tooltips ~= false)
+	end)
+	lock:SetScript("OnLeave", ns.HideTip)
+	Picker.lock = lock
 	driver = CreateFrame("Frame")
 	local since = 0
 	driver:SetScript("OnUpdate", function(_, dt)
@@ -422,6 +467,27 @@ function Picker.Rebuild()
 		if not ns.Matchup.Known(name) then
 			fb:Hide()
 		end
+	end
+	-- Kept open from the lock: shown now (out of combat), and the lock knows every flyout.
+	local open = db.keepOpen == true
+	for i, element in ipairs(ORDER) do
+		local fly = flyouts[element]
+		fly:SetAttribute("pinned", open)
+		if open and mains[element]:IsShown() then
+			fly:Show()
+		end
+		lock:SetFrameRef("fly" .. i, fly)
+	end
+	lock:SetAttribute("open", open)
+	lock.icon:SetTexture(LOCK_ART[open])
+	local ls = math.max(16, math.floor(size * 0.65)) -- big enough to hit in a panic
+	lock:SetSize(ls, ls)
+	lock:ClearAllPoints()
+	lock:SetPoint("RIGHT", bar, "LEFT", -4, 0)
+	if #others > 0 then
+		lock:Show()
+	else
+		lock:Hide()
 	end
 	-- Each flyout knows the others, to close them when it opens.
 	for _, element in ipairs(ORDER) do

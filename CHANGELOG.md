@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New lock beside the totem picker: click it to keep every totem flyout open, also in the middle of a fight, so any totem is one click away. Click it again to let them close.
 - New Ankh popup: when Reincarnation needs an Ankh and you carry none, the Ankh pops up between fights so you can buy some before the next pull. Either spec. Settings > Ankh.
 
 ## 0.4.0

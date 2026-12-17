@@ -1188,6 +1188,16 @@ do
 	Check("picker: off hides the bar", not _G.PanicProtocolPicker.shown)
 	ns.db.picker.enabled = true
 	P.Rebuild()
+	-- The lock beside the bar keeps every flyout open (out of combat it shows them at once).
+	Check("picker: the lock sits beside the bar, flyouts closed", P.lock.shown and not P.flyouts.earth.shown)
+	ns.db.picker.keepOpen = true
+	P.Rebuild()
+	Check("picker: locked open: the earth flyout shows and stays", P.flyouts.earth.shown
+		and P.flyouts.earth:GetAttribute("pinned") == true and P.lock:GetAttribute("open") == true)
+	ns.db.picker.keepOpen = false
+	P.Rebuild()
+	Check("picker: unlocked: flyouts closed again", not P.flyouts.earth.shown
+		and P.flyouts.earth:GetAttribute("pinned") == false)
 	Check("picker: time text", P.TimeText(287) == "4:47" and P.TimeText(9.2) == "10" and P.TimeText(nil) == "")
 end
 -- Reset page: the settings a page shows go back to default (also those saved in another part of

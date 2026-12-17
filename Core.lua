@@ -113,6 +113,7 @@ ns.DEFAULTS = {
 		elements = true, -- one button per element with a flyout; off leaves only the pins
 		pins = { "Stoneclaw Totem", "Earthbind Totem" }, -- one press, no flyout
 		openOn = "hover", -- or "click" (right click)
+		keepOpen = false, -- the lock beside the bar keeps every flyout open (2026-12-17)
 		direction = "up", -- where flyouts open: up, down, left, right
 		delay = 0.4, -- seconds a flyout stays after the mouse leaves
 		size = 30,
