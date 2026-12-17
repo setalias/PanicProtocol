@@ -1917,6 +1917,21 @@ do
 	state.now = state.now + 31
 	FC.Refresh()
 	Check("30 seconds later: popup again", FC.want == true)
+	-- Right click dismisses it until you are fed again or 30 minutes pass.
+	FC.Dismiss()
+	Check("right click: food popup goes away", FC.want == nil)
+	state.now = state.now + 60
+	FC.Refresh()
+	Check("a minute later: still quiet", FC.want == nil)
+	state.now = state.now + 30 * 60
+	FC.Refresh()
+	Check("30 minutes later: popup again", FC.want == true)
+	FC.Dismiss()
+	buffs[1] = { name = "Well Fed", spellId = 19705 }
+	FC.Refresh()
+	buffs[1] = nil
+	FC.Refresh()
+	Check("fed again ends the dismissal: popup when it fades", FC.want == true)
 	for i = #ns.db.log, 1, -1 do
 		if ns.db.log[i]:find("Food popup: ", 1, true) then table.remove(ns.db.log, i) end
 	end
@@ -1956,9 +1971,12 @@ do
 	state.now = state.now + 10
 	ns.AnkhCue.Refresh()
 	Check("no Ankh: the popup shows", _G.PanicProtocolAnkh.shown == true)
+	ns.AnkhCue.Dismiss()
+	Check("right click: the Ankh popup goes away", not _G.PanicProtocolAnkh.shown)
 	ankhs = 3
 	ns.AnkhCue.Refresh()
 	Check("Ankhs in the bags: no popup", ns.AnkhCue.Missing() == false)
+	Check("an Ankh in the bags ends the dismissal", ns.AnkhCue.dismissed == nil)
 	ankhs = 0
 	state.combat = true
 	Fire("PLAYER_REGEN_DISABLED")

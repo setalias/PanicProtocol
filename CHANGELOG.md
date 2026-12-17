@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Right click the food or Ankh popup to dismiss it: the food popup stays quiet until you are fed again (or 30 minutes), the Ankh popup until you carry an Ankh again.
 - Another Shaman in your party keeps a totem up? Shift + right click that totem on the HUD (or /panic skip grace of air) and PanicProtocol leaves it out of its suggestions until your group changes. Shift + right click it again to bring it back. In the totem picker flyouts a plain right click does the same and dims the totem. The four-totems button leaves it out too (in a fight, from the end of that fight).
 - New lock beside the totem picker: click it to keep every totem flyout open, also in the middle of a fight, so any totem is one click away. Click it again to let them close.
 - New Ankh popup: when Reincarnation needs an Ankh and you carry none, the Ankh pops up between fights so you can buy some before the next pull. Either spec. Settings > Ankh.

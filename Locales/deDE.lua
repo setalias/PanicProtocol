@@ -435,6 +435,7 @@ ns.AddLocale("deDE", {
 	["Only in a group"] = "Nur in einer Gruppe",
 	["Off: also when you play alone."] = "Aus: auch wenn du allein spielst.",
 	["No Ankhs in your bags. Buy some before the next pull."] = "Keine Ankhs in deinen Taschen. Kauf welche vor dem nächsten Pull.",
+	["Right click: dismiss."] = "Rechtsklick: ausblenden.",
 	["ankh"] = "Ankh",
 	["Ankh"] = "Ankh",
 	["Only between fights, either spec."] = "Nur zwischen Kämpfen, in beiden Spezialisierungen.",

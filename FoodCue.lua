@@ -228,10 +228,19 @@ function FoodCue.Build()
 		if id and ok and type(name) == "string" then
 			tip:AddLine(L["Click to eat %s."]:format(name), 1, 1, 1, true)
 		end
+		tip:AddLine(L["Right click: dismiss."], 0.7, 0.7, 0.7, true)
 		tip:Show()
 	end)
 	click:SetScript("OnLeave", ns.HideTip)
-	click:HookScript("PostClick", function()
+	-- Right click dismisses it (asked 2026-12-17); it casts nothing (unknown type).
+	click:SetAttribute("type2", "panicdismiss")
+	click:HookScript("PostClick", function(_, button, down)
+		if button == "RightButton" then
+			if not down then
+				FoodCue.Dismiss()
+			end
+			return
+		end
 		FoodCue.clickedAt = ns.Now()
 	end)
 	click:Hide()
@@ -292,6 +301,17 @@ local function Art()
 	return id and ok and tex and not ns.IsSecret(tex) and tex or FALLBACK_ICON
 end
 
+-- Right click: quiet until you are fed again, or DISMISS_FOR seconds pass.
+local DISMISS_FOR = 30 * 60
+function FoodCue.Dismiss()
+	FoodCue.dismissedUntil = ns.Now() + DISMISS_FOR
+	ns.HideTip()
+	FoodCue.Refresh()
+	if icon then
+		icon:HideNow() -- (at once, no fade: you asked)
+	end
+end
+
 -- Redraws: shows the popup when Well Fed is gone, hides it otherwise.
 function FoodCue.Refresh()
 	if not icon then
@@ -310,7 +330,10 @@ function FoodCue.Refresh()
 		if fed ~= nil then
 			wasFed = fed
 		end
-		want = fed == false and not FoodCue.Covered()
+		if fed == true or (FoodCue.dismissedUntil and ns.Now() >= FoodCue.dismissedUntil) then
+			FoodCue.dismissedUntil = nil
+		end
+		want = fed == false and not FoodCue.Covered() and not FoodCue.dismissedUntil
 	end
 	FoodCue.want = want or nil
 	if want then

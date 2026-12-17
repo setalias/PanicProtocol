@@ -109,9 +109,17 @@ function AnkhCue.Build()
 		tip:SetOwner(self, "ANCHOR_RIGHT")
 		tip:SetText(ns.Loc("Reincarnation"), 1, 0.82, 0)
 		tip:AddLine(L["No Ankhs in your bags. Buy some before the next pull."], 1, 1, 1, true)
+		tip:AddLine(L["Right click: dismiss."], 0.7, 0.7, 0.7, true)
 		tip:Show()
 	end)
 	icon.frame:SetScript("OnLeave", ns.HideTip)
+	-- Right click dismisses it (asked 2026-12-17) until you carry an Ankh again or log in again.
+	icon.frame:EnableMouse(true)
+	icon.frame:SetScript("OnMouseUp", function(_, button)
+		if button == "RightButton" and mode == "live" then
+			AnkhCue.Dismiss()
+		end
+	end)
 	AnkhCue.Place()
 	local since = 0
 	local ticker = CreateFrame("Frame")
@@ -140,12 +148,26 @@ function AnkhCue.Place()
 	end
 end
 
+-- Right click: quiet until you carry an Ankh again (or your next login).
+function AnkhCue.Dismiss()
+	AnkhCue.dismissed = true
+	ns.HideTip()
+	AnkhCue.Refresh()
+	if icon then
+		icon:HideNow() -- (at once, no fade: you asked)
+	end
+end
+
 -- Redraws: shows the popup while you carry no Ankh, hides it otherwise.
 function AnkhCue.Refresh()
 	if not icon then
 		return
 	end
-	local want = mode ~= "live" or (Allowed() and AnkhCue.Missing())
+	local count = AnkhCue.Count()
+	if count and count > 0 then
+		AnkhCue.dismissed = nil
+	end
+	local want = mode ~= "live" or (Allowed() and not AnkhCue.dismissed and AnkhCue.Missing())
 	if want then
 		icon:SetIcon(Texture())
 		icon:SetLabel(mode == "unlocked" and L["ankh"] or nil)
@@ -173,6 +195,7 @@ function AnkhCue.SetUnlocked(unlocked)
 	icon:SetMovable(unlocked and true or false, function(f)
 		ns.Kit.SavePoint(ns.db.ankh, f, "point")
 	end)
+	icon.frame:EnableMouse(true) -- (for the right click; SetMovable turned it off)
 	AnkhCue.Refresh()
 end
 
