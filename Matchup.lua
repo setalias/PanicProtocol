@@ -159,7 +159,8 @@ Matchup.PROFILES = {
 	},
 	HEALCASTER = {
 		plan = L["Totems down  |  Mana Tide when low"],
-		totems = { "Mana Spring Totem", "Tranquil Air Totem" },
+		-- Earth, water and air every time (sandy 2026-12-17: "only one totem showing is not ok").
+		totems = { "Mana Spring Totem", "Strength of Earth Totem", "Tranquil Air Totem" },
 		priority = {},
 		offense = { "Riptide", "Earth Shock", "Nature's Swiftness", "Mana Tide Totem" },
 		survival = SURVIVE,
@@ -213,6 +214,9 @@ local STAND_IN = {
 	["Tremor Totem"] = { "Earthbind Totem", "Stoneskin Totem" },
 	["Earthbind Totem"] = { "Stoneskin Totem" },
 	["Strength of Earth Totem"] = { "Stoneskin Totem" },
+	-- Tranquil Air is not on every Forever Shaman (sandy's spellbook, 2026-12-16): the caster
+	-- group then gets Grace of Air, so the air slot is never empty.
+	["Tranquil Air Totem"] = { "Grace of Air Totem", "Windfury Totem" },
 }
 
 -- The totem to show for a pick: the pick when known(name) says yes, else a known stand-in, else nil.

@@ -1443,6 +1443,18 @@ do
 	end
 	local _, healKey = ns.Matchup.Current()
 	Check("no Warrior or Rogue in the party: caster group", healKey == "HEALCASTER" or print_real(tostring(healKey)))
+	do
+		local hadTA = state.known["Tranquil Air Totem"]
+		state.known["Tranquil Air Totem"] = nil
+		IDS["Grace of Air Totem"] = IDS["Grace of Air Totem"] or 70999
+		state.known["Grace of Air Totem"] = true
+		local cp = ns.Matchup.Current()
+		local adv = ns.Matchup.Advice("HEALCASTER", nil, cp)
+		Check("caster group without Tranquil Air: three totems, Grace of Air for air",
+			table.concat(adv, ",") == "Mana Spring Totem,Strength of Earth Totem,Grace of Air Totem"
+			or print_real(table.concat(adv, ",")))
+		state.known["Tranquil Air Totem"], state.known["Grace of Air Totem"] = hadTA, nil
+	end
 	UnitClass = function(u)
 		if u == "party2" then return "Warrior", "WARRIOR" end
 		if u:find("^party") then return nil end

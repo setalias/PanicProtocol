@@ -6,6 +6,7 @@
 - Fixed: the Find Herbs / Find Minerals popup could stay away while your tracking was off. It now also checks your spellbook and the tracking buff on you, not only the minimap's list.
 - New for Restoration: a food popup. When Well Fed is gone, your food's icon pops up between fights; click it to eat the food you ate last. Only in a party or raid, and not in cities or inns, unless you turn those on (Settings > Food buff). It never takes a drink for your food. It also stays away while Divine Spirit or Prayer of Spirit is on you.
 - Fixed: as Restoration, targeting a monster swapped your group's Windfury and Mana Spring for a soloing Enhancement's Searing Totem and Grace of Air. Now only the enemy's answer totems (Tremor, cleansing, Grounding, resistances, Earthbind) come first, and your group's totems fill the rest.
+- Fixed: as Restoration with no Warrior or Rogue in the group, only Mana Spring showed (Tranquil Air is not learned by every Shaman). The caster group now gets Mana Spring, Strength of Earth and Tranquil Air, or Grace of Air when you don't have Tranquil Air.
 - As Restoration, the low mana cue shows your mana percent below 75% (it was 35%), in fights and between them, with or without the HUD up, so you know when to drink. Both are in Settings > Low mana.
 
 ## 0.3.1
