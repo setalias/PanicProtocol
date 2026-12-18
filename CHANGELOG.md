@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- As Restoration the HUD has no header any more (no "Restoration" title, icon or plan line): the bars and totems move up.
+
 ### Fixed
 - The other addons' icons at the foot of the settings menu no longer run past its edge when you have many of them: they wrap into rows, with the version on its own line.
 

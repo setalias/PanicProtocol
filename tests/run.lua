@@ -1734,6 +1734,16 @@ do
 	state.known["Stormstrike"], state.known["Riptide"] = hadSS, nil
 	Fire("SPELLS_CHANGED")
 	Check("pinned Restoration holds after swapping back", ns.Spec.Resto())
+	ns.HUD.Relayout()
+	ns.HUD.Refresh(false)
+	local P = ns.HUD.parts
+	Check("Restoration: no header (title, icon, plan hidden)",
+		P.title and not P.title:IsShown() and not P.classIcon:IsShown() and not P.plan:IsShown())
+	ns.Spec.Set("enh")
+	ns.HUD.Relayout()
+	ns.HUD.Refresh(false)
+	Check("Enhancement: header back", P.title:IsShown() and P.classIcon:IsShown())
+	ns.Spec.Set("resto")
 	ns.Spec.Set("auto")
 	Check("automatic again: Enhancement", ns.Spec.Mode() == "enh")
 	state.known["Stormstrike"] = nil

@@ -32,6 +32,12 @@ local TILE_ROWS = { "totems", "offense", "fire", "survival" } -- survival: the t
 local ROWS = { "totems", "offense", "fire" } -- survive row dropped, fire totems added (2026-12-08)
 local DEFAULT_POINT = { "TOP", "CENTER", 0, -140 }
 local HEADER_H = 36 -- class icon, name and plan on one line
+-- As Restoration there is no header at all (asked 2026-12-18: the "Restoration" line, its icon
+-- and the plan were clutter): the bars move up to the top.
+local HEADER_HEAL = 10
+local function HeaderH()
+	return (ns.Spec and ns.Spec.Resto()) and HEADER_HEAL or HEADER_H
+end
 local BARS_H = 32 -- health, mana and target bars with the target's name (optional)
 local ROW_GAP = 8
 local TITLE_MAX = 130 -- the class or monster name gives the plan room past this
@@ -973,7 +979,15 @@ local function Arrange()
 	for _, part in ipairs({ parts.health, parts.mana, parts.target, parts.targetName }) do
 		part:SetShown(bars)
 	end
-	local y = HEADER_H + (bars and BARS_H or 0)
+	local top = HeaderH()
+	local barW = (WIDTH - 28 - 10) / 2
+	parts.health:ClearAllPoints()
+	parts.health:SetPoint("TOPLEFT", 14, -top)
+	parts.mana:ClearAllPoints()
+	parts.mana:SetPoint("TOPLEFT", 14, -top - 13)
+	parts.target:ClearAllPoints()
+	parts.target:SetPoint("TOPLEFT", 14 + barW + 10, -top)
+	local y = top + (bars and BARS_H or 0)
 	for _, row in ipairs(ROWS) do
 		local holder = parts.rows[row]
 		local used = false
@@ -1367,6 +1381,7 @@ end
 -- Shows the monster's threat icons; returns how many show.
 local function RefreshThreats(profile, show)
 	local n = 0
+	show = show and not (ns.Spec and ns.Spec.Resto()) -- (no header as Restoration)
 	local traits = show and profile and profile.traits
 	if traits and ns.db.hud.threats ~= false then
 		for _, th in ipairs(THREATS) do
@@ -1400,6 +1415,10 @@ local HEAL_ICON = "Interface\\Icons\\Spell_Nature_MagicImmunity" -- Healing Wave
 -- Header text and art for the matchup.
 local function RefreshHeader(key, profile, target)
 	local icon = parts.classIcon
+	local healer = ns.Spec and ns.Spec.Resto()
+	icon:SetShown(not healer)
+	parts.title:SetShown(not healer)
+	parts.plan:SetShown(not healer)
 	if Matchup.HEAL[key] then
 		icon:SetTexture(SpellTexture("Healing Wave") or HEAL_ICON)
 		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
