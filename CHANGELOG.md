@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The other addons' icons at the foot of the settings menu no longer run past its edge when you have many of them: they wrap into rows, with the version on its own line.
+
 ## 0.5.0
 
 - Right click the food or Ankh popup to dismiss it: the food popup stays quiet until you are fed again (or 30 minutes), the Ankh popup until you carry an Ankh again.
