@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - As Restoration the low mana cue now shows your mana percent below 99% (was 75%); the setting goes up to 99%.
 - Settings > Totem positions: changing the spot, size, angle or spacing now brings the HUD up for a few seconds with every totem showing, spares too, so you can see what you are adjusting.
