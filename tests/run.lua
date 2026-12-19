@@ -1980,6 +1980,10 @@ do
 	local foe = ns.Matchup.HealerEnemy(own)
 	Check("no enemy targeted: the focus's target is the enemy", foe and foe.unit == "focustarget"
 		and foe.guid == "Creature-0-0-0-0-8933-0")
+	ns.Matchup.LogHealerSource(foe, { totems = { "Mana Spring Totem" } })
+	Check("the log says the focus's target is followed",
+		ns.db.log[#ns.db.log]:find("Healer totems from your focus's target", 1, true) ~= nil
+		or print_real(ns.db.log[#ns.db.log]))
 	ns.db.hud.focusTarget = false
 	Check("setting off: no enemy", ns.Matchup.HealerEnemy(own) == nil)
 	ns.db.hud.focusTarget = true
@@ -2046,6 +2050,9 @@ do
 	UnitClass = wasClass
 end
 
+for i = #ns.db.log, 1, -1 do -- (the healer totem source line is information, not an error)
+	if ns.db.log[i]:find("Healer totems from ", 1, true) then table.remove(ns.db.log, i) end
+end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)

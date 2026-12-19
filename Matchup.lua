@@ -1329,6 +1329,7 @@ function Matchup.Current()
 			local enemy, enemyKey = Matchup.ForEnemy(foe)
 			heal = Matchup.HealerTotems(heal, enemy, enemyKey)
 		end
+		Matchup.LogHealerSource(foe, heal)
 		heal = Matchup.WithCleansing(heal, Matchup.Ailments())
 		return heal, key, t
 	end
@@ -1350,6 +1351,20 @@ function Matchup.HealerEnemy(t)
 		return nil -- only in a group (asked 2026-12-19: "by default when in a group as resto")
 	end
 	return LiveEnemy(Matchup.ReadTarget("focustarget"))
+end
+
+-- Writes to the log (/panic log) whenever what the healer's totems answer changes: your
+-- target, your focus's target, or nobody (party totems), with the totems picked. So a /reload
+-- and a look at the log shows the focus's target is being followed.
+local lastSource
+function Matchup.LogHealerSource(foe, profile)
+	local from = not foe and "party totems only"
+		or ((foe.unit == "focustarget" and "your focus's target " or "your target ") .. Matchup.Who(foe))
+	local sig = from .. ": " .. table.concat((profile and profile.totems) or {}, ", ")
+	if sig ~= lastSource then
+		lastSource = sig
+		ns.Log("Healer totems from " .. sig)
+	end
 end
 
 -- The fighting matchup for an enemy target: profile, key, target (what Enhancement uses).
