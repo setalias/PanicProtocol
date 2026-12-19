@@ -1346,6 +1346,9 @@ function Matchup.HealerEnemy(t)
 	if own or not (ns.db and ns.db.hud.focusTarget ~= false) then
 		return own
 	end
+	if type(_G.IsInGroup) == "function" and not _G.IsInGroup() then
+		return nil -- only in a group (asked 2026-12-19: "by default when in a group as resto")
+	end
 	return LiveEnemy(Matchup.ReadTarget("focustarget"))
 end
 

@@ -285,7 +285,7 @@ local function BuildHUD(page)
 			ns.HUD.Relayout()
 		end)
 	page:Toggle("focusTarget", L["Follow your focus's target"],
-		L["As Restoration, when you have no enemy targeted, the totems answer the enemy your focus (your tank, say) is targeting."], function()  -- luacheck: no max line length
+		L["As Restoration in a group, when you have no enemy targeted, the totems answer the enemy your focus (your tank, say) is targeting."], function()  -- luacheck: no max line length
 			ns.HUD.Refresh(ns.InCombat())
 		end)
 	page:Toggle("threats", L["Threat icons"],

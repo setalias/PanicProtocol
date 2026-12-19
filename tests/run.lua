@@ -1973,12 +1973,17 @@ do
 	UnitCanAttack = function(_, u) return u == "focustarget" end
 	UnitGUID = function(u) if u == "focustarget" then return "Creature-0-0-0-0-8933-0" end end
 	local own = ns.Matchup.ReadTarget()
+	local wasGroup = IsInGroup
+	IsInGroup = function() return false end
+	Check("alone: the focus's target is not used", ns.Matchup.HealerEnemy(own) == nil)
+	IsInGroup = function() return true end
 	local foe = ns.Matchup.HealerEnemy(own)
 	Check("no enemy targeted: the focus's target is the enemy", foe and foe.unit == "focustarget"
 		and foe.guid == "Creature-0-0-0-0-8933-0")
 	ns.db.hud.focusTarget = false
 	Check("setting off: no enemy", ns.Matchup.HealerEnemy(own) == nil)
 	ns.db.hud.focusTarget = true
+	IsInGroup = wasGroup
 	UnitExists, UnitCanAttack, UnitGUID = wasExists, wasAttack, wasGUID
 end
 

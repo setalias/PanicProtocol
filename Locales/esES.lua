@@ -217,7 +217,7 @@ ns.AddLocale("esES", {
 	["This window"] = "Esta ventana",
 	["Threat icons"] = "Iconos de amenaza",
 	["Follow your focus's target"] = "Seguir el objetivo de tu foco",
-	["As Restoration, when you have no enemy targeted, the totems answer the enemy your focus (your tank, say) is targeting."] = "Como Restauración, si no tienes un enemigo en el objetivo, los tótems responden al enemigo al que apunta tu foco (tu tanque, por ejemplo).",
+	["As Restoration in a group, when you have no enemy targeted, the totems answer the enemy your focus (your tank, say) is targeting."] = "Como Restauración en grupo, si no tienes un enemigo en el objetivo, los tótems responden al enemigo al que apunta tu foco (tu tanque, por ejemplo).",
 	["Time under the icons"] = "Tiempo bajo los iconos",
 	["Times under them, one you walked out of."] = "Tiempos debajo, uno del que te alejaste.",
 	["Tooltips"] = "Descripciones",
