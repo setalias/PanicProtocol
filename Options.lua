@@ -440,6 +440,16 @@ local function BuildCues(page)
 end
 
 -- Totem positioning (2026-12-11: its own page): the group of totems to drop.
+-- While you change the totems' spot, size, angle or spacing, the HUD comes up for a few seconds
+-- with all of them showing, spares too (asked 2026-12-19: "I need to be able to see the totems").
+local PEEK_SECONDS = 15
+local function Peek()
+	if ns.InCombat() or ns.Display.Testing() or ns.db.locked == false then
+		return -- a fight, a preview you picked, or Unlock already shows them
+	end
+	ns.HUD.Preview(PEEK_SECONDS, nil, { grid = true })
+end
+
 local function BuildTotemGroup(page)
 	KeepLock(page:Buttons({
 		{ L["Unlock"], 100, ToggleLock },
@@ -447,6 +457,7 @@ local function BuildTotemGroup(page)
 			ns.db.totemGroup.point = nil
 			ns.HUD.PlaceGroup()
 			ns.HUD.ApplyClicks()
+			Peek()
 		end },
 	}))
 	page:Check(L["Own group"], L["The totems to drop sit in a group of their own. Off: back in the HUD."],
@@ -455,12 +466,14 @@ local function BuildTotemGroup(page)
 		end, function(v)
 			ns.db.totemGroup.enabled = v
 			ns.HUD.Relayout()
+			Peek()
 		end)
 	page:Slider(L["Angle"], L["0 is left to right, 90 bottom to top, -90 top to bottom."], -180, 180, 5, function()
 		return ns.db.totemGroup.angle or 0
 	end, function(v)
 		ns.db.totemGroup.angle = math.floor(v + 0.5)
 		ns.HUD.Relayout()
+		Peek()
 	end, function(v)
 		return math.floor(v + 0.5) .. "\194\176"
 	end)
@@ -469,6 +482,7 @@ local function BuildTotemGroup(page)
 	end, function(v)
 		ns.db.totemGroup.spacing = math.floor(v + 0.5)
 		ns.HUD.Relayout()
+		Peek()
 	end, function(v)
 		return tostring(math.floor(v + 0.5))
 	end)
@@ -478,6 +492,7 @@ local function BuildTotemGroup(page)
 		ns.db.totemGroup.scale = Round(v)
 		ns.HUD.PlaceGroup()
 		ns.HUD.ApplyClicks()
+		Peek()
 	end, Percent)
 	-- Spare totems (2026-12-11): every totem you know, small, in a group of their own.
 	local S = function()
@@ -490,18 +505,21 @@ local function BuildTotemGroup(page)
 	end, function(v)
 		S().everyFight = v and true or false
 		ns.HUD.Relayout()
+		Peek()
 	end)
 	page:Check(L["Own group"], L["Off: they pack small beside your four totems."], function()
 		return S().enabled ~= false
 	end, function(v)
 		S().enabled = v and true or false
 		ns.HUD.Relayout()
+		Peek()
 	end)
 	page:Buttons({
 		{ L["Reset spot"], 100, function()
 			S().point = nil
 			ns.HUD.PlaceSpares()
 			ns.HUD.ApplyClicks()
+			Peek()
 		end },
 	})
 	page:Slider(L["Angle"], L["0 is left to right, 90 bottom to top, -90 top to bottom."], -180, 180, 5, function()
@@ -509,6 +527,7 @@ local function BuildTotemGroup(page)
 	end, function(v)
 		S().angle = math.floor(v + 0.5)
 		ns.HUD.Relayout()
+		Peek()
 	end, function(v)
 		return math.floor(v + 0.5) .. "\194\176"
 	end)
@@ -517,6 +536,7 @@ local function BuildTotemGroup(page)
 	end, function(v)
 		S().spacing = math.floor(v + 0.5)
 		ns.HUD.Relayout()
+		Peek()
 	end, function(v)
 		return tostring(math.floor(v + 0.5))
 	end)
@@ -526,6 +546,7 @@ local function BuildTotemGroup(page)
 		S().scale = Round(v)
 		ns.HUD.PlaceSpares()
 		ns.HUD.ApplyClicks()
+		Peek()
 	end, Percent)
 end
 
