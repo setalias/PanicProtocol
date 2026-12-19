@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.1
 
 ### Changed
 - As Restoration the HUD has no header any more (no "Restoration" title, icon or plan line): the bars and totems move up.
