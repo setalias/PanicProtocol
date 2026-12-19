@@ -1683,9 +1683,13 @@ do
 	UnitPowerMax = function() return 1000 end
 	ns.ManaCue.Refresh()
 	Check("mana 20%: cue shows", ns.ManaCue.shown == true)
+	Check("the line is 99% by default", ns.db.mana.threshold == 99)
 	UnitPower = function() return 800 end
 	ns.ManaCue.Refresh()
-	Check("mana 80%: cue hidden", ns.ManaCue.shown == false)
+	Check("mana 80%: cue shows (below 99%)", ns.ManaCue.shown == true)
+	UnitPower = function() return 1000 end
+	ns.ManaCue.Refresh()
+	Check("mana full: cue hidden", ns.ManaCue.shown == false)
 	UnitPower = function() return 700 end
 	ns.ManaCue.Refresh()
 	Check("mana 70%: cue shows (line at 75%)", ns.ManaCue.shown == true)

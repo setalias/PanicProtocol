@@ -153,7 +153,7 @@ local function Curves(threshold)
 end
 
 local function Threshold()
-	return math.max(0.05, math.min(0.95, (ns.db.mana.threshold or 75) / 100))
+	return math.max(0.05, math.min(0.99, (ns.db.mana.threshold or 99) / 100))
 end
 
 -- Reads a curve at your mana (a secret in combat; only handed on to the game).

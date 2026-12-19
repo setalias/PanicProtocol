@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- As Restoration the low mana cue now shows your mana percent below 99% (was 75%); the setting goes up to 99%.
 - Settings > Totem positions: changing the spot, size, angle or spacing now brings the HUD up for a few seconds with every totem showing, spares too, so you can see what you are adjusting.
 - As Restoration in a dungeon, once fire, frost or nature damage has hit your group (three hits within a few seconds), its resistance totem stays first for the rest of that dungeon instead of dropping back after 10 seconds.
 - Fixed: the food popup showed while you were drinking water, and clicking it only got "A more powerful spell is already active" (a buff drink like Sunny Tea cannot go on while you drink). The popup now waits until your drink is done.

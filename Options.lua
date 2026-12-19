@@ -778,8 +778,8 @@ local function BuildMana(page)
 			ns.db.mana.rate = v and true or false
 			ns.ManaCue.Refresh()
 		end)
-	page:Slider(L["Show below"], nil, 10, 90, 5, function()
-		return ns.db.mana.threshold or 75
+	page:Slider(L["Show below"], nil, 10, 99, 1, function()
+		return ns.db.mana.threshold or 99
 	end, function(v)
 		ns.db.mana.threshold = math.floor(v + 0.5)
 		ns.ManaCue.Apply()

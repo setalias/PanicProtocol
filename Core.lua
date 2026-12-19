@@ -67,7 +67,7 @@ ns.DEFAULTS = {
 	},
 	mana = {
 		enabled = true, -- healer mode: your mana percent pops up below the threshold (2026-12-12)
-		threshold = 75, -- percent (asked 2026-12-16: was 35)
+		threshold = 99, -- percent (asked 2026-12-19 "up to 99%"; was 75, before that 35)
 		outOfCombat = true, -- also between fights (asked 2026-12-16: to know when to drink)
 		rate = true, -- mana per second to the right of it (2026-12-17)
 		size = 40,
@@ -368,6 +368,11 @@ ns.On("ADDON_LOADED", function(_, name)
 		if ns.db.mana.threshold == 35 then
 			ns.db.mana.threshold = 75
 		end
+	end
+	-- Mana shows below 99% (asked 2026-12-19), for everyone once.
+	if not ns.db.manaLineV2 then
+		ns.db.manaLineV2 = true
+		ns.db.mana.threshold = 99
 	end
 	-- Showing on target now covers every enemy, on for everyone once (2026-12-11).
 	if not ns.db.targetAnyV1 then
