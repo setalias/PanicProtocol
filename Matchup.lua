@@ -1350,7 +1350,51 @@ function Matchup.HealerEnemy(t)
 	if type(_G.IsInGroup) == "function" and not _G.IsInGroup() then
 		return nil -- only in a group (asked 2026-12-19: "by default when in a group as resto")
 	end
-	return LiveEnemy(Matchup.ReadTarget("focustarget"))
+	local tank = Matchup.TankUnit()
+	return tank and LiveEnemy(Matchup.ReadTarget(tank .. "target")) or nil
+end
+
+-- Who you heal for: your focus; else (the focus is gone after every /reload, 2026-12-19) the
+-- party member you last had as focus, by name; else the party's tank by role. A unit, or nil.
+local PARTY = { "party1", "party2", "party3", "party4" }
+function Matchup.TankUnit()
+	if Plain(UnitExists, "focus") then
+		return "focus"
+	end
+	local remembered = ns.db and ns.db.hud.tankName
+	for _, unit in ipairs(PARTY) do
+		if remembered and Plain(UnitExists, unit) and Plain(UnitName, unit) == remembered then
+			return unit
+		end
+	end
+	if type(_G.UnitGroupRolesAssigned) == "function" then
+		for _, unit in ipairs(PARTY) do
+			if Plain(UnitExists, unit) and Plain(_G.UnitGroupRolesAssigned, unit) == "TANK" then
+				return unit
+			end
+		end
+	end
+	return nil
+end
+
+-- Remembers your focus's name when it is in your party, so it is still followed after a /reload.
+function Matchup.RememberTank()
+	if not (ns.db and Plain(UnitExists, "focus")) then
+		return
+	end
+	local name = Plain(UnitName, "focus")
+	if type(name) ~= "string" then
+		return
+	end
+	for _, unit in ipairs(PARTY) do
+		if Plain(UnitName, unit) == name then
+			if ns.db.hud.tankName ~= name then
+				ns.db.hud.tankName = name
+				ns.Log("Healer totems: following " .. name .. "'s target (your focus), also after a reload")
+			end
+			return
+		end
+	end
 end
 
 -- Writes to the log (/panic log) whenever what the healer's totems answer changes: your
@@ -1358,8 +1402,9 @@ end
 -- and a look at the log shows the focus's target is being followed.
 local lastSource
 function Matchup.LogHealerSource(foe, profile)
-	local from = not foe and "party totems only"
-		or ((foe.unit == "focustarget" and "your focus's target " or "your target ") .. Matchup.Who(foe))
+	local whose = foe and (foe.unit == "focustarget" and "your focus's target "
+		or foe.unit ~= "target" and ("the tank's target (" .. foe.unit .. ") ") or "your target ")
+	local from = not foe and "party totems only" or (whose .. Matchup.Who(foe))
 	local sig = from .. ": " .. table.concat((profile and profile.totems) or {}, ", ")
 	if sig ~= lastSource then
 		lastSource = sig

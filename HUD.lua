@@ -2279,12 +2279,13 @@ ns.On("PLAYER_TARGET_CHANGED", function()
 end)
 -- Your focus, or what it targets, changed (the healer's totems can follow it).
 ns.On("PLAYER_FOCUS_CHANGED", function()
+	Matchup.RememberTank()
 	if ns.db then
 		HUD.Refresh(ns.InCombat())
 	end
 end)
 ns.On("UNIT_TARGET", function(_, unit)
-	if unit == "focus" and ns.db and ns.Spec.Resto() then
+	if (unit == "focus" or (type(unit) == "string" and unit:match("^party%d$"))) and ns.db and ns.Spec.Resto() then
 		HUD.Refresh(ns.InCombat())
 	end
 end)

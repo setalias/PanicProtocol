@@ -1969,7 +1969,7 @@ end
 -- Healer totems follow the focus's target when you target no enemy (2026-12-19).
 do
 	local wasExists, wasAttack, wasGUID = UnitExists, UnitCanAttack, UnitGUID
-	UnitExists = function(u) return u == "player" or u == "focustarget" end
+	UnitExists = function(u) return u == "player" or u == "focus" or u == "focustarget" end
 	UnitCanAttack = function(_, u) return u == "focustarget" end
 	UnitGUID = function(u) if u == "focustarget" then return "Creature-0-0-0-0-8933-0" end end
 	local own = ns.Matchup.ReadTarget()
@@ -1992,6 +1992,21 @@ do
 	Check("the log says the focus's target is followed",
 		ns.db.log[#ns.db.log]:find("Healer totems from your focus's target", 1, true) ~= nil
 		or print_real(ns.db.log[#ns.db.log]))
+	-- After a /reload the focus is gone: the party member last focused is followed by name.
+	local wasName = UnitName
+	UnitExists = function(u) return u == "player" or u == "focus" or u == "party2" or u == "party2target" end
+	UnitName = function(u) if u == "focus" or u == "party2" then return "Tanky" end return "Rat" end
+	UnitCanAttack = function(_, u) return u == "party2target" end
+	ns.Matchup.RememberTank()
+	Check("focus in the party is remembered", ns.db.hud.tankName == "Tanky")
+	UnitExists = function(u) return u == "player" or u == "party2" or u == "party2target" end
+	local f2 = ns.Matchup.HealerEnemy(own)
+	Check("no focus after a reload: the remembered tank's target", f2 and f2.unit == "party2target")
+	UnitName = wasName
+	ns.db.hud.tankName = nil
+	for i = #ns.db.log, 1, -1 do
+		if ns.db.log[i]:find("Healer totems: following", 1, true) then table.remove(ns.db.log, i) end
+	end
 	ns.db.hud.focusTarget = false
 	Check("setting off: no enemy", ns.Matchup.HealerEnemy(own) == nil)
 	ns.db.hud.focusTarget = true

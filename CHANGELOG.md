@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- As Restoration in a group, with no enemy targeted, the totems now answer the enemy your focus is targeting (set your tank as focus). The HUD also comes up as soon as your focus targets an enemy. On by default; Settings > HUD > Follow your focus's target.
+- As Restoration in a group, with no enemy targeted, the totems now answer the enemy your focus is targeting (set your tank as focus). The HUD also comes up as soon as your focus targets an enemy. After a /reload (which clears your focus) it keeps following the party member you last had as focus, or the party's tank. On by default; Settings > HUD > Follow your focus's target.
 
 ## 0.5.1
 
