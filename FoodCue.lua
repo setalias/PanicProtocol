@@ -182,8 +182,8 @@ local function MealNames()
 	return mealNames
 end
 
--- The eating or drinking buffs on you right now (out of combat, readable), as a list of names. While one is on, the popup waits: your drink is never cut short
--- (asked 2026-12-19: "don't interrupt my water").
+-- The eating or drinking buffs on you right now (out of combat, readable), as a list of names.
+-- While one is on, the popup waits: your drink is never cut short (asked 2026-12-19: "don't interrupt my water").
 function FoodCue.Eating()
 	local UA = _G.C_UnitAuras
 	local found = {}
@@ -191,13 +191,18 @@ function FoodCue.Eating()
 		return found
 	end
 	local wanted = MealNames()
+	local own -- your food's own buff while you are having it (Sunny Tea: "Nutritious Drink")
+	local okI, spell = ns.Try(C_Item and C_Item.GetItemSpell, ns.db.food.item)
+	if okI and type(spell) == "string" and not ns.IsSecret(spell) then
+		own = spell
+	end
 	for i = 1, 40 do
 		local ok, aura = pcall(UA.GetAuraDataByIndex, "player", i, "HELPFUL")
 		if not ok or type(aura) ~= "table" or ns.IsSecret(aura) then
 			break
 		end
 		local name = aura.name
-		if type(name) == "string" and not ns.IsSecret(name) and wanted[name] then
+		if type(name) == "string" and not ns.IsSecret(name) and (wanted[name] or name == own) then
 			found[#found + 1] = name
 		end
 	end

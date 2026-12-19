@@ -1908,6 +1908,12 @@ do
 	buffs[1] = { name = "Food", spellId = 18233 } -- eating your food right now
 	FC.Refresh()
 	Check("eating: no food popup either", FC.want == nil)
+	buffs[1] = { name = "Nutritious Drink", spellId = 1249924 } -- your tea's own buff, by its item
+	local wasItemSpell = C_Item.GetItemSpell
+	C_Item.GetItemSpell = function(id) if id == 13931 then return "Nutritious Drink", 1249924 end end
+	FC.Refresh()
+	Check("having your own food or tea: no popup", FC.want == nil)
+	C_Item.GetItemSpell = wasItemSpell
 	buffs[1] = nil
 	FC.Refresh()
 	Check("drink over: popup again", FC.want == true
