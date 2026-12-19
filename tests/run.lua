@@ -1655,17 +1655,10 @@ do
 			type(up) == "table" and up.name == "Frost Resistance Totem" or print_real(up and up.name))
 		Fire("UNIT_COMBAT", "party2", "WOUND", "", 300, 32)
 		Check("shadow damage: no totem for it", not (ns.Matchup.Ailments() or {}).shadow)
+		state.now = state.now + 20
+		Check("20 s with no more frost: still wanted", (ns.Matchup.Ailments() or {}).frost == true)
 		state.now = state.now + 11
-		Check("10 s with no more frost: gone", not (ns.Matchup.Ailments() or {}).frost)
-		-- In a dungeon it stays for the visit.
-		local wasInst = IsInInstance
-		IsInInstance = function() return true, "party" end
-		for _ = 1, 3 do Fire("UNIT_COMBAT", "party1", "WOUND", "", 300, 8) end
-		state.now = state.now + 60
-		Check("in a dungeon: nature stays wanted long after", (ns.Matchup.Ailments() or {}).nature == true)
-		Fire("PLAYER_ENTERING_WORLD")
-		Check("left the dungeon: forgotten", not (ns.Matchup.Ailments() or {}).nature)
-		IsInInstance = wasInst
+		Check("30 s with no more frost: gone", not (ns.Matchup.Ailments() or {}).frost)
 		for i = #ns.db.log, 1, -1 do
 			if ns.db.log[i]:find("Group hit by ", 1, true) then table.remove(ns.db.log, i) end
 		end

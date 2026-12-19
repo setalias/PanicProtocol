@@ -1162,10 +1162,10 @@ local ailSeen = { poison = -100, disease = -100, fire = -100, frost = -100, natu
 -- debuffs. UNIT_COMBAT's school reads plainly on you in a fight (probe); on party members UNVERIFIED.
 local SCHOOL_HITS, SCHOOL_SPAN = 3, 8
 local groupHits = { fire = {}, frost = {}, nature = {} }
--- In a dungeon, a school that hit the group once stays wanted for the rest of the visit
--- (2026-12-19, Scholomance: nature damage kept coming but the totem went after 10 s).
-local stayHere = {} -- school -> true until you leave the instance
-Matchup.stayHere = stayHere
+-- A damage school stays wanted 30 s after its last hits (2026-12-19: 10 s flickered in
+-- Scholomance; keeping it the whole dungeon cost Mana Spring and Windfury on melee pulls).
+local SCHOOL_KEEP = 30
+local SCHOOL_KIND = { fire = true, frost = true, nature = true }
 local GROUP_UNIT = { player = true, party1 = true, party2 = true, party3 = true, party4 = true }
 local ailAt = -100
 local AILMENT_UNITS = { "player", "party1", "party2", "party3", "party4" }
@@ -1231,10 +1231,7 @@ function Matchup.Ailments()
 	end
 	local out = {}
 	for kind, at in pairs(ailSeen) do
-		out[kind] = now - at < AILMENT_KEEP or nil
-	end
-	for school in pairs(stayHere) do
-		out[school] = true
+		out[kind] = now - at < (SCHOOL_KIND[kind] and SCHOOL_KEEP or AILMENT_KEEP) or nil
 	end
 	return next(out) and out or nil
 end
@@ -1251,21 +1248,12 @@ function Matchup.GroupHit(unit, school)
 		table.remove(list, 1)
 	end
 	if #list >= SCHOOL_HITS then
-		ailSeen[school] = now
-		local okI, inside = ns.Try(_G.IsInInstance)
-		if okI and inside == true and not stayHere[school] then
-			stayHere[school] = true
-			ns.Log("Group hit by " .. school .. " damage: its resistance totem stays first for this dungeon")
+		if now - (ailSeen[school] or -100) >= SCHOOL_KEEP then
+			ns.Log("Group hit by " .. school .. " damage: its resistance totem goes first")
 		end
+		ailSeen[school] = now
 	end
 end
-
--- You left the instance (or zoned): the dungeon's damage schools are forgotten.
-ns.On("PLAYER_ENTERING_WORLD", function()
-	for k in pairs(stayHere) do
-		stayHere[k] = nil
-	end
-end)
 
 -- Forgets the sightings (tests).
 function Matchup.ResetAilments()
@@ -1278,9 +1266,6 @@ function Matchup.ResetAilments()
 		end
 	end
 	ailAt = -100
-	for k in pairs(stayHere) do
-		stayHere[k] = nil
-	end
 end
 
 -- A healer's strip with the cleansing totems for what is on your group put first.

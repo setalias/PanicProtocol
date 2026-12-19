@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Changed: as Restoration, a resistance totem no longer stays first for the whole dungeon once its damage has hit your group (that cost Mana Spring and Windfury on melee pulls). It now stays first for 30 seconds after the last fire, frost or nature hits, then your group's totems come back.
+
 ## 0.6.0
 
 - As Restoration the low mana cue now shows your mana percent below 99% (was 75%); the setting goes up to 99%.
