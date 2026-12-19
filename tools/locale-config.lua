@@ -5,7 +5,7 @@
 return {
 	code = {
 		"Core.lua", "Spells.lua", "Spec.lua", "Icon.lua", "CDM.lua", "Detect.lua", "Reminders.lua", "Matchup.lua",
-		"Keybinds.lua", "HUD.lua", "TotemRange.lua", "Display.lua", "AlertMover.lua", "HealthCue.lua", "ManaCue.lua", "TrackingCue.lua", "FightAlerts.lua", "FoodCue.lua", "AnkhCue.lua",
+		"Keybinds.lua", "HUD.lua", "TotemRange.lua", "Display.lua", "AlertMover.lua", "HealthCue.lua", "ManaCue.lua", "TrackingCue.lua", "FightAlerts.lua", "FoodCue.lua", "AnkhCue.lua", "TankCue.lua",
 		"StormAura.lua", "Options.lua", "Commands.lua", "TotemPicker.lua",
 	},
 	data = function()

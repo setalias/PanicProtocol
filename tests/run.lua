@@ -2042,6 +2042,34 @@ do
 	ns.Matchup.Dungeon = wasDungeon
 end
 
+-- Tank focus popup: as Resto in a group, your remembered tank in the party but not your focus.
+do
+	local wasExists, wasName, wasSpec = UnitExists, UnitName, ns.Spec.Setting()
+	ns.db.hud.tankName = "Tanky"
+	_G.PanicProtocolTank.GetCenter = function() return 500, 500 end
+	UnitExists = function(u) return u == "player" or u == "party3" end
+	UnitName = function(u) if u == "party3" then return "Tanky" end return "Me" end
+	ns.Spec.Set("resto")
+	state.combat = false
+	ns.TankCue.Refresh()
+	Check("focus gone: the tank popup shows, set to focus party3",
+		_G.PanicProtocolTank.shown == true and _G.PanicProtocolTankClick:GetAttribute("unit") == "party3"
+		and _G.PanicProtocolTankClick:GetAttribute("type1") == "focus")
+	ns.TankCue.Dismiss()
+	Check("right click: the tank popup goes away", not _G.PanicProtocolTank.shown)
+	Fire("PLAYER_FOCUS_CHANGED")
+	UnitExists = function(u) return u == "player" or u == "party3" or u == "focus" end
+	UnitName = function(u) if u == "party3" or u == "focus" then return "Tanky" end return "Me" end
+	ns.TankCue.Refresh()
+	Check("tank is your focus: no popup", ns.TankCue.unit == nil)
+	ns.Spec.Set(wasSpec)
+	for i = #ns.db.log, 1, -1 do
+		if ns.db.log[i]:find("Spec: ", 1, true) then table.remove(ns.db.log, i) end
+	end
+	UnitExists, UnitName = wasExists, wasName
+	ns.db.hud.tankName = nil
+end
+
 -- Ankh popup: shows between fights when Reincarnation uses an Ankh and you carry none.
 do
 	local wasCount, wasName, wasTI = C_Item.GetItemCount, C_Item.GetItemNameByID, _G.C_TooltipInfo

@@ -95,6 +95,11 @@ ns.DEFAULTS = {
 		scale = 1,
 		point = nil, -- default: right of the tracking popup
 	},
+	tank = {
+		enabled = true, -- Restoration in a group: your focus is gone, one click focuses your tank (2026-12-19)
+		scale = 1,
+		point = nil, -- default: right of the food popup
+	},
 	ankh = {
 		enabled = true, -- no Ankh for Reincarnation: a popup between fights (2026-12-17)
 		scale = 1,

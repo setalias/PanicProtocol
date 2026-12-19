@@ -409,6 +409,9 @@ function Display.EndTest()
 	if ns.FoodCue then
 		ns.FoodCue.Preview(nil)
 	end
+	if ns.TankCue then
+		ns.TankCue.Preview(nil)
+	end
 	if ns.AnkhCue then
 		ns.AnkhCue.Preview(nil)
 	end
@@ -459,7 +462,7 @@ Display.SCENES = {
 		ankh = true },
 	{ key = "healer", label = L["Healer"], note = L["Restoration: your group's totems, Nature's Swiftness, Mana Tide, low mana."],  -- luacheck: no max line length
 		scene = { key = "HEALMELEE", glow = { kind = "totem" }, cooling = { ["Nature's Swiftness"] = 95 } },
-		shield = true, mana = 0.22, health = 0.32, food = true },
+		shield = true, mana = 0.22, health = 0.32, food = true, tank = true },
 	{ key = "held", label = L["Stunned"], note = L["A Warrior has you stunned: a trinket that frees you lights up."],
 		scene = { key = "WARRIOR", grid = true, cc = true, glow = {} }, breakFree = true },
 	{ key = "newenemy", label = L["New enemy"], note = L["A Rogue joins the fight you are in."],
@@ -527,6 +530,9 @@ function Display.Show(key)
 	end
 	if ns.FoodCue then
 		ns.FoodCue.Preview(s.food and true or nil)
+	end
+	if ns.TankCue then
+		ns.TankCue.Preview(s.tank and true or nil)
 	end
 	if ns.AnkhCue then
 		ns.AnkhCue.Preview(s.ankh and true or nil)
@@ -618,6 +624,9 @@ function Display.SetUnlocked(unlocked)
 	if ns.FoodCue then
 		ns.FoodCue.SetUnlocked(unlocked)
 	end
+	if ns.TankCue then
+		ns.TankCue.SetUnlocked(unlocked)
+	end
 	if ns.AnkhCue then
 		ns.AnkhCue.SetUnlocked(unlocked)
 	end
@@ -654,6 +663,9 @@ function Display.ResetSpots()
 	end
 	if ns.FoodCue then
 		ns.FoodCue.Reset()
+	end
+	if ns.TankCue then
+		ns.TankCue.Reset()
 	end
 	if ns.AnkhCue then
 		ns.AnkhCue.Reset()
@@ -717,6 +729,9 @@ function Display.ApplyScales()
 	end
 	if ns.FoodCue then
 		ns.FoodCue.Place()
+	end
+	if ns.TankCue then
+		ns.TankCue.Place()
 	end
 	if ns.AnkhCue then
 		ns.AnkhCue.Place()

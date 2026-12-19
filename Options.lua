@@ -862,6 +862,33 @@ local function BuildTracking(page)
 	end, Percent)
 end
 
+-- Tank focus popup (2026-12-19).
+local function BuildTank(page)
+	KeepLock(page:Buttons({
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
+			ns.TankCue.Reset()
+		end },
+		{ L["Preview"], 100, function()
+			ns.TankCue.Preview(not ns.TankCue.Preview())
+		end },
+	}))
+	page:Section(L["Tank focus"])
+	page:Text(L["Restoration in a group, between fights."], 11)
+	page:Check(L["Show it"], L["Your tank's class icon pops up when your focus is gone (after a reload). Click it to focus your tank again."], function()  -- luacheck: no max line length
+		return ns.db.tank.enabled ~= false
+	end, function(v)
+		ns.db.tank.enabled = v and true or false
+		ns.TankCue.Refresh()
+	end)
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
+		return ns.db.tank.scale or 1
+	end, function(v)
+		ns.db.tank.scale = Round(v)
+		ns.TankCue.Place()
+	end, Percent)
+end
+
 -- Ankh popup (2026-12-17).
 local function BuildAnkh(page)
 	KeepLock(page:Buttons({
@@ -1055,6 +1082,8 @@ local PAGES = {
 		build = BuildFood },
 	{ key = "tracking", label = L["Gathering"], subtitle = L["Find Herbs off? One click turns it back on."],
 		build = BuildTracking },
+	{ key = "tank", label = L["Tank focus"], subtitle = L["Focus gone after a reload? One click focuses your tank."],
+		build = BuildTank },
 	{ key = "ankh", label = L["Ankh"], subtitle = L["Out of Ankhs? A reminder before the next pull."],
 		build = BuildAnkh },
 	{ key = "storm", label = L["Stormstrike"], subtitle = L["The cue that says shock now."], build = BuildStorm,
@@ -1099,7 +1128,7 @@ local function ApplyAll()
 		{ ns.Keybinds, "Scan" }, { ns.TotemRange, "Build" }, { ns.Display, "ApplyScales" }, { ns.AlertMover, "Apply" },
 		{ ns.CDM, "ApplyHide" }, { ns.StormAura, "Build" }, { ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" },
 		{ ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" }, { ns.FightAlerts, "Place" }, { ns.TrackingCue, "Place" },
-		{ ns.FoodCue, "Place" }, { ns.AnkhCue, "Place" },
+		{ ns.FoodCue, "Place" }, { ns.AnkhCue, "Place" }, { ns.TankCue, "Place" },
 		{ ns.TotemPicker, "Rebuild" }, { ns.TotemPicker, "Place" },
 		{ ns.TotemPicker, "ApplyFade" }, { ns.HUD, "PlaceGroup" }, { ns.HUD, "ApplyClicks" }, { ns.HUD, "Relayout" },
 		{ ns.Display, "Refresh" },
