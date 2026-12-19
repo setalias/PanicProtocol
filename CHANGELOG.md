@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- As Restoration in a dungeon, once fire, frost or nature damage has hit your group (three hits within a few seconds), its resistance totem stays first for the rest of that dungeon instead of dropping back after 10 seconds.
 - Fixed: the food popup showed while you were drinking water, and clicking it only got "A more powerful spell is already active" (a buff drink like Sunny Tea cannot go on while you drink). The popup now waits until your drink is done.
 - New for Restoration in a group: a reload clears your focus, so your tank's class icon now pops up between fights; click it to focus your tank again (right click to dismiss). The totems keep following your tank's target either way. Settings > Tank focus.
 - Fixed: as Restoration in a dungeon, the totems were the same on every pull (in Scholomance: Disease Cleansing and Nature Resistance over Mana Spring and Windfury). In a fight the game hides which monster it is, so only the dungeon's general lean was left, and it took two slots every time. A healer now keeps the group's totems and gets cleansing and resistance totems from what really lands on the group.
