@@ -182,18 +182,13 @@ local function MealNames()
 	return mealNames
 end
 
--- The eating or drinking buffs on you right now that are not your food's own (out of combat,
--- readable), as a list of names. Clicking the popup cancels them first, so your food goes on.
-function FoodCue.Eating(id)
+-- The eating or drinking buffs on you right now (out of combat, readable), as a list of names. While one is on, the popup waits: your drink is never cut short
+-- (asked 2026-12-19: "don't interrupt my water").
+function FoodCue.Eating()
 	local UA = _G.C_UnitAuras
 	local found = {}
 	if ns.InCombat() or not (UA and type(UA.GetAuraDataByIndex) == "function") then
 		return found
-	end
-	local own
-	if type(id) == "number" then
-		local ok, name = ns.Try(C_Item and C_Item.GetItemSpell, id)
-		own = ok and not ns.IsSecret(name) and name or nil
 	end
 	local wanted = MealNames()
 	for i = 1, 40 do
@@ -202,7 +197,7 @@ function FoodCue.Eating(id)
 			break
 		end
 		local name = aura.name
-		if type(name) == "string" and not ns.IsSecret(name) and wanted[name] and name ~= own then
+		if type(name) == "string" and not ns.IsSecret(name) and wanted[name] then
 			found[#found + 1] = name
 		end
 	end
@@ -341,22 +336,7 @@ function FoodCue.Sync()
 	click:ClearAllPoints()
 	click:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
 	click:SetSize(SIZE * k, SIZE * k)
-	-- Drinking water (or eating) when you click: stop that first, then eat, or the game says
-	-- "A more powerful spell is already active".
-	local eating = id and FoodCue.Eating(id) or {}
-	local macro = nil
-	if #eating > 0 then
-		local lines = {}
-		for _, name in ipairs(eating) do
-			lines[#lines + 1] = "/cancelaura " .. name
-		end
-		lines[#lines + 1] = "/use item:" .. id
-		macro = table.concat(lines, "\n")
-	end
-	if click:GetAttribute("macrotext") ~= macro then
-		click:SetAttribute("macrotext", macro)
-	end
-	click:SetAttribute("type", macro and "macro" or (id and "item") or nil)
+	click:SetAttribute("type", id and "item" or nil)
 	click:SetAttribute("item", id and ("item:" .. id) or nil)
 	click:Show() -- (also without a food: the tooltip says what is missing)
 end
@@ -401,6 +381,7 @@ function FoodCue.Refresh()
 			FoodCue.dismissedUntil = nil
 		end
 		want = fed == false and not FoodCue.Covered() and not FoodCue.dismissedUntil
+			and #FoodCue.Eating() == 0
 	end
 	FoodCue.want = want or nil
 	if want then
