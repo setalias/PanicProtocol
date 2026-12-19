@@ -157,6 +157,58 @@ function FoodCue.IsDrink(id)
 	return type(name) == "string" and drinkNames[name] == true
 end
 
+-- Eating and drinking buffs that keep your food out ("A more powerful spell is already active"
+-- when you drink your tea while drinking water, asked 2026-12-19: "this needs to go away").
+local EAT_SPELLS = { 433, 434, 435, 1127, 1129, 1131, 2639, 18233, 18234, 24005, 25700, 25886 } -- Food
+local MEAL_NAMES = { Food = true, Refreshment = true }
+local mealNames
+local function MealNames()
+	if not mealNames then
+		mealNames = {}
+		for name in pairs(MEAL_NAMES) do
+			mealNames[name] = true
+		end
+		FoodCue.IsDrink(0) -- (fills drinkNames)
+		for name in pairs(drinkNames) do
+			mealNames[name] = true
+		end
+		for _, sid in ipairs(EAT_SPELLS) do
+			local ok, name = ns.Try(C_Spell and C_Spell.GetSpellName, sid)
+			if ok and type(name) == "string" and not ns.IsSecret(name) then
+				mealNames[name] = true
+			end
+		end
+	end
+	return mealNames
+end
+
+-- The eating or drinking buffs on you right now that are not your food's own (out of combat,
+-- readable), as a list of names. Clicking the popup cancels them first, so your food goes on.
+function FoodCue.Eating(id)
+	local UA = _G.C_UnitAuras
+	local found = {}
+	if ns.InCombat() or not (UA and type(UA.GetAuraDataByIndex) == "function") then
+		return found
+	end
+	local own
+	if type(id) == "number" then
+		local ok, name = ns.Try(C_Item and C_Item.GetItemSpell, id)
+		own = ok and not ns.IsSecret(name) and name or nil
+	end
+	local wanted = MealNames()
+	for i = 1, 40 do
+		local ok, aura = pcall(UA.GetAuraDataByIndex, "player", i, "HELPFUL")
+		if not ok or type(aura) ~= "table" or ns.IsSecret(aura) then
+			break
+		end
+		local name = aura.name
+		if type(name) == "string" and not ns.IsSecret(name) and wanted[name] and name ~= own then
+			found[#found + 1] = name
+		end
+	end
+	return found
+end
+
 -- The remembered food, when you still carry some: item ID, or nil.
 function FoodCue.Item()
 	local id = ns.db.food.item
@@ -289,7 +341,22 @@ function FoodCue.Sync()
 	click:ClearAllPoints()
 	click:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
 	click:SetSize(SIZE * k, SIZE * k)
-	click:SetAttribute("type", id and "item" or nil)
+	-- Drinking water (or eating) when you click: stop that first, then eat, or the game says
+	-- "A more powerful spell is already active".
+	local eating = id and FoodCue.Eating(id) or {}
+	local macro = nil
+	if #eating > 0 then
+		local lines = {}
+		for _, name in ipairs(eating) do
+			lines[#lines + 1] = "/cancelaura " .. name
+		end
+		lines[#lines + 1] = "/use item:" .. id
+		macro = table.concat(lines, "\n")
+	end
+	if click:GetAttribute("macrotext") ~= macro then
+		click:SetAttribute("macrotext", macro)
+	end
+	click:SetAttribute("type", macro and "macro" or (id and "item") or nil)
 	click:SetAttribute("item", id and ("item:" .. id) or nil)
 	click:Show() -- (also without a food: the tooltip says what is missing)
 end

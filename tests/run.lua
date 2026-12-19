@@ -1901,6 +1901,19 @@ do
 	FC.Refresh()
 	Check("Well Fed gone again: popup, set to eat that food", FC.want == true
 		and _G.PanicProtocolFoodClick:GetAttribute("item") == "item:13931")
+	-- Drinking water when you click: the click stops the drink first, then eats (2026-12-19).
+	buffs[1] = { name = "Drink", spellId = 1137 }
+	FC.Refresh()
+	local fc = _G.PanicProtocolFoodClick
+	Check("drinking: click cancels the drink, then eats", FC.want == true and fc:GetAttribute("type") == "macro"
+		and fc:GetAttribute("macrotext") == "/cancelaura Drink\n/use item:13931")
+	buffs[1] = { name = "Food", spellId = 18233 } -- your own food's buff: left alone
+	FC.Refresh()
+	Check("your own food's buff is not cancelled", fc:GetAttribute("type") == "item")
+	buffs[1] = nil
+	FC.Refresh()
+	Check("not drinking: a plain item click again", fc:GetAttribute("type") == "item"
+		and fc:GetAttribute("macrotext") == nil)
 	IDS["Divine Spirit"] = 14819
 	state.playerAuras["Divine Spirit"] = { name = "Divine Spirit", spellId = 14819 }
 	FC.Refresh()
