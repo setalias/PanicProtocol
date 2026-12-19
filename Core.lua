@@ -182,6 +182,7 @@ ns.DEFAULTS = {
 		gcd = true, -- faint global cooldown sweep on the tiles
 		interrupt = true, -- Earth Shock glows first while your target is casting
 		mobData = true, -- what each monster does (MobData.lua + what your fights teach) shapes totems and shocks
+		focusTarget = true, -- as Restoration with no enemy targeted: totems for your focus's target
 		threats = true, -- out of combat: small icons in the header for what the monster does
 		dock = true, -- shield and weapon buff popups sit in the HUD's upkeep slots
 		trinket = true, -- your on-use trinket as a HUD slot (glows while you are controlled)

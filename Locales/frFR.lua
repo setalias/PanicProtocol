@@ -216,6 +216,8 @@ ns.AddLocale("frFR", {
 	["They appear in fixed slots at the right of the bottom row. Off: separate popups you can drag."] = "Ils apparaissent à des places fixes à droite de la rangée du bas. Désactivé : des pop-up séparés que vous pouvez déplacer.",
 	["This window"] = "Cette fenêtre",
 	["Threat icons"] = "Icônes de menace",
+	["Follow your focus's target"] = "Suivre la cible de votre focalisation",
+	["As Restoration, when you have no enemy targeted, the totems answer the enemy your focus (your tank, say) is targeting."] = "En Restauration, sans ennemi ciblé, les totems répondent à l'ennemi que cible votre focalisation (votre tank, par exemple).",
 	["Time under the icons"] = "Temps sous les icônes",
 	["Times under them, one you walked out of."] = "Les durées en dessous, dont un totem hors de portée.",
 	["Tooltips"] = "Infobulles",

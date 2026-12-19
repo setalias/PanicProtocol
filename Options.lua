@@ -284,6 +284,10 @@ local function BuildHUD(page)
 		L["Fears, poisons, heals, runs, can't be interrupted: from classic data and what your fights show. Totems and shocks follow it, and dungeons lean toward what their monsters often do."], function()  -- luacheck: no max line length
 			ns.HUD.Relayout()
 		end)
+	page:Toggle("focusTarget", L["Follow your focus's target"],
+		L["As Restoration, when you have no enemy targeted, the totems answer the enemy your focus (your tank, say) is targeting."], function()  -- luacheck: no max line length
+			ns.HUD.Refresh(ns.InCombat())
+		end)
 	page:Toggle("threats", L["Threat icons"],
 		L["Out of combat, small icons at the HUD's top right say what the targeted monster does. Hover for more."])
 	page:Section(L["Bars and extra slots"])

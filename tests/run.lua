@@ -1966,6 +1966,22 @@ do
 	end
 end
 
+-- Healer totems follow the focus's target when you target no enemy (2026-12-19).
+do
+	local wasExists, wasAttack, wasGUID = UnitExists, UnitCanAttack, UnitGUID
+	UnitExists = function(u) return u == "player" or u == "focustarget" end
+	UnitCanAttack = function(_, u) return u == "focustarget" end
+	UnitGUID = function(u) if u == "focustarget" then return "Creature-0-0-0-0-8933-0" end end
+	local own = ns.Matchup.ReadTarget()
+	local foe = ns.Matchup.HealerEnemy(own)
+	Check("no enemy targeted: the focus's target is the enemy", foe and foe.unit == "focustarget"
+		and foe.guid == "Creature-0-0-0-0-8933-0")
+	ns.db.hud.focusTarget = false
+	Check("setting off: no enemy", ns.Matchup.HealerEnemy(own) == nil)
+	ns.db.hud.focusTarget = true
+	UnitExists, UnitCanAttack, UnitGUID = wasExists, wasAttack, wasGUID
+end
+
 -- Ankh popup: shows between fights when Reincarnation uses an Ankh and you carry none.
 do
 	local wasCount, wasName, wasTI = C_Item.GetItemCount, C_Item.GetItemNameByID, _G.C_TooltipInfo

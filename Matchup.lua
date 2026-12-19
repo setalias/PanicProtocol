@@ -667,19 +667,21 @@ function Matchup.AllTotems()
 end
 
 -- Reads the target: { exists, player, hostile, class, className, name, guid }. Unknown parts stay nil.
-function Matchup.ReadTarget()
-	local t = { exists = Plain(UnitExists, "target") and true or false }
+-- unit: another unit to read the same way ("focustarget"); default your target.
+function Matchup.ReadTarget(unit)
+	unit = unit or "target"
+	local t = { exists = Plain(UnitExists, unit) and true or false, unit = unit }
 	if not t.exists then
 		return t
 	end
-	t.guid = Plain(UnitGUID, "target")
-	t.name = Plain(UnitName, "target")
-	t.player = Plain(UnitIsPlayer, "target")
-	t.hostile = Plain(UnitCanAttack, "player", "target")
-	t.dead = Plain(UnitIsDead, "target")
-	t.critter = type(UnitCreatureType) == "function" and Plain(UnitCreatureType, "target") == "Critter" or nil
+	t.guid = Plain(UnitGUID, unit)
+	t.name = Plain(UnitName, unit)
+	t.player = Plain(UnitIsPlayer, unit)
+	t.hostile = Plain(UnitCanAttack, "player", unit)
+	t.dead = Plain(UnitIsDead, unit)
+	t.critter = type(UnitCreatureType) == "function" and Plain(UnitCreatureType, unit) == "Critter" or nil
 	if type(UnitClass) == "function" then
-		local ok, className, classFile = pcall(UnitClass, "target")
+		local ok, className, classFile = pcall(UnitClass, unit)
 		if ok and not ns.IsSecret(classFile) and type(classFile) == "string" then
 			t.class, t.className = classFile, (not ns.IsSecret(className)) and className or nil
 		end
@@ -1322,14 +1324,29 @@ function Matchup.Current()
 	if ns.Spec.Resto() then -- healer mode: your party's strip, with totems for the enemy you target
 		local key = Matchup.HealKey()
 		local heal = Matchup.Profile(key)
-		if t.exists and t.hostile and not t.dead and not t.critter then
-			local enemy, enemyKey = Matchup.ForEnemy(t)
+		local foe = Matchup.HealerEnemy(t)
+		if foe then
+			local enemy, enemyKey = Matchup.ForEnemy(foe)
 			heal = Matchup.HealerTotems(heal, enemy, enemyKey)
 		end
 		heal = Matchup.WithCleansing(heal, Matchup.Ailments())
 		return heal, key, t
 	end
 	return Matchup.ForEnemy(t)
+end
+
+-- The enemy a healer's totems answer: your own hostile target, else (setting, on by default)
+-- your focus's target (asked 2026-12-19: "in groups I'm often not the one targeting"), so with
+-- the tank as focus the totems follow what the tank is on. nil when neither is a live enemy.
+local function LiveEnemy(t)
+	return t and t.exists and t.hostile and not t.dead and not t.critter and t or nil
+end
+function Matchup.HealerEnemy(t)
+	local own = LiveEnemy(t)
+	if own or not (ns.db and ns.db.hud.focusTarget ~= false) then
+		return own
+	end
+	return LiveEnemy(Matchup.ReadTarget("focustarget"))
 end
 
 -- The fighting matchup for an enemy target: profile, key, target (what Enhancement uses).

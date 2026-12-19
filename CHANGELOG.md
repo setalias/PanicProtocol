@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- As Restoration, with no enemy targeted, the totems now answer the enemy your focus is targeting (set your tank as focus). On by default; Settings > HUD > Follow your focus's target.
+
 ## 0.5.1
 
 ### Changed

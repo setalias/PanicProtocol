@@ -2270,3 +2270,14 @@ ns.On("PLAYER_TARGET_CHANGED", function()
 		HUD.Refresh(ns.InCombat())
 	end
 end)
+-- Your focus, or what it targets, changed (the healer's totems can follow it).
+ns.On("PLAYER_FOCUS_CHANGED", function()
+	if ns.db then
+		HUD.Refresh(ns.InCombat())
+	end
+end)
+ns.On("UNIT_TARGET", function(_, unit)
+	if unit == "focus" and ns.db and ns.Spec.Resto() then
+		HUD.Refresh(ns.InCombat())
+	end
+end)
