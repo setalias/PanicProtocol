@@ -1847,8 +1847,15 @@ local function Wanted(combat, target)
 		return true -- you have started an attack spell on it: the fight is about to start
 	end
 	-- Any enemy you target (2026-12-11: see what to drop before you engage), not critters or corpses.
-	return db.showOnTarget ~= false and target.exists and target.hostile and not target.dead
-		and not target.critter and true or false
+	-- As Restoration also the enemy your focus targets (2026-12-19: "come up when the target
+	-- targets, not when I start acting"), within the same "follow your focus's target" setting.
+	if db.showOnTarget == false then
+		return false
+	end
+	if ns.Spec.Resto() then
+		return Matchup.HealerEnemy(target) ~= nil
+	end
+	return target.exists and target.hostile and not target.dead and not target.critter and true or false
 end
 
 -- True while the panel is wanted up (a fight, a pull, or an enemy targeted), test aside.

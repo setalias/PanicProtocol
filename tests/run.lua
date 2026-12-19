@@ -1980,6 +1980,14 @@ do
 	local foe = ns.Matchup.HealerEnemy(own)
 	Check("no enemy targeted: the focus's target is the enemy", foe and foe.unit == "focustarget"
 		and foe.guid == "Creature-0-0-0-0-8933-0")
+	local wasSpec = ns.Spec.Setting()
+	ns.Spec.Set("resto")
+	state.combat = false
+	Check("Resto: the HUD comes up when the focus targets an enemy", ns.HUD.Up() == true)
+	ns.Spec.Set(wasSpec)
+	for i = #ns.db.log, 1, -1 do
+		if ns.db.log[i]:find("Spec: ", 1, true) then table.remove(ns.db.log, i) end
+	end
 	ns.Matchup.LogHealerSource(foe, { totems = { "Mana Spring Totem" } })
 	Check("the log says the focus's target is followed",
 		ns.db.log[#ns.db.log]:find("Healer totems from your focus's target", 1, true) ~= nil
