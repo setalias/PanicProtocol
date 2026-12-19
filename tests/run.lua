@@ -2014,6 +2014,34 @@ do
 	UnitExists, UnitCanAttack, UnitGUID = wasExists, wasAttack, wasGUID
 end
 
+-- Healer in Scholomance, monster unknown (its identity is hidden in a fight): the dungeon-wide
+-- disease/nature lean must not replace the group's totems (2026-12-19).
+do
+	local wasDungeon, wasSpec = ns.Matchup.Dungeon, ns.Spec.Setting()
+	ns.Matchup.Dungeon = function() return 289 end
+	for _, n in ipairs({ "Disease Cleansing Totem", "Nature Resistance Totem", "Mana Spring Totem",
+		"Windfury Totem", "Strength of Earth Totem", "Searing Totem" }) do
+		IDS[n] = IDS[n] or (80000 + #n)
+		state.known[n] = true
+	end
+	ns.Spec.Set("resto")
+	local foe = { exists = true, hostile = true, unit = "focustarget" }
+	local enemy, enemyKey = ns.Matchup.ForEnemy(foe, true)
+	local heal = ns.Matchup.HealerTotems(ns.Matchup.Profile("HEALMELEE"), enemy, enemyKey)
+	local list = table.concat(heal.totems, ",")
+	Check("Scholomance lean: no Disease Cleansing or Nature Resistance for an unknown monster",
+		not list:find("Disease Cleansing", 1, true) and not list:find("Nature Resistance", 1, true)
+		or print_real(list))
+	local fighter = ns.Matchup.ForEnemy(foe)
+	Check("Enhancement still leans on the dungeon", table.concat(fighter.totems, ","):find("Cleansing", 1, true) ~= nil
+		or print_real(table.concat(fighter.totems, ",")))
+	ns.Spec.Set(wasSpec)
+	for i = #ns.db.log, 1, -1 do
+		if ns.db.log[i]:find("Spec: ", 1, true) then table.remove(ns.db.log, i) end
+	end
+	ns.Matchup.Dungeon = wasDungeon
+end
+
 -- Ankh popup: shows between fights when Reincarnation uses an Ankh and you carry none.
 do
 	local wasCount, wasName, wasTI = C_Item.GetItemCount, C_Item.GetItemNameByID, _G.C_TooltipInfo

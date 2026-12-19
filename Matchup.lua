@@ -1326,7 +1326,7 @@ function Matchup.Current()
 		local heal = Matchup.Profile(key)
 		local foe = Matchup.HealerEnemy(t)
 		if foe then
-			local enemy, enemyKey = Matchup.ForEnemy(foe)
+			local enemy, enemyKey = Matchup.ForEnemy(foe, true)
 			heal = Matchup.HealerTotems(heal, enemy, enemyKey)
 		end
 		Matchup.LogHealerSource(foe, heal)
@@ -1413,14 +1413,21 @@ function Matchup.LogHealerSource(foe, profile)
 end
 
 -- The fighting matchup for an enemy target: profile, key, target (what Enhancement uses).
-function Matchup.ForEnemy(t)
+-- healer: leave out the dungeon-wide lean (2026-12-19, Scholomance: in a fight the game hides
+-- which monster it is, so "many monsters here bring disease and nature" put Disease Cleansing
+-- and Nature Resistance over Mana Spring and Windfury on every pull). A healer gets cleansing
+-- and resistance totems from what really lands on the group (Ailments, GroupHit) instead.
+function Matchup.ForEnemy(t, healer)
 	if t.player and t.class and Matchup.PROFILES[t.class] then
 		return Matchup.Profile(t.class), t.class, t
 	end
 	local traits = Matchup.Traits(t)
+	if healer and traits then
+		traits.area = nil
+	end
 	local caster = CASTER_CLASS[t.class or ""] or (traits and (traits.heals or traits.caster))
 	local key = (t.exists and not t.player and caster) and "CASTER" or "FIGHT"
-	return ForTarget(ForTraits(Matchup.Profile(key), t), t), key, t
+	return ForTarget(ForTraits(Matchup.Profile(key), t, healer and (traits or {}) or nil), t), key, t
 end
 
 -- A healer's totems while an enemy is targeted (2026-12-16: "the totems should still show
