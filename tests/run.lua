@@ -2155,8 +2155,44 @@ do
 	UnitClass = wasClass
 end
 
+-- Magma on packs (Enhancement, 2026-12-20): 3+ enemies in the fight swap Searing for Magma.
+do
+	local M = ns.Matchup
+	local fight = { totems = { "Searing Totem", "Strength of Earth Totem", "Mana Spring Totem", "Grace of Air Totem" } }
+	local all = function() return true end
+	local packed = M.WithPack(fight, 3, all)
+	Check("pack of 3: Magma in Searing's place", packed.totems[1] == "Magma Totem" and packed.totems[2] == "Strength of Earth Totem")
+	Check("two enemies: Searing stays", M.WithPack(fight, 2, all) == fight)
+	Check("Magma not learned: Searing stays", M.WithPack(fight, 5, function(n) return n ~= "Magma Totem" end) == fight)
+	local resist = { totems = { "Frost Resistance Totem", "Mana Spring Totem" } }
+	Check("a fire answer keeps its slot", M.WithPack(resist, 5, all) == resist)
+	local wasExists, wasAttack, wasDead, wasCombat = UnitExists, UnitCanAttack, UnitIsDead, UnitAffectingCombat
+	UnitExists = function(u)
+		local i = tonumber(tostring(u):match("^nameplate(%d+)$"))
+		if i then return i <= 5 end
+		return wasExists(u)
+	end
+	UnitCanAttack = function(_, u) return tostring(u):find("^nameplate") ~= nil or (wasAttack and wasAttack(_, u)) end
+	UnitIsDead = function(u) if tostring(u):find("^nameplate") then return false end return wasDead and wasDead(u) end
+	UnitAffectingCombat = function(u)
+		local i = tonumber(tostring(u):match("^nameplate(%d+)$"))
+		if i then return i <= 3 end
+		return wasCombat and wasCombat(u)
+	end
+	state.now = state.now + 1
+	Check("pack count: only enemies in the fight", M.PackCount() == 3 or print_real(M.PackCount()))
+	UnitAffectingCombat = function(u)
+		if tostring(u):find("^nameplate") then return SECRET end
+		return wasCombat and wasCombat(u)
+	end
+	state.now = state.now + 1
+	Check("pack count: a hidden combat flag still counts", M.PackCount() == 5 or print_real(M.PackCount()))
+	UnitExists, UnitCanAttack, UnitIsDead, UnitAffectingCombat = wasExists, wasAttack, wasDead, wasCombat
+	state.now = state.now + 1
+end
+
 for i = #ns.db.log, 1, -1 do -- (the healer totem source line is information, not an error)
-	if ns.db.log[i]:find("Healer totems from ", 1, true) then table.remove(ns.db.log, i) end
+	if ns.db.log[i]:find("Healer totems from ", 1, true) or ns.db.log[i]:find("Pack of ", 1, true) then table.remove(ns.db.log, i) end
 end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))

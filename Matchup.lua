@@ -473,6 +473,57 @@ function Matchup.EnemyCount()
 	return n
 end
 
+-- A pack for Magma Totem (Enhancement only, asked 2026-12-20: "why do we never put down magma?
+-- it's aoe"; not for a healer: its mana and its threat on the whole pack). Enemies with a
+-- nameplate that are in the fight (UnitAffectingCombat; when the game hides that in a fight,
+-- every live enemy plate counts). UNVERIFIED in game whether that read is plain on Forever.
+Matchup.PACK = 3
+local packCount, packAt = 0, -100
+function Matchup.PackCount()
+	local now = ns.Now()
+	if now - packAt < 0.5 then
+		return packCount
+	end
+	packAt = now
+	local n = 0
+	for i = 1, 40 do
+		local unit = "nameplate" .. i
+		if Plain(UnitExists, unit) and Plain(UnitCanAttack, "player", unit) and not Plain(UnitIsDead, unit) then
+			local ok, fighting = pcall(UnitAffectingCombat, unit)
+			if ok and (fighting == true or ns.IsSecret(fighting)) then
+				n = n + 1
+			end
+		end
+	end
+	packCount = n
+	return n
+end
+
+-- The profile with Magma Totem in Searing's place when count enemies make a pack (a fire
+-- answer such as Frost Resistance keeps its slot). Magma not learned yet: Searing stays.
+function Matchup.WithPack(p, count, known)
+	if not (p and (count or 0) >= Matchup.PACK) then
+		return p
+	end
+	known = known or Matchup.Known
+	if not known("Magma Totem") then
+		return p
+	end
+	local totems, swapped = {}, false
+	for i, name in ipairs(p.totems or {}) do
+		if name == "Searing Totem" then
+			name, swapped = "Magma Totem", true
+		end
+		totems[i] = name
+	end
+	if not swapped then
+		return p
+	end
+	local out = setmetatable({}, { __index = p })
+	out.totems = totems
+	return out
+end
+
 -- Notes the current target for the roster. combat: whether you are in combat.
 function Matchup.Note(target, combat)
 	local now = ns.Now()
@@ -1340,7 +1391,19 @@ function Matchup.Current()
 		heal = Matchup.WithCleansing(heal, Matchup.Ailments())
 		return heal, key, t
 	end
-	return Matchup.ForEnemy(t)
+	local p, key, target = Matchup.ForEnemy(t)
+	if Matchup.MONSTER[key] then -- packs of monsters, not enemy players
+		local count = Matchup.PackCount()
+		local packed = Matchup.WithPack(p, count)
+		if packed ~= p and not Matchup.packLogged then
+			Matchup.packLogged = true
+			ns.Log("Pack of " .. count .. ": Magma Totem in place of Searing")
+		elseif packed == p then
+			Matchup.packLogged = nil
+		end
+		p = packed
+	end
+	return p, key, target
 end
 
 -- The enemy a healer's totems answer: your own hostile target, else (setting, on by default)
