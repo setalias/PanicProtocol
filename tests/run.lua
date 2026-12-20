@@ -2191,6 +2191,18 @@ do
 	state.now = state.now + 1
 end
 
+-- A key for the four totems button (2026-12-20): the game's Key Bindings, shown on its face.
+do
+	local P = ns.TotemPicker
+	local was = GetBindingKey
+	GetBindingKey = function(cmd) if cmd == "CLICK PanicProtocolTotemSequence:LeftButton" then return "SHIFT-BUTTON4" end end
+	Check("four totems key: read and shortened", P.SequenceKey() == "SM4" or print_real(P.SequenceKey()))
+	Check("four totems key: named in Key Bindings", _G["BINDING_NAME_CLICK PanicProtocolTotemSequence:LeftButton"] ~= nil)
+	GetBindingKey = function() return nil end
+	Check("four totems key: none bound", P.SequenceKey() == nil)
+	GetBindingKey = was
+end
+
 for i = #ns.db.log, 1, -1 do -- (the healer totem source line is information, not an error)
 	if ns.db.log[i]:find("Healer totems from ", 1, true) or ns.db.log[i]:find("Pack of ", 1, true) then table.remove(ns.db.log, i) end
 end

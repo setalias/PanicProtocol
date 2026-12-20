@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The four totems button can now be bound to a key in the game's Key Bindings, under PanicProtocol. The key shows on the button.
+
 ## 0.6.1
 
 - Changed: as Restoration, a resistance totem no longer stays first for the whole dungeon once its damage has hit your group (that cost Mana Spring and Windfury on melee pulls). It now stays first for 30 seconds after the last fire, frost or nature hits, then your group's totems come back.

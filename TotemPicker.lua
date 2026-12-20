@@ -707,6 +707,22 @@ local function SDB()
 	return ns.db.picker
 end
 
+-- A key for the button in the game's Key Bindings window, under PanicProtocol (asked
+-- 2026-12-20: "I want to be able to keybind the hud castsequence key"). Bindings.xml holds the
+-- binding; it clicks the button, so it works while the button is hidden too.
+Picker.SEQ_BINDING = "CLICK PanicProtocolTotemSequence:LeftButton"
+_G.BINDING_HEADER_PANICPROTOCOL = "PanicProtocol" -- luacheck: ignore 122
+_G["BINDING_NAME_" .. Picker.SEQ_BINDING] = L["Four totems button"] -- luacheck: ignore 122
+
+-- The key bound to the button, short ("SM4"), or nil.
+function Picker.SequenceKey()
+	if type(GetBindingKey) ~= "function" then
+		return nil
+	end
+	local ok, key = pcall(GetBindingKey, Picker.SEQ_BINDING)
+	return ok and ns.Keybinds and ns.Keybinds.Short(key) or nil
+end
+
 -- The four totems the HUD recommends right now, known ones only.
 function Picker.SequenceTotems()
 	local out = {}
@@ -761,6 +777,11 @@ local function BuildSeq()
 	count:SetPoint("BOTTOMRIGHT", seq, "BOTTOMRIGHT", -1, 2)
 	count:SetTextColor(1, 0.86, 0.35)
 	St(seq).count = count
+	local hotkey = seq:CreateFontString(nil, "OVERLAY")
+	hotkey:SetFont(FONT, 10, "OUTLINE")
+	hotkey:SetPoint("TOPLEFT", seq, "TOPLEFT", 2, -2)
+	hotkey:SetTextColor(0.85, 0.85, 0.85)
+	St(seq).hotkey = hotkey
 	-- The global cooldown sweep, like the HUD tiles (2026-12-12): ns.SweepGCD starts it.
 	local gcd = CreateFrame("Cooldown", nil, seq, "CooldownFrameTemplate")
 	gcd:SetAllPoints(St(seq).icon)
@@ -813,6 +834,7 @@ local function SeqFace()
 	local name = seqList[seqStep] or seqList[1]
 	St(seq).icon:SetTexture(name and Art(name) or "Interface\\Icons\\Spell_Totem_WardOfDraining")
 	St(seq).count:SetText(#seqList > 0 and (seqStep .. "/" .. #seqList) or "")
+	St(seq).hotkey:SetText(Picker.SequenceKey() or "")
 	St(seq).totem = name
 	local tip = _G.GameTooltip
 	if tip and tip.GetOwner and tip:GetOwner() == seq and tip:IsShown() then
@@ -904,6 +926,9 @@ end)
 -- (your first totem pulled) keeps its place (2026-12-12: the face sat on Searing Totem).
 ns.On("PLAYER_REGEN_DISABLED", function()
 	Picker.RefreshSequence(true)
+	SeqFace()
+end)
+ns.On("UPDATE_BINDINGS", function()
 	SeqFace()
 end)
 ns.On("PLAYER_REGEN_ENABLED", function()

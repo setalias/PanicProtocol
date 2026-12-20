@@ -375,6 +375,7 @@ ns.AddLocale("frFR", {
 	["Lights up when you target an enemy player and it is ready. Click to use it."] = "S'allume quand vous ciblez un joueur ennemi et qu'il est prêt. Cliquez pour l'utiliser.",
 	["Hide tiles until needed"] = "Masquer les tuiles jusqu'au besoin",
 	["Tiles the fight doesn't ask for are invisible but stay in place and clickable. Off: shown faded."] = "Les tuiles dont le combat n'a pas besoin sont invisibles mais restent en place et cliquables. Désactivé : affichées pâles.",
+	["Bind it to a key in the game's Key Bindings, under PanicProtocol."] = "Attribuez-lui une touche dans les Raccourcis du jeu, sous PanicProtocol.",
 	["Four totems button"] = "Bouton des quatre totems",
 	["Four totems"] = "Quatre totems",
 	["four totems"] = "quatre totems",

@@ -630,6 +630,7 @@ local function BuildPicker(page)
 	end, function(v)
 		return tostring(math.floor(v + 0.5))
 	end)
+	page:Text(L["Bind it to a key in the game's Key Bindings, under PanicProtocol."], 11)
 	page:Section(L["Flyouts"])
 	page:Dropdown(L["Open with"], nil, function()
 		return { { "hover", L["Hover"] }, { "click", L["Right click"] } }
