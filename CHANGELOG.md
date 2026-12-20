@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
 - Changed: as Restoration, a resistance totem no longer stays first for the whole dungeon once its damage has hit your group (that cost Mana Spring and Windfury on melee pulls). It now stays first for 30 seconds after the last fire, frost or nature hits, then your group's totems come back.
 - As Enhancement against monsters, when three or more are in the fight, Magma Totem takes Searing Totem's place.
