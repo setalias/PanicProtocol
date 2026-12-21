@@ -1754,10 +1754,18 @@ function HUD.UpdateTimes()
 	for _, row in ipairs(TILE_ROWS) do
 		for _, icon in ipairs(tiles[row]) do
 			local left, cooling
-			if on and not icon.spot and icon.frame:IsShown() then
+			-- Spare totems get the strip too once one is down or cooling (asked 2026-12-20: "put
+			-- timers under the aux totems when they're used"); other spare tiles stay bare.
+			if on and (not icon.spot or icon.row == "totems") and icon.frame:IsShown() then
 				left, cooling = TimeLeft(icon)
 			end
 			if left and left > 0 then
+				-- A half-size spare gets a smaller number so m:ss fits its narrow strip.
+				local fontSize = icon.spot and 8 or 10
+				if icon.timeFont ~= fontSize then
+					icon.timeFont = fontSize
+					icon.timeText:SetFont(FONT, fontSize, "OUTLINE")
+				end
 				local text = Clock(left)
 				if icon.timeShown ~= text then
 					icon.timeShown = text

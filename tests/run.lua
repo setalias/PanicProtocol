@@ -605,6 +605,12 @@ do
 		if icon.options and icon.options[1] == "Earthbind Totem" then tile = icon end
 	end
 	Check("a standing totem shows its time left", tile and tile.strip.shown and tile.timeShown == "45")
+	local wasSpot = tile.spot
+	tile.spot = 0.5 -- as a spare totem
+	tile.timeShown = nil
+	ns.HUD.UpdateTimes()
+	Check("a spare totem that is down shows its time left too", tile.strip.shown and tile.timeShown == "45")
+	tile.spot = wasSpot
 	ns.db.hud.times = false
 	ns.HUD.UpdateTimes()
 	Check("time strips can be turned off", not tile.strip.shown)
