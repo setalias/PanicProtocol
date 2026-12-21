@@ -8,6 +8,11 @@
 -- text. Above the threshold every piece's color has alpha 0, so it is invisible.
 -- UNVERIFIED in game: that UnitPowerPercent takes a curve the way UnitHealthPercent does. If it
 -- refuses, the cue stays hidden in fights and the log says so once.
+--
+-- Drink reminder (asked 2026-12-20: "when my mana is below 35% out of combat highlight my mana to
+-- remind me to drink"): between fights, below the drink line (default 35%), a soft gold glow
+-- breathes behind the cue. It shows even with "Also between fights" off, and goes quiet while you
+-- eat or drink. Out of combat only, where your mana is a plain number.
 local _, ns = ...
 local L = ns.L
 
@@ -120,7 +125,7 @@ local function RateLabel(rate)
 	return (rate < -0.5 and "-" or "+") .. n .. "/s"
 end
 
-local f, icon, text, rateText
+local f, icon, text, rateText, glow, glowLoop
 local curves, builtFor
 local mode = "live" -- live, test (preview), unlocked
 local previewPct = 0.22
@@ -200,6 +205,22 @@ function ManaCue.Build()
 	f:SetClampedToScreen(true)
 	f:SetMovable(true)
 	f:SetAlpha(0)
+	-- The drink glow: the same warm gold halo as the HUD's, behind the icon, slow breathing.
+	glow = f:CreateTexture(nil, "BACKGROUND")
+	glow:SetTexture("Interface\\AddOns\\PanicProtocol\\media\\glow.tga")
+	glow:SetPoint("CENTER")
+	glow:SetSize(size * 1.7, size * 1.7)
+	glow:SetVertexColor(1, 0.82, 0.43)
+	glow:SetBlendMode("BLEND")
+	glow:SetAlpha(0)
+	glowLoop = f:CreateAnimationGroup()
+	glowLoop:SetLooping("BOUNCE")
+	local breathe = glowLoop:CreateAnimation("Alpha")
+	breathe:SetTarget(glow)
+	breathe:SetFromAlpha(0.3)
+	breathe:SetToAlpha(0.6)
+	breathe:SetDuration(1.3)
+	breathe:SetSmoothing("IN_OUT")
 	icon = f:CreateTexture(nil, "ARTWORK")
 	icon:SetAllPoints()
 	local crop = ns.ICON_CROP or 4 / 64
@@ -282,9 +303,36 @@ local function ShowPlain(pct, rate)
 	ManaCue.shown = true -- (tests look)
 end
 
+-- The drink glow on or off.
+local function Glow(on)
+	on = on and true or false
+	if ManaCue.drinkGlow == on then
+		return
+	end
+	ManaCue.drinkGlow = on -- (tests look)
+	if on then
+		glow:SetAlpha(0.45)
+		glowLoop:Play()
+	else
+		glowLoop:Stop()
+		glow:SetAlpha(0)
+	end
+end
+
 local function HidePlain()
 	f:SetAlpha(0)
 	ManaCue.shown = false
+	Glow(false)
+end
+
+-- Below the drink line between fights, and not already eating or drinking?
+local function Thirsty(pct)
+	local at = ns.db.mana.drinkAt or 35
+	if at <= 0 or ns.InCombat() or pct >= at / 100 then
+		return false
+	end
+	local eating = ns.FoodCue and ns.FoodCue.Eating and ns.FoodCue.Eating()
+	return not (type(eating) == "table" and #eating > 0)
 end
 
 -- Redraws from your mana. Called ten times a second.
@@ -296,14 +344,11 @@ function ManaCue.Refresh()
 	icon:SetTexture(Art())
 	if mode ~= "live" then
 		ShowPlain(previewPct, -24)
+		Glow(mode == "test" and previewPct < (ns.db.mana.drinkAt or 35) / 100)
 		return
 	end
 	local ok, dead = ns.Try(UnitIsDeadOrGhost, "player")
 	if not (ns.db.enabled and db.enabled and ns.Spec.Resto()) or (ok and dead == true) then
-		HidePlain()
-		return
-	end
-	if not ns.InCombat() and not db.outOfCombat then
 		HidePlain()
 		return
 	end
@@ -315,11 +360,18 @@ function ManaCue.Refresh()
 		and not ns.IsSecret(mpMax) and mpMax > 0 then
 		Remember(mp)
 		local pct = mp / mpMax
-		if pct >= th then
+		local thirsty = Thirsty(pct)
+		if (pct >= th and not thirsty) or (not ns.InCombat() and not db.outOfCombat and not thirsty) then
 			HidePlain()
 		else
 			ShowPlain(pct, ManaCue.Rate())
+			Glow(thirsty)
 		end
+		return
+	end
+	Glow(false)
+	if not ns.InCombat() and not db.outOfCombat then
+		HidePlain()
 		return
 	end
 	Remember(nil)
@@ -381,6 +433,7 @@ function ManaCue.Apply()
 	if f then
 		local size = ns.db.mana.size or 40
 		f:SetSize(size, size)
+		glow:SetSize(size * 1.7, size * 1.7)
 		text:SetFont(FONT, math.max(11, math.floor(size * 0.36)), "OUTLINE")
 		rateText:SetFont(FONT, math.max(11, math.floor(size * 0.36)), "OUTLINE")
 		ManaCue.Place()

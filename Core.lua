@@ -70,6 +70,7 @@ ns.DEFAULTS = {
 		threshold = 99, -- percent (asked 2026-12-19 "up to 99%"; was 75, before that 35)
 		outOfCombat = true, -- also between fights (asked 2026-12-16: to know when to drink)
 		rate = true, -- mana per second to the right of it (2026-12-17)
+		drinkAt = 35, -- percent: between fights below this, a soft gold glow says drink (2026-12-20); 0 = off
 		size = 40,
 		scale = 1,
 		point = nil, -- default: left of the low health cue

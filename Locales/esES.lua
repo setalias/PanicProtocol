@@ -180,6 +180,8 @@ ns.AddLocale("esES", {
 	["Show and pin a matchup until Test or /panic clear"] = "Mostrar y fijar un enfrentamiento hasta Probar o /panic clear",
 	["Mana per second"] = "Maná por segundo",
 	["To the right of it: how fast your mana goes up (green) or down (red). In fights it is worked out from your regen and the spells you cast."] = "A su derecha: lo rápido que sube (verde) o baja (rojo) tu maná. En combate se calcula a partir de tu regeneración y los hechizos que lanzas.",
+	["Drink reminder below"] = "Recordatorio de beber bajo",
+	["Between fights, a soft gold glow behind it when your mana is under this. It goes quiet while you eat or drink. 0% turns it off."] = "Entre combates, un suave brillo dorado detrás cuando tu maná está por debajo. Se calma mientras comes o bebes. 0 % lo desactiva.",
 	["Show below"] = "Mostrar por debajo de",
 	["Show it"] = "Mostrar",
 	["Show on HUD"] = "Ver en el HUD",

@@ -1720,6 +1720,33 @@ do
 	state.combat = false
 	ns.ManaCue.Refresh()
 	Check("mana 70% between fights, HUD down: cue shows", ns.ManaCue.shown == true)
+	Check("mana 70% between fights: no drink glow (line at 35%)", ns.ManaCue.drinkGlow ~= true)
+	UnitPower = function() return 300 end
+	ns.ManaCue.Refresh()
+	Check("mana 30% between fights: drink glow", ns.ManaCue.drinkGlow == true)
+	local wasEating = ns.FoodCue.Eating
+	ns.FoodCue.Eating = function() return { "Drink" } end
+	ns.ManaCue.Refresh()
+	Check("mana 30% while drinking: glow quiet, cue still up", ns.ManaCue.drinkGlow == false
+		and ns.ManaCue.shown == true)
+	ns.FoodCue.Eating = wasEating
+	ns.db.mana.outOfCombat = false
+	ns.ManaCue.Refresh()
+	Check("between-fights showing off, mana 30%: still shows with the glow", ns.ManaCue.shown == true
+		and ns.ManaCue.drinkGlow == true)
+	UnitPower = function() return 700 end
+	ns.ManaCue.Refresh()
+	Check("between-fights showing off, mana 70%: hidden", ns.ManaCue.shown == false)
+	ns.db.mana.outOfCombat = true
+	UnitPower = function() return 300 end
+	state.combat = true
+	ns.ManaCue.Refresh()
+	Check("mana 30% in a fight: cue shows, no drink glow", ns.ManaCue.shown == true and ns.ManaCue.drinkGlow == false)
+	state.combat = false
+	ns.db.mana.drinkAt = 0
+	ns.ManaCue.Refresh()
+	Check("drink reminder at 0%: no glow", ns.ManaCue.drinkGlow == false)
+	ns.db.mana.drinkAt = 35
 	state.combat = wasCombatM
 	UnitPower, UnitPowerMax = wasPower, wasMax
 	state.combat = false

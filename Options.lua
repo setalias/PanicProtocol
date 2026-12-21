@@ -787,6 +787,15 @@ local function BuildMana(page)
 	end, function(v)
 		return math.floor(v + 0.5) .. "%"
 	end)
+	page:Slider(L["Drink reminder below"], L["Between fights, a soft gold glow behind it when your mana is under this. It goes quiet while you eat or drink. 0% turns it off."],  -- luacheck: no max line length
+		0, 99, 1, function()
+		return ns.db.mana.drinkAt or 35
+	end, function(v)
+		ns.db.mana.drinkAt = math.floor(v + 0.5)
+		ns.ManaCue.Refresh()
+	end, function(v)
+		return math.floor(v + 0.5) .. "%"
+	end)
 	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
 		return ns.db.mana.scale or 1
 	end, function(v)
