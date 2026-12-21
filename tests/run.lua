@@ -1093,6 +1093,24 @@ do
 	end
 	Check("monster fight: spare totems laid out", spare ~= nil)
 	Check("spare totems sit in their own group", ns.HUD.SpareGroup())
+	-- A spare totem you put down greys the main totem of its element.
+	local main
+	for _, icon in ipairs(ns.HUD.tiles.totems) do
+		if not icon.spot and icon.element == spare.element and icon.frame.shown then main = icon end
+	end
+	if main then
+		local wasDropped = ns.Matchup.dropped[spare.element]
+		ns.Matchup.dropped[spare.element] = spare.options[1]
+		ns.Refresh()
+		Check("a spare totem put down: the main totem of its element greys", main.outranked == true)
+		ns.Matchup.dropped[spare.element] = main.options[1]
+		ns.Refresh()
+		Check("the main totem put down: it is not greyed as outranked", main.outranked == nil)
+		ns.Matchup.dropped[spare.element] = wasDropped
+		ns.Refresh()
+	else
+		Check("monster fight: a main totem shares the spare's element", false)
+	end
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	SlashCmdList.PANICPROTOCOL("unlock")

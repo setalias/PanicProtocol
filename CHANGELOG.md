@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- When a spare totem is the one to put down, or the one you put down, the main totem of the same element greys out.
 - The spare totems now show their time left (or cooldown) under them once you use one, like the main totems.
 - As Restoration, between fights the low mana cue gets a soft gold glow when your mana is under 35%, as a reminder to drink. It goes quiet while you eat or drink. Settings > Low mana > Drink reminder below (0% turns it off).
 - The four totems button can now be bound to a key in the game's Key Bindings, under PanicProtocol. The key shows on the button.

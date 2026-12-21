@@ -1583,15 +1583,37 @@ local function RefreshTotems(glows)
 	table.sort(ranked, function(a, b)
 		return (a.rank or 9) < (b.rank or 9)
 	end)
+	-- A spare totem wins its element while it is the one to press or the one you put down (asked
+	-- 2026-12-20: "grey out the main totem if an aux one is needed instead"). The main tile of that
+	-- element then greys, with no glow.
+	local spareWins = {}
+	for _, icon in ipairs(ranked) do
+		local name = icon.options[1]
+		if icon.spot and icon.element and name then
+			local pressed = nextUp and nextUp.kind == "totem" and nextUp.name == name
+			if pressed or Matchup.dropped[icon.element] == name then
+				spareWins[icon.element] = true
+			end
+		end
+	end
+	HUD.spareWins = spareWins -- (tests look)
 	for _, icon in ipairs(ranked) do
 		local name = icon.options[1]
 		local mine = Matchup.dropped[icon.element] == name
 		local filled = mine and Matchup.SlotFilled(icon.element) or false
 		local canGlow = glows < MAX_GLOWS
+		icon.outranked = nil
 		if nextUp ~= nil then -- in a fight only the one thing to press glows
 			canGlow = nextUp and nextUp.kind == "totem" and nextUp.name == name or false
 		end
-		if ns.IsSecret(filled) then
+		if not icon.spot and spareWins[icon.element] and not mine then
+			-- A spare of this element is needed instead: grey, quiet.
+			icon.frame:SetAlpha(0.5)
+			icon.glowFrame:SetAlpha(1)
+			icon.icon:SetDesaturated(true)
+			icon:Glow(false)
+			icon.outranked = true -- (tests look)
+		elseif ns.IsSecret(filled) then
 			-- The game decides: dim and no glow while the totem stands.
 			icon.frame:SetAlphaFromBoolean(filled, 0.4, 1)
 			icon.glowFrame:SetAlphaFromBoolean(filled, 0, 1)
