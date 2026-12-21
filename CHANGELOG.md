@@ -4,6 +4,7 @@
 
 - The four totems button can now be bound to a key in the game's Key Bindings, under PanicProtocol. The key shows on the button.
 - The low health cue now shows a health symbol (a plus) instead of the Lesser Healing Wave icon.
+- Fixed: as Restoration in a fight with an enemy player, targeting anything else (a friend, your own totem) put your group's totems back. Until the fight ends the totems now keep answering the enemy players in it.
 
 ## 0.6.1
 

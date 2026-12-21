@@ -2203,6 +2203,22 @@ do
 	GetBindingKey = was
 end
 
+-- A healer in a fight with an enemy player and no enemy targeted keeps that player's totems
+-- (2026-12-20: a Rogue jumped you; targeting your own totem put the group's totems back).
+do
+	local M = ns.Matchup
+	local wasCombat = ns.InCombat
+	ns.InCombat = function() return true end
+	M.roster["Player-R"] = { class = "ROGUE", seen = state.now }
+	Check("fight player: the Rogue", M.FightPlayer() == "ROGUE" or print_real(M.FightPlayer()))
+	local heal = M.HealerTotems(M.Profile("HEALCASTER"), M.Profile("ROGUE"), "ROGUE", function() return true end)
+	Check("fight player: Earthbind first", heal.totems[1] == "Earthbind Totem" or print_real(table.concat(heal.totems, ",")))
+	ns.InCombat = function() return false end
+	Check("fight player: none out of combat", M.FightPlayer() == nil)
+	ns.InCombat = wasCombat
+	M.roster["Player-R"] = nil
+end
+
 for i = #ns.db.log, 1, -1 do -- (the healer totem source line is information, not an error)
 	if ns.db.log[i]:find("Healer totems from ", 1, true) or ns.db.log[i]:find("Pack of ", 1, true) then table.remove(ns.db.log, i) end
 end

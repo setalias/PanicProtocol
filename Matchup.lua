@@ -1383,11 +1383,14 @@ function Matchup.Current()
 		local key = Matchup.HealKey()
 		local heal = Matchup.Profile(key)
 		local foe = Matchup.HealerEnemy(t)
+		local player = not foe and Matchup.FightPlayer()
 		if foe then
 			local enemy, enemyKey = Matchup.ForEnemy(foe, true)
 			heal = Matchup.HealerTotems(heal, enemy, enemyKey)
+		elseif player then
+			heal = Matchup.HealerTotems(heal, Matchup.Profile(player), player)
 		end
-		Matchup.LogHealerSource(foe, heal)
+		Matchup.LogHealerSource(foe, heal, player)
 		heal = Matchup.WithCleansing(heal, Matchup.Ailments())
 		return heal, key, t
 	end
@@ -1404,6 +1407,28 @@ function Matchup.Current()
 		p = packed
 	end
 	return p, key, target
+end
+
+-- The enemy player class in this fight, when you are in a fight with no live enemy targeted
+-- (2026-12-20: a Rogue jumped you as Resto; you targeted your own totem and the totems went back
+-- to your group's for the rest of the fight). The class seen most, the latest one on a tie. nil
+-- out of combat or when no enemy player is in the fight.
+function Matchup.FightPlayer()
+	if not ns.InCombat() then
+		return nil
+	end
+	local count, latest = {}, {}
+	for _, e in pairs(roster) do
+		count[e.class] = (count[e.class] or 0) + 1
+		latest[e.class] = math.max(latest[e.class] or 0, e.seen or 0)
+	end
+	local best
+	for class, n in pairs(count) do
+		if not best or n > count[best] or (n == count[best] and latest[class] > latest[best]) then
+			best = class
+		end
+	end
+	return best
 end
 
 -- The enemy a healer's totems answer: your own hostile target, else (setting, on by default)
@@ -1471,10 +1496,12 @@ end
 -- target, your focus's target, or nobody (party totems), with the totems picked. So a /reload
 -- and a look at the log shows the focus's target is being followed.
 local lastSource
-function Matchup.LogHealerSource(foe, profile)
+function Matchup.LogHealerSource(foe, profile, player)
 	local whose = foe and (foe.unit == "focustarget" and "your focus's target "
 		or foe.unit ~= "target" and ("the tank's target (" .. foe.unit .. ") ") or "your target ")
-	local from = not foe and "party totems only" or (whose .. Matchup.Who(foe))
+	local from = foe and (whose .. Matchup.Who(foe))
+		or player and ("the enemy " .. player:lower() .. " in this fight")
+		or "party totems only"
 	local sig = from .. ": " .. table.concat((profile and profile.totems) or {}, ", ")
 	if sig ~= lastSource then
 		lastSource = sig
