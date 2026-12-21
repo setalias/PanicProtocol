@@ -1,4 +1,5 @@
--- PanicProtocol: low health cue (2026-12-11). A small Lesser Healing Wave icon with your
+-- PanicProtocol: low health cue (2026-12-11). A small health symbol (a plus, asked 2026-12-20:
+-- "something that looks like a health symbol"; was Lesser Healing Wave) with your
 -- health percent that comes up when you drop below the threshold (default 50%): yellow at the
 -- threshold, red below 25%. No glow or flashing (2026-12-11: "doesn't need to flash").
 -- Movable on its own (Unlock, drag "health").
@@ -14,7 +15,7 @@ ns.HealthCue = HealthCue
 
 local FONT = "Fonts\\FRIZQT__.TTF"
 local DEFAULT_SPOT = { "CENTER", "CENTER", 0, 102 } -- just under the shield popup
-local FALLBACK_ICON = "Interface\\Icons\\Spell_Nature_HealingWaveLesser"
+local HEALTH_ICON = 135769 -- Interface\\Icons\\Spell_ChargePositive: a plus sign (look UNVERIFIED in game)
 local URGENT = 0.25 -- the second, faster beat below this
 
 local f, icon, text, redText
@@ -155,8 +156,7 @@ function HealthCue.Place()
 end
 
 local function Art()
-	local ok, tex = ns.Try(C_Spell and C_Spell.GetSpellTexture, ns.Loc("Lesser Healing Wave"))
-	return ok and (type(tex) == "number" or type(tex) == "string") and not ns.IsSecret(tex) and tex or FALLBACK_ICON
+	return HEALTH_ICON
 end
 
 -- Plain colors for a preview at pct (0..1).

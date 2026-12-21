@@ -113,7 +113,7 @@ ns.AddLocale("frFR", {
 	["Know what monsters do"] = "Savoir ce que font les monstres",
 	["Either click casts the shield you had up last."] = "N'importe quel clic lance le dernier bouclier que vous aviez.",
 	["Left click opens this window."] = "Le clic gauche ouvre cette fenêtre.",
-	["Lesser Healing Wave with your health percent: gold, red below 25%. No flashing."] = "Vague de soins inférieurs avec votre pourcentage de vie : doré, rouge sous 25%. Sans clignotement.",
+	["A health symbol with your health percent: gold, red below 25%. No flashing."] = "Un symbole de vie avec votre pourcentage de vie : doré, rouge sous 25 %. Pas de clignotement.",
 	["Lightning Bolt at 5 stacks"] = "Éclair à 5 charges",
 	["Lightning Bolt pops up above the shield popup while it is instant."] = "Éclair apparaît au-dessus du pop-up du bouclier tant qu'il est instantané.",
 	["Lock"] = "Verrouiller",

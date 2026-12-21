@@ -113,7 +113,7 @@ ns.AddLocale("deDE", {
 	["Know what monsters do"] = "Wissen, was Gegner tun",
 	["Either click casts the shield you had up last."] = "Jeder Klick wirkt den Schild, den du zuletzt aktiv hattest.",
 	["Left click opens this window."] = "Linksklick öffnet dieses Fenster.",
-	["Lesser Healing Wave with your health percent: gold, red below 25%. No flashing."] = "Geringe Welle der Heilung mit deiner Gesundheit in Prozent: gold, unter 25% rot. Kein Blinken.",
+	["A health symbol with your health percent: gold, red below 25%. No flashing."] = "Ein Gesundheitssymbol mit deinem Gesundheitsprozent: gold, unter 25% rot. Kein Blinken.",
 	["Lightning Bolt at 5 stacks"] = "Blitzschlag bei 5 Stapeln",
 	["Lightning Bolt pops up above the shield popup while it is instant."] = "Blitzschlag erscheint über dem Schild-Popup, solange er ein Spontanzauber ist.",
 	["Lock"] = "Sperren",

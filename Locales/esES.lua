@@ -113,7 +113,7 @@ ns.AddLocale("esES", {
 	["Know what monsters do"] = "Saber qué hacen los monstruos",
 	["Either click casts the shield you had up last."] = "Cualquier clic lanza el último escudo que tenías activo.",
 	["Left click opens this window."] = "Clic izquierdo abre esta ventana.",
-	["Lesser Healing Wave with your health percent: gold, red below 25%. No flashing."] = "Ola de sanación inferior con tu porcentaje de salud: dorado, rojo por debajo del 25%. Sin parpadeo.",
+	["A health symbol with your health percent: gold, red below 25%. No flashing."] = "Un símbolo de salud con tu porcentaje de salud: dorado, rojo por debajo del 25%. Sin parpadeo.",
 	["Lightning Bolt at 5 stacks"] = "Descarga de relámpagos con 5 acumulaciones",
 	["Lightning Bolt pops up above the shield popup while it is instant."] = "Descarga de relámpagos aparece sobre el aviso del escudo mientras sea instantánea.",
 	["Lock"] = "Bloquear",

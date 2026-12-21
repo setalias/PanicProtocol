@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The four totems button can now be bound to a key in the game's Key Bindings, under PanicProtocol. The key shows on the button.
+- The low health cue now shows a health symbol (a plus) instead of the Lesser Healing Wave icon.
 
 ## 0.6.1
 
