@@ -182,6 +182,8 @@ ns.AddLocale("frFR", {
 	["To the right of it: how fast your mana goes up (green) or down (red). In fights it is worked out from your regen and the spells you cast."] = "À sa droite : à quelle vitesse votre mana monte (vert) ou descend (rouge). En combat, il est calculé à partir de votre régénération et des sorts que vous lancez.",
 	["Drink reminder below"] = "Rappel pour boire sous",
 	["Between fights, a soft gold glow behind it when your mana is under this. It goes quiet while you eat or drink. 0% turns it off."] = "Entre les combats, une douce lueur dorée derrière quand votre mana est en dessous. Elle se tait pendant que vous mangez ou buvez. 0 % la désactive.",
+	["Yards to your totems"] = "Mètres jusqu'à vos totems",
+	["Under each standing totem: how far you are from it. Orange when you near Totemic Call's reach, red past it. The reach is learned the first time the game says you are too far. Open world only: dungeons and battlegrounds hide your position."] = "Sous chaque totem posé : à quelle distance vous en êtes. Orange quand vous approchez de la portée de l'Appel totémique, rouge au-delà. La portée est apprise la première fois que le jeu dit que vous êtes trop loin. Monde extérieur uniquement : les donjons et les champs de bataille cachent votre position.",
 	["Show below"] = "Afficher sous",
 	["Show it"] = "L'afficher",
 	["Show on HUD"] = "Voir dans le HUD",

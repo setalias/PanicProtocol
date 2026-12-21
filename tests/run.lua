@@ -711,6 +711,49 @@ do
 	Check("distance known -> game dot hidden", goa and rawget(goa, "alphaSet") == 0)
 	ns.TotemRange.GameDot("Grace of Air Totem", true)
 	Check("position hidden -> game dot back", goa and rawget(goa, "alphaSet") == 1)
+	-- Yards to each totem, and Totemic Call's reach learned from a refused call (2026-12-21).
+	px, py = 100, 0
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-y1", 8166) -- Poison Cleansing Totem at 100,0
+	px = 114
+	Check("yards: 14 from the totem", math.floor(ns.TotemRange.Distance("water", "Poison Cleansing Totem") + 0.5) == 14)
+	local pct
+	for _, icon in ipairs(ns.HUD.tiles.totems) do
+		if icon.options and icon.options[1] == "Poison Cleansing Totem" then pct = icon end
+	end
+	ns.db.callRange = nil
+	if pct then
+		ns.HUD.ShowYards(pct, "Poison Cleansing Totem")
+		Check("yards under the strip: 14y, white before the reach is known", pct.yardsShown == "14y"
+			and pct.yardsTint == "plain")
+	end
+	C_Spell.GetSpellName = function(id) if id == 5394 then return "Totemic Call" end return wasName(id) end
+	px = 140 -- 40 yards off (the farthest totem decides)
+	local far = ns.TotemRange.Farthest()
+	Fire("UNIT_SPELLCAST_FAILED", "player", "cast-tcf", 5394)
+	Fire("UI_ERROR_MESSAGE", 50, "Out of range.")
+	Check("refused Totemic Call + range error: reach learned from the farthest totem",
+		ns.db.callRange == math.floor(far) or print_real(tostring(ns.db.callRange) .. " " .. tostring(far)))
+	local learned = ns.db.callRange
+	Fire("UI_ERROR_MESSAGE", 50, "Out of range.") -- a shock out of range, no Totemic Call: nothing new
+	Check("a range error alone teaches nothing", ns.db.callRange == learned)
+	if pct and learned and learned > 20 then
+		px = 100 + learned - 2 -- just inside the reach from the water totem
+		ns.HUD.ShowYards(pct, "Poison Cleansing Totem")
+		Check("near the reach: orange", pct.yardsTint == "near")
+		px = 100 + learned + 3
+		ns.HUD.ShowYards(pct, "Poison Cleansing Totem")
+		Check("past the reach: red", pct.yardsTint == "past")
+	end
+	ns.TotemRange.LearnCallWorked(learned + 6)
+	Check("a call that works from farther out raises the reach", ns.db.callRange == learned + 6)
+	ns.db.hud.yards = false
+	if pct then
+		ns.HUD.ShowYards(pct, "Poison Cleansing Totem")
+		Check("yards can be turned off", pct.yardsShown == nil)
+	end
+	ns.db.hud.yards = true
+	C_Spell.GetSpellName = wasName
+	ns.db.callRange = nil
 	UnitPosition = nil
 	Check("position hidden -> cannot tell", ns.TotemRange.Far("water", "Poison Cleansing Totem") == nil)
 	state.combat = false

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New: in the open world, yards to each totem you dropped show under its time strip. The number turns orange as you near Totemic Call's reach and red past it. The reach is learned the first time the game says you are too far. Settings > HUD > Yards to your totems.
 - When a spare totem is the one to put down, or the one you put down, the main totem of the same element greys out.
 - The spare totems now show their time left (or cooldown) under them once you use one, like the main totems.
 - As Restoration, between fights the low mana cue gets a soft gold glow when your mana is under 35%, as a reminder to drink. It goes quiet while you eat or drink. Settings > Low mana > Drink reminder below (0% turns it off).

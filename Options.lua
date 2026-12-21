@@ -254,6 +254,10 @@ local function BuildHUD(page)
 		L["When you walk out of a totem you dropped, its tile greys and its time turns red. A green dot on its strip means its buff is on you."], function()  -- luacheck: no max line length
 			ns.HUD.Relayout()
 		end)
+	page:Toggle("yards", L["Yards to your totems"],
+		L["Under each standing totem: how far you are from it. Orange when you near Totemic Call's reach, red past it. The reach is learned the first time the game says you are too far. Open world only: dungeons and battlegrounds hide your position."], function()  -- luacheck: no max line length
+			ns.HUD.UpdateTimes()
+		end)
 	page:Check(L["Out of range popup"], L["In a fight, the totem you walked out of pops up right of the shield popup."],
 		function()
 			return ns.db.rangeCue.enabled ~= false

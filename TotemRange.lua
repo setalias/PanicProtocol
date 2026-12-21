@@ -139,6 +139,107 @@ function Range.Away(element, name)
 	return dx * dx + dy * dy > reach * reach
 end
 
+-- ------------------------------------------------------- yards, and Totemic Call's reach
+-- How far you are from each totem you dropped, in yards (asked 2026-12-21: "how far I am from my
+-- totem and when I'll be too far to call them"). Open world only, like the rest of the distance
+-- work: where the game hides your position this is nil and the strips show no yards.
+--
+-- How far Totemic Call reaches on Forever is not written anywhere we could find, so it is
+-- learned: when the game refuses Totemic Call with a range error, the distance to your farthest
+-- totem at that moment becomes the limit (saved, account wide). A later call that works from
+-- farther out raises it again. UNVERIFIED in game: that a refused call fires UNIT_SPELLCAST_FAILED
+-- next to the range error; if it does not, nothing is learned and the yards stay white.
+
+-- Yards from you to the totem you dropped for this element, or nil.
+function Range.Distance(element, name)
+	local preview = ns.Matchup and ns.Matchup.preview
+	if preview then
+		local e = preview[element]
+		return e and e.name == name and e.yards or nil
+	end
+	local s = spot[element]
+	if not s or s.name ~= name or s.x == nil then
+		return nil
+	end
+	local x, y = Range.Here()
+	if not x then
+		return nil
+	end
+	local dx, dy = x - s.x, y - s.y
+	return math.sqrt(dx * dx + dy * dy)
+end
+
+-- Yards to your farthest totem, or nil.
+local function Farthest()
+	local x, y = Range.Here()
+	if not x then
+		return nil
+	end
+	local far
+	for _, s in pairs(spot) do
+		if s.x then
+			local dx, dy = x - s.x, y - s.y
+			local d = math.sqrt(dx * dx + dy * dy)
+			far = math.max(far or 0, d)
+		end
+	end
+	return far
+end
+Range.Farthest = Farthest
+
+-- The learned Totemic Call reach in yards, or nil before the game has refused one.
+function Range.CallLimit()
+	local v = ns.db and ns.db.callRange
+	return type(v) == "number" and v or nil
+end
+
+-- A refused Totemic Call at this distance: the reach is at most that (rounded down).
+function Range.LearnCallRefused(dist)
+	if type(dist) ~= "number" or dist <= 0 then
+		return
+	end
+	local v = math.floor(dist)
+	local old = Range.CallLimit()
+	if not old or v < old then
+		ns.db.callRange = v
+	end
+end
+
+-- A Totemic Call that worked at this distance: the reach is at least that.
+function Range.LearnCallWorked(dist)
+	local old = Range.CallLimit()
+	if type(dist) == "number" and old and dist >= old then
+		ns.db.callRange = math.ceil(dist)
+	end
+end
+
+-- The game's range errors (its own localized text where it has it, English as a fallback).
+local RANGE_ERRORS = { "SPELL_FAILED_OUT_OF_RANGE", "ERR_OUT_OF_RANGE", "ERR_SPELL_OUT_OF_RANGE",
+	"SPELL_FAILED_TOO_FAR" }
+function Range.IsRangeError(message)
+	if type(message) ~= "string" or ns.IsSecret(message) then
+		return false
+	end
+	for _, key in ipairs(RANGE_ERRORS) do
+		local text = _G[key]
+		if type(text) == "string" and text == message then
+			return true
+		end
+	end
+	local low = message:lower()
+	return low:find("out of range", 1, true) ~= nil or low:find("too far", 1, true) ~= nil
+end
+
+-- A refused Totemic Call and a range error, close together, teach the reach.
+local refusedAt, rangeErrAt = -100, -100
+local PAIR = 1 -- seconds
+local function TryLearn()
+	if math.abs(refusedAt - rangeErrAt) <= PAIR then
+		refusedAt, rangeErrAt = -100, -100
+		Range.LearnCallRefused(Farthest())
+	end
+end
+
 -- Is this spell Totemic Call? On Forever it pulls your standing totems to you (2026-12-11),
 -- so every totem's spot becomes where you stand.
 local function IsTotemicCall(spellID)
@@ -155,6 +256,7 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 		return
 	end
 	if IsTotemicCall(spellID) then
+		Range.LearnCallWorked(Farthest())
 		local x, y = Range.Here()
 		for _, s in pairs(spot) do
 			s.x, s.y = x, y
@@ -173,6 +275,20 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	if element then
 		local x, y = Range.Here()
 		spot[element] = x and { x = x, y = y, name = name } or nil
+	end
+end)
+
+ns.On("UNIT_SPELLCAST_FAILED", function(_, unit, _, spellID)
+	if unit == "player" and not ns.IsSecret(spellID) and IsTotemicCall(spellID) then
+		refusedAt = ns.Now()
+		TryLearn()
+	end
+end)
+
+ns.On("UI_ERROR_MESSAGE", function(_, _, message)
+	if Range.IsRangeError(message) then
+		rangeErrAt = ns.Now()
+		TryLearn()
 	end
 end)
 

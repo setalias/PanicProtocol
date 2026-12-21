@@ -211,6 +211,13 @@ local function NewTile(row, index)
 	near:SetPoint("LEFT", strip, "LEFT", 1, 0)
 	near:Hide()
 	icon.nearDot = near
+	-- Yards to the totem you dropped, just under the strip (2026-12-21): white, orange when you
+	-- are near Totemic Call's learned reach, red past it.
+	local yards = strip:CreateFontString(nil, "OVERLAY")
+	yards:SetFont(FONT, 9, "OUTLINE")
+	yards:SetPoint("TOP", strip, "BOTTOM", 0, -1)
+	yards:SetTextColor(0.95, 0.95, 0.95)
+	icon.yardsText = yards
 	strip:Hide()
 	icon.strip, icon.timeText, icon.plate = strip, time, plate
 	icon.row = row
@@ -1767,6 +1774,43 @@ local function TimeLeft(icon)
 	return nil
 end
 
+-- Yards under a standing totem's strip, or nothing (name nil, setting off, position hidden).
+local NEAR_CALL = 5 -- yards before Totemic Call's reach where the number turns orange
+function HUD.ShowYards(icon, name)
+	local R = ns.TotemRange
+	local d = name and icon.element and R and ns.db.hud.yards ~= false and R.Distance(icon.element, name) or nil
+	if not d then
+		if icon.yardsShown then
+			icon.yardsShown = nil
+			icon.yardsText:SetText("")
+		end
+		return
+	end
+	local text = math.floor(d + 0.5) .. "y"
+	if icon.yardsShown ~= text then
+		icon.yardsShown = text
+		icon.yardsText:SetText(text)
+	end
+	local limit = R.CallLimit()
+	local tint = not limit and "plain" or (d >= limit and "past") or (d >= limit - NEAR_CALL and "near") or "plain"
+	if icon.yardsTint ~= tint then
+		icon.yardsTint = tint
+		if tint == "past" then
+			icon.yardsText:SetTextColor(1, 0.35, 0.3)
+		elseif tint == "near" then
+			icon.yardsText:SetTextColor(1, 0.7, 0.25)
+		else
+			icon.yardsText:SetTextColor(0.95, 0.95, 0.95)
+		end
+	end
+	icon.yardsFont = icon.yardsFont or 9
+	local size = icon.spot and 8 or 9
+	if icon.yardsFont ~= size then
+		icon.yardsFont = size
+		icon.yardsText:SetFont(FONT, size, "OUTLINE")
+	end
+end
+
 -- Writes the time strips (a few times a second while the panel is up).
 function HUD.UpdateTimes()
 	if not hud then
@@ -1831,9 +1875,11 @@ function HUD.UpdateTimes()
 				icon.farDot:SetShown(dist == true or (dist == nil and icon.element ~= nil and ns.TotemRange ~= nil
 					and ns.TotemRange.Tracks(name)) or false)
 				icon.nearDot:SetShown(dist == false and not cooling or false)
+				HUD.ShowYards(icon, not cooling and name or nil)
 			elseif icon.strip then
 				icon.timeShown = nil
 				icon.far = nil
+				HUD.ShowYards(icon, nil)
 				icon.strip:Hide()
 				icon.nearDot:Hide()
 				icon.pip:SetShown(icon.wantPip and icon.frame:IsShown() or false)
