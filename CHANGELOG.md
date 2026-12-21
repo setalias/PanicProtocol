@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - New: in the open world, yards to each totem you dropped show under its time strip. The number turns orange as you near Totemic Call's reach and red past it. The reach is learned the first time the game says you are too far. Settings > HUD > Yards to your totems.
 - When a spare totem is the one to put down, or the one you put down, the main totem of the same element greys out.
