@@ -17,7 +17,7 @@ local HIDE_VIEWERS = { "BuffIconCooldownViewer", "BuffBarCooldownViewer", "Essen
 	"UtilityCooldownViewer" }
 local SHIELD_NAMES = { ["Water Shield"] = "water", ["Lightning Shield"] = "lightning" }
 
-local cache = { frames = nil, viewer = nil, at = -100 }
+local cache = { frames = nil, lost = nil, viewer = nil, at = -100 }
 CDM.cache = cache
 
 -- A readable value from frame:method() or frame[field], else nil.
@@ -132,7 +132,8 @@ local function Hook(frame)
 end
 
 -- Finds the item frames tracking your shields (out of combat, when IDs are readable):
--- { water = frame, lightning = frame }, or nil when neither is tracked.
+-- { water = { { frame, id }, ... }, lightning = { ... } }, or nil when neither is tracked. A shield
+-- can sit in both the icon and the bar viewer, so each keeps every frame that shows it.
 local function FindShieldFrames()
 	local found
 	for _, item in ipairs(CDM.Items()) do
@@ -140,9 +141,11 @@ local function FindShieldFrames()
 			local key = SHIELD_NAMES[name]
 			if key then
 				found = found or {}
-				found[key] = item.frame
+				found[key] = found[key] or {}
+				table.insert(found[key], { frame = item.frame, id = item.id })
 				cache.viewer = _G[item.viewer]
 				Hook(item.frame)
+				break
 			end
 		end
 	end
@@ -276,6 +279,7 @@ local function Update()
 		return
 	end
 	cache.at = now
+	cache.lost = nil
 	cache.frames = FindShieldFrames()
 	CDM.ApplyHide()
 end
@@ -296,28 +300,66 @@ function CDM.Tick()
 	end
 end
 
+-- True when a remembered frame no longer shows the shield it was found for. Blizzard hands its
+-- icon frames out again whenever it rebuilds the viewer, also mid-fight: the old frame is then
+-- hidden or shows another buff, which read as "shield gone" with the shield up.
+local function Reused(entry)
+	local f = entry.frame
+	if type(f.GetCooldownID) == "function" then
+		local ok, id = pcall(f.GetCooldownID, f)
+		if ok and ns.IsSecret(id) then
+			return false -- can't tell
+		end
+	end
+	return CDM.ItemID(f) ~= entry.id
+end
+
 -- Any shield shown in the Cooldown Manager: true/false (readable), a secret boolean, or nil
--- when no shield is tracked. Second value: the shield that is up ("water"/"lightning"), if any.
+-- when it can't tell (the shield you use is not tracked). Second value: the shield that is up
+-- ("water"/"lightning"), if any.
 function CDM.ShieldFlag()
 	Update()
+	for key, entries in pairs(cache.frames or {}) do
+		for _, entry in ipairs(entries) do
+			if Reused(entry) then
+				cache.lost = cache.lost or key
+			end
+		end
+	end
+	if cache.lost then
+		-- Look again, and keep looking until the viewer has handed the shield a frame.
+		cache.frames = FindShieldFrames()
+		if cache.frames and cache.frames[cache.lost] then
+			cache.lost = nil
+		end
+	end
 	if not cache.frames then
 		return nil
 	end
-	local answer, secret = false, nil
-	for key, f in pairs(cache.frames) do
-		local ok, shown = pcall(f.IsShown, f)
-		if ok then
-			if ns.IsSecret(shown) then
-				secret = secret or shown
-			elseif shown then
-				return true, key
+	local secret = nil
+	for key, entries in pairs(cache.frames) do
+		for _, entry in ipairs(entries) do
+			local ok, shown = pcall(entry.frame.IsShown, entry.frame)
+			if ok then
+				if ns.IsSecret(shown) then
+					if secret == nil then
+						secret = shown
+					end
+				elseif shown then
+					return true, key
+				end
 			end
 		end
+	end
+	-- Only one shield tracked and the other one is yours: its icon being hidden says nothing.
+	local mine = ns.Detect and ns.Detect.memory.shieldKey
+	if mine and not cache.frames[mine] then
+		return nil
 	end
 	if secret ~= nil then
 		return secret
 	end
-	return answer
+	return false
 end
 
 ns.On("PLAYER_REGEN_DISABLED", function()

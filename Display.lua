@@ -355,6 +355,9 @@ function Display.Refresh()
 	end
 	shieldIcon:EndFlagMode()
 	if wantShield then
+		if not shieldIcon:IsShown() then
+			ns.Log("Shield popup: " .. tostring(s.key) .. " missing, told by " .. tostring(s.source))
+		end
 		ShowShield(s)
 	elseif shieldIcon:IsShown() then
 		shieldIcon:Vanish()

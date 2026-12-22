@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The shield popup could show in a fight while your Water or Lightning Shield was up. It now keeps following your shield when the game rebuilds its Cooldown Manager icons mid-fight, no longer goes by the other shield's icon, and no longer calls the shield gone when the game only hides your buffs.
+
 ## 0.7.0
 
 - New: in the open world, yards to each totem you dropped show under its time strip. The number turns orange as you near Totemic Call's reach and red past it. The reach is learned the first time the game says you are too far. Settings > HUD > Yards to your totems.

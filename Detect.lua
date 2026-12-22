@@ -57,11 +57,13 @@ function Detect.AuraSecret(spellID)
 end
 
 -- True when "no aura came back" can be believed for this spell right now.
+-- The game can hide buffs outside your own fight too (dungeons), so its own answer comes first.
 local function AbsenceTrusted(spellID)
-	if not ns.InCombat() then
-		return true
+	local secret = Detect.AuraSecret(spellID)
+	if secret ~= nil then
+		return not secret
 	end
-	return Detect.AuraSecret(spellID) == false
+	return not ns.InCombat()
 end
 
 -- A readable auraInstanceID from an aura table, or nil.

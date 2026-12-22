@@ -69,9 +69,9 @@ C_Spell = {
 	GetSpellName = function(id) for n, i in pairs(IDS) do if i == id then return n end end end,
 	GetSpellCooldown = function() return { startTime = SECRET, duration = SECRET, isEnabled = true } end,
 }
-C_Secrets = { ShouldSpellAuraBeSecret = function() return state.auraSecret end }
+C_Secrets = { ShouldSpellAuraBeSecret = function() return state.auraSecret and (state.combat or state.auraHidden) or false end }
 local function aura(list, name)
-	if state.auraSecret and state.combat then return nil end -- hidden in combat
+	if state.auraSecret and (state.combat or state.auraHidden) then return nil end -- hidden in combat
 	return list[name]
 end
 C_UnitAuras = {
@@ -176,6 +176,31 @@ Check("water hidden, lightning up -> present", D.Shield().state == "present" and
 item2.shown = false
 Check("both hidden -> missing", D.Shield().state == "missing")
 item.shown = true
+do -- False "shield gone" alarms with the shield up (2026-12-22).
+	Check("water up again -> present", D.Shield().state == "present" and D.Shield().key == "water")
+	-- The viewer is rebuilt mid-fight: the old frame goes back unused, a new one shows the shield.
+	local item3 = Obj()
+	item.shown, item.cooldownID = false, nil
+	BuffIconCooldownViewer.GetChildren = function() return item, item2 end
+	Check("viewer mid-rebuild -> no alarm", D.Shield().state ~= "missing")
+	item3.shown, item3.cooldownID = true, 5
+	BuffIconCooldownViewer.GetChildren = function() return item, item2, item3 end
+	Check("viewer rebuilt -> the new frame counts", D.Shield().state == "present" and D.Shield().source == "cdm")
+	item3.shown = false
+	Check("new frame hidden -> missing", D.Shield().state == "missing" and D.Shield().source == "cdm")
+	-- The same shield in the icon viewer and the bar viewer: either one shown counts.
+	item.shown, item.cooldownID = true, 5
+	item3.shown, item3.cooldownID = false, 5
+	state.combat = false; ns.CDM.cache.at = -100; ns.CDM.ShieldFlag(); state.combat = true
+	Check("tracked twice, one shown -> present", D.Shield().state == "present")
+	-- Only Lightning Shield tracked, Water Shield is the one up: its hidden icon says nothing.
+	BuffIconCooldownViewer.GetChildren = function() return item2 end
+	state.combat = false; ns.CDM.cache.at = -100; ns.CDM.ShieldFlag(); state.combat = true
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-w", 33736)
+	Check("your shield not tracked -> no alarm from the other", D.Shield().state == "present")
+	BuffIconCooldownViewer.GetChildren = function() return item, item2 end
+	state.combat = false; ns.CDM.cache.at = -100; ns.CDM.ShieldFlag(); state.combat = true
+end
 -- The hide holds: an icon raised again out of combat (shield up, nothing asks the bridge) goes
 -- back to 0 on the next tick, not only after /panic cdm twice.
 state.combat = false
@@ -195,6 +220,17 @@ EssentialCooldownViewer = nil
 state.combat = true
 BuffIconCooldownViewer = nil
 ns.CDM.cache.frames = nil
+
+do -- Buffs hidden outside your own fight (dungeons): not seeing the shield is no proof it is gone.
+	local had = state.auraSecret
+	state.auraSecret = true
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-h", 33736)
+	state.combat, state.auraHidden = false, true
+	Check("buffs hidden out of combat -> not missing", D.Shield().state == "present")
+	state.combat = true
+	Check("then a fight starts -> no alarm", D.Shield().state == "present")
+	state.auraHidden, state.auraSecret = nil, had
+end
 
 -- No shield before the fight stays missing in combat.
 state.combat = false; state.playerAuras = {}
@@ -2314,7 +2350,8 @@ do
 end
 
 for i = #ns.db.log, 1, -1 do -- (the healer totem source line is information, not an error)
-	if ns.db.log[i]:find("Healer totems from ", 1, true) or ns.db.log[i]:find("Pack of ", 1, true) then table.remove(ns.db.log, i) end
+	if ns.db.log[i]:find("Healer totems from ", 1, true) or ns.db.log[i]:find("Pack of ", 1, true)
+		or ns.db.log[i]:find("Shield popup: ", 1, true) then table.remove(ns.db.log, i) end
 end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))
 print_real(failures == 0 and "all passed" or (failures .. " failed"))
