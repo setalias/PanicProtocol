@@ -2349,6 +2349,72 @@ do
 	M.roster["Player-R"] = nil
 end
 
+-- As Enhancement the low mana cue shows only in a fight with an enemy player, below 30%
+-- (2026-12-23), and the probe keeps player fights apart from monster fights.
+do
+	local M = ns.Matchup
+	local wasSpec, wasPower, wasMax, wasCombat = ns.Spec.Resto, UnitPower, UnitPowerMax, state.combat
+	ns.Spec.Resto = function() return false end
+	UnitPowerMax = function() return 1000 end
+	UnitPower = function() return 250 end
+	for guid in pairs(M.roster) do M.roster[guid] = nil end
+	state.combat = true
+	ns.ManaCue.Refresh()
+	Check("Enhancement, mana 25%, monsters only: no cue", ns.ManaCue.shown == false)
+	M.roster["Player-W"] = { class = "WARRIOR", seen = state.now }
+	ns.ManaCue.Refresh()
+	Check("Enhancement, mana 25%, enemy player: cue shows", ns.ManaCue.shown == true)
+	UnitPower = function() return 350 end
+	ns.ManaCue.Refresh()
+	Check("Enhancement, mana 35%, enemy player: hidden (line at 30%)", ns.ManaCue.shown == false)
+	UnitPower = function() return 250 end
+	ns.db.mana.pvp = false
+	ns.ManaCue.Refresh()
+	Check("Enhancement PvP warning off: hidden", ns.ManaCue.shown == false)
+	ns.db.mana.pvp = true
+	state.combat = false
+	ns.ManaCue.Refresh()
+	Check("Enhancement between fights: hidden", ns.ManaCue.shown == false)
+	ns.ManaCue.SetUnlocked(true)
+	Check("Enhancement unlocked: shown to drag", ns.ManaCue.shown == true)
+	ns.ManaCue.SetUnlocked(false)
+
+	local wasTicker = C_Timer.NewTicker
+	local ticks = {}
+	C_Timer.NewTicker = function(_, fn) ticks[#ticks + 1] = fn return { Cancel = function() end } end
+	local probe = ns.db.probe
+	probe.reports, probe.playerReports = {}, {}
+	local wasTarget = state.target
+	local function Fight(player)
+		state.target = nil
+		ticks = {}
+		for guid in pairs(M.roster) do M.roster[guid] = nil end
+		state.combat = true
+		Fire("PLAYER_REGEN_DISABLED")
+		if player then M.roster["Player-W"] = { class = "WARRIOR", seen = state.now } end
+		for _, fn in ipairs(ticks) do fn() end
+		state.now = state.now + 2
+		Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 17364)
+		M.roster["Player-W"] = nil -- (they died: the fight still counts)
+		state.combat = false
+		Fire("PLAYER_REGEN_ENABLED")
+	end
+	Fight(true)
+	local kept = #probe.playerReports
+	Check("player fight: its reports are in the player list", kept >= 2 and #probe.reports == 0
+		or print_real(kept, #probe.reports))
+	Check("player fight: casts with their times",
+		table.concat(probe.playerReports, "\n"):find("your casts in order: +2.0s ", 1, true) ~= nil)
+	for _ = 1, 20 do Fight(false) end
+	Check("20 monster fights later: the player fight is still there", #probe.playerReports == kept
+		and #probe.reports == 12 or print_real(#probe.playerReports, #probe.reports))
+	probe.reports, probe.playerReports = {}, {}
+	state.target = wasTarget
+	C_Timer.NewTicker = wasTicker
+	ns.Spec.Resto, UnitPower, UnitPowerMax, state.combat = wasSpec, wasPower, wasMax, wasCombat
+	ns.ManaCue.Refresh()
+end
+
 for i = #ns.db.log, 1, -1 do -- (the healer totem source line is information, not an error)
 	if ns.db.log[i]:find("Healer totems from ", 1, true) or ns.db.log[i]:find("Pack of ", 1, true)
 		or ns.db.log[i]:find("Shield popup: ", 1, true) then table.remove(ns.db.log, i) end

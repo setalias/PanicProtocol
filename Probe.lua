@@ -5,7 +5,10 @@
 -- When it runs (while db.probe.enabled):
 --   * a snapshot out of combat, 3 seconds after login and on /panic probe now
 --   * in each fight: 1.5 s after combat starts and every 6 s after (at most 4 per fight)
---   * an event tally for each fight (which events fired and whether their data was readable)
+--   * an event tally for each fight (which events fired and whether their data was readable),
+--     with your casts in order and when each one landed
+-- A fight with an enemy player in it moves to its own list (db.probe.playerReports) when it ends,
+-- so the monster fights after it never push it out (2026-12-23).
 
 local _, ns = ...
 local Spells = ns.Spells
@@ -16,6 +19,9 @@ ns.Probe = Probe
 
 local MAX_REPORTS = 12
 local PER_FIGHT = 4
+local PER_PLAYER_FIGHT = 10 -- the first minute
+local MAX_PLAYER_REPORTS = 36 -- three long fights or more
+local MAX_TIMELINE = 80 -- casts
 
 -- -------------------------------------------------------------------- snapshot pieces
 
@@ -534,13 +540,50 @@ function Probe.Snapshot(why)
 	return lines
 end
 
--- Saves a report (newest last, at most MAX_REPORTS).
-local function Store(lines)
-	local reports = ns.db.probe.reports
-	reports[#reports + 1] = table.concat(lines, "\n")
-	while #reports > MAX_REPORTS do
-		table.remove(reports, 1)
+local fightTexts -- this fight's reports while it runs
+local playerFight -- an enemy player was in this fight
+
+-- Adds a report to a list (newest last), dropping the oldest above max.
+local function Push(list, text, max)
+	list[#list + 1] = text
+	while #list > max do
+		table.remove(list, 1)
 	end
+end
+
+-- Saves a report. In a fight it is also remembered, for KeepPlayerFight.
+local function Store(lines)
+	local text = table.concat(lines, "\n")
+	Push(ns.db.probe.reports, text, MAX_REPORTS)
+	if fightTexts then
+		fightTexts[#fightTexts + 1] = text
+	end
+end
+
+-- An enemy player in the fight? Remembered until it ends (the roster forgets them when they die).
+local function NotePlayer()
+	if fightTexts and not playerFight and ns.Matchup.FightPlayer() then
+		playerFight = true
+	end
+end
+
+-- The fight is over: with an enemy player in it, its reports move to their own list.
+local function KeepPlayerFight()
+	if playerFight and fightTexts then
+		local probe = ns.db.probe
+		probe.playerReports = probe.playerReports or {}
+		local moved = {}
+		for _, text in ipairs(fightTexts) do
+			moved[text] = true
+			Push(probe.playerReports, text, MAX_PLAYER_REPORTS)
+		end
+		for i = #probe.reports, 1, -1 do
+			if moved[probe.reports[i]] then
+				table.remove(probe.reports, i)
+			end
+		end
+	end
+	fightTexts, playerFight = nil, nil
 end
 
 -- Takes and stores a snapshot.
@@ -652,6 +695,7 @@ local TALLY_EVENTS = {
 
 -- Your finished casts this fight by spell ID, and the casts that were cut off (by cast GUID).
 local casts, cutCasts
+local timeline -- the same casts in order: "+3.2s Stormstrike"
 
 -- Turns the event tally into lines.
 local function TallyLines(fightStart)
@@ -675,6 +719,8 @@ local function TallyLines(fightStart)
 		parts[#parts + 1] = D(name or "?") .. "(" .. D(c.id) .. ") x" .. c.n
 	end
 	lines[#lines + 1] = "  your casts: " .. (#parts > 0 and table.concat(parts, ", ") or "none")
+	lines[#lines + 1] = "  your casts in order: "
+		.. (timeline and #timeline > 0 and table.concat(timeline, ", ") or "none")
 	local cut = 0
 	for _ in pairs(cutCasts or {}) do
 		cut = cut + 1
@@ -757,6 +803,14 @@ ns.OnReady(function()
 				if event == "UNIT_SPELLCAST_SUCCEEDED" then
 					local key = (id == nil or ns.IsSecret(id)) and "secret" or id
 					casts[key] = (casts[key] or 0) + 1
+					if #timeline < MAX_TIMELINE then
+						local okN, name = false, nil
+						if key ~= "secret" and C_Spell and type(C_Spell.GetSpellName) == "function" then
+							okN, name = pcall(C_Spell.GetSpellName, key)
+						end
+						timeline[#timeline + 1] = string.format("+%.1fs ", ns.Now() - fightStart)
+							.. (okN and type(name) == "string" and not ns.IsSecret(name) and name or tostring(key))
+					end
 				elseif event == "UNIT_SPELLCAST_INTERRUPTED" then
 					cutCasts[(guid == nil or ns.IsSecret(guid)) and tostring(ns.Now()) or guid] = true
 				end
@@ -793,7 +847,8 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 		return
 	end
 	tally = {}
-	casts, cutCasts = {}, {}
+	casts, cutCasts, timeline = {}, {}, {}
+	fightTexts, playerFight = {}, nil
 	fightStart = ns.Now()
 	fightShots = 0
 	-- Your run speed four times a second: a Hamstring should show as a lower run speed, if the
@@ -803,6 +858,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 	end
 	local lastRun
 	speedTicker = C_Timer.NewTicker(0.25, function()
+		NotePlayer()
 		if not ns.InCombat() or type(_G.GetUnitSpeed) ~= "function" then
 			return
 		end
@@ -847,7 +903,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 		end
 	end)
 	ticker = C_Timer.NewTicker(6, function()
-		if ns.InCombat() and fightShots < PER_FIGHT then
+		if ns.InCombat() and fightShots < (playerFight and PER_PLAYER_FIGHT or PER_FIGHT) then
 			fightShots = fightShots + 1
 			Probe.Take("combat +" .. string.format("%.0f", ns.Now() - fightStart) .. "s")
 		end
@@ -867,13 +923,19 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 		Store(TallyLines(fightStart))
 		tally = nil
 		Probe.Take("combat ended")
+		KeepPlayerFight()
 	end
 end)
 
--- All stored reports as one text, newest first.
+-- All stored reports as one text, newest first (fights with players after the rest).
 function Probe.Text()
-	local reports = ns.db and ns.db.probe.reports or {}
-	local out = { ns.TITLE .. " probe  (" .. #reports .. " reports, newest first)",
+	local reports = {}
+	for _, list in ipairs({ ns.db and ns.db.probe.playerReports or {}, ns.db and ns.db.probe.reports or {} }) do
+		for _, text in ipairs(list) do
+			reports[#reports + 1] = text
+		end
+	end
+	local out = { ns.TITLE .. " probe  (" .. #reports .. " reports, newest first; fights with players last)",
 		"Paste this whole text back to Claude.", "" }
 	for i = #reports, 1, -1 do
 		out[#out + 1] = reports[i]

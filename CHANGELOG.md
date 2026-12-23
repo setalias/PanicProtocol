@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- As Enhancement, the low mana cue now shows in a fight with an enemy player when your mana drops below 30%, while you can still pay for a heal. Settings > Low mana.
+
 ## 0.7.1
 
 ### Fixed

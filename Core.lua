@@ -70,6 +70,8 @@ ns.DEFAULTS = {
 		threshold = 99, -- percent (asked 2026-12-19 "up to 99%"; was 75, before that 35)
 		outOfCombat = true, -- also between fights (asked 2026-12-16: to know when to drink)
 		rate = true, -- mana per second to the right of it (2026-12-17)
+		pvp = true, -- as Enhancement: shows in a fight with an enemy player (2026-12-23)
+		pvpThreshold = 30, -- percent, for that
 		drinkAt = 35, -- percent: between fights below this, a soft gold glow says drink (2026-12-20); 0 = off
 		size = 40,
 		scale = 1,
@@ -207,6 +209,7 @@ ns.DEFAULTS = {
 	probe = {
 		enabled = true, -- records what the game lets addons read, in and out of combat
 		reports = {}, -- newest last
+		playerReports = {}, -- fights with an enemy player, kept apart so monster fights never push them out
 	},
 	log = {},
 }

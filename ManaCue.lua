@@ -1,7 +1,10 @@
 -- PanicProtocol: low mana cue for healer mode (2026-12-12). A small Mana Tide Totem icon
 -- with your mana percent that comes up in a fight when you drop below the threshold (default
 -- 75% since 2026-12-16, was 35%). No glow or flashing, like the low health cue it sits beside.
--- Movable on its own (Unlock, drag "mana"). Only in Restoration mode.
+-- Movable on its own (Unlock, drag "mana").
+--
+-- As Enhancement (asked 2026-12-23, after a Warrior fight ended with too little mana to heal) it
+-- shows only in a fight with an enemy player, below its own line (default 30%).
 --
 -- Your mana is a secret value in combat on Forever, so nothing here compares it in Lua: the game
 -- evaluates curves (UnitPowerPercent with a curve) and the results go straight into colors and
@@ -158,7 +161,17 @@ local function Curves(threshold)
 end
 
 local function Threshold()
-	return math.max(0.05, math.min(0.99, (ns.db.mana.threshold or 99) / 100))
+	local at = ns.Spec.Resto() and (ns.db.mana.threshold or 99) or (ns.db.mana.pvpThreshold or 30)
+	return math.max(0.05, math.min(0.99, at / 100))
+end
+
+-- Does the cue apply right now? Always as Restoration; as Enhancement only while an enemy player
+-- is in your fight.
+local function Wanted()
+	if ns.Spec.Resto() then
+		return true
+	end
+	return ns.db.mana.pvp ~= false and ns.InCombat() and ns.Matchup.FightPlayer() ~= nil
 end
 
 -- Reads a curve at your mana (a secret in combat; only handed on to the game).
@@ -348,7 +361,7 @@ function ManaCue.Refresh()
 		return
 	end
 	local ok, dead = ns.Try(UnitIsDeadOrGhost, "player")
-	if not (ns.db.enabled and db.enabled and ns.Spec.Resto()) or (ok and dead == true) then
+	if not (ns.db.enabled and db.enabled and Wanted()) or (ok and dead == true) then
 		HidePlain()
 		return
 	end
@@ -395,14 +408,14 @@ function ManaCue.Refresh()
 	ShowRate(rate, rate and Eval(rate < -0.5 and curves.down or curves.up))
 end
 
--- Unlocked (true): shows it at full strength with a "mana" label so you can drag it. Only in
--- healer mode: the Enhancement layout has no such piece.
+-- Unlocked (true): shows it at full strength with a "mana" label so you can drag it. As
+-- Enhancement only while its PvP warning is on.
 function ManaCue.SetUnlocked(unlocked)
 	ManaCue.Build()
 	if not f then
 		return
 	end
-	unlocked = unlocked and ns.Spec.Resto() and true or false
+	unlocked = unlocked and (ns.Spec.Resto() or ns.db.mana.pvp ~= false) and true or false
 	mode = unlocked and "unlocked" or "live"
 	f:EnableMouse(unlocked)
 	if unlocked then
@@ -452,7 +465,7 @@ ns.OnReady(function()
 end)
 
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, id)
-	if unit == "player" and ns.Spec.Resto() then
+	if unit == "player" then
 		ManaCue.Spent(id)
 	end
 end)

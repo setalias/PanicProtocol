@@ -429,7 +429,7 @@ end
 Display.SCENES = {
 	{ key = "everything", label = L["Everything"], note = L["Every piece at once."],
 		scene = { key = "ROGUE", grid = true }, shield = true, weapon = true, storm = true, range = true, bolt = true,
-		health = 0.32 },
+		health = 0.32, mana = 0.22 },
 	{ key = "player", label = L["Player fight"], note = L["A Rogue: the full fight grid, Flame Shock first."],
 		scene = { key = "ROGUE", grid = true, glow = { kind = "spell", name = "Flame Shock" } } },
 	{ key = "group", label = L["Group fight"], note = L["A Rogue and a Priest: totems for both."],
@@ -441,6 +441,8 @@ Display.SCENES = {
 		scene = { key = "CASTER", name = "Dustbelcher Mystic", glow = { kind = "totem" } } },
 	{ key = "health", label = L["Low health"], note = L["Below 25% the number turns red."],
 		scene = { key = "WARRIOR", grid = true, glow = {} }, health = 0.18 },
+	{ key = "mana", label = L["Low mana"], note = L["Enhancement in a fight with an enemy player."],
+		scene = { key = "WARRIOR", grid = true, glow = {} }, mana = 0.22 },
 	{ key = "threats", label = L["Monster threats"], note = L["A healer that fears and runs: Tremor first, icons say why."],  -- luacheck: no max line length
 		scene = { key = "CASTER", name = "Scarlet Abbot", traits = { fear = true, heals = true, runner = true },
 			glow = { kind = "totem" } } },

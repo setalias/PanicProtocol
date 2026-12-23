@@ -297,6 +297,7 @@ COMMANDS.probe = ns.Probe and function(arg)
 		window:Show(ns.TITLE .. " probe", ns.Probe.Text())
 	elseif arg == "clear" then
 		ns.db.probe.reports = {}
+		ns.db.probe.playerReports = {}
 		Say("probe reports cleared.")
 	elseif arg == "on" or arg == "off" then
 		ns.db.probe.enabled = arg == "on"

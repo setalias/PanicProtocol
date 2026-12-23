@@ -758,11 +758,11 @@ local function BuildMana(page)
 			ns.ManaCue.Reset()
 		end },
 		{ L["Preview"], 100, function()
-			ns.Display.Show("healer")
+			ns.Display.Show(ns.Spec.Resto() and "healer" or "mana")
 		end },
 	}))
 	page:Section(L["Low mana"])
-	page:Text(L["Restoration only."], 11)
+	page:Text(L["As Restoration always, as Enhancement in a fight with an enemy player."], 11)
 	page:Check(L["Show it"], L["Mana Tide Totem with your mana percent. No flashing."], function()
 		return ns.db.mana.enabled ~= false
 	end, function(v)
@@ -787,6 +787,20 @@ local function BuildMana(page)
 		return ns.db.mana.threshold or 99
 	end, function(v)
 		ns.db.mana.threshold = math.floor(v + 0.5)
+		ns.ManaCue.Apply()
+	end, function(v)
+		return math.floor(v + 0.5) .. "%"
+	end)
+	page:Check(L["Enhancement in PvP"], L["In a fight with an enemy player, warns you while you can still pay for a heal."], function()  -- luacheck: no max line length
+		return ns.db.mana.pvp ~= false
+	end, function(v)
+		ns.db.mana.pvp = v and true or false
+		ns.ManaCue.Refresh()
+	end)
+	page:Slider(L["Enhancement in PvP: show below"], nil, 10, 99, 1, function()
+		return ns.db.mana.pvpThreshold or 30
+	end, function(v)
+		ns.db.mana.pvpThreshold = math.floor(v + 0.5)
 		ns.ManaCue.Apply()
 	end, function(v)
 		return math.floor(v + 0.5) .. "%"
@@ -1109,7 +1123,7 @@ local PAGES = {
 		db = DB("shield") },
 	{ key = "health", label = L["Low health"], subtitle = L["Your health percent, where you are looking, when it drops."],
 		build = BuildHealth },
-	{ key = "mana", label = L["Low mana"], subtitle = L["Healer mode: your mana percent when it runs low."],
+	{ key = "mana", label = L["Low mana"], subtitle = L["Your mana percent when it runs low."],
 		build = BuildMana },
 	{ key = "alerts", label = L["Fight alerts"], subtitle = L["Break free with your trinket, a new enemy joining."],
 		build = BuildFightAlerts },
