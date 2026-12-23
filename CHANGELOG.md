@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1
 
 ### Fixed
 - The shield popup could show in a fight while your Water or Lightning Shield was up. It now keeps following your shield when the game rebuilds its Cooldown Manager icons mid-fight, no longer goes by the other shield's icon, and no longer calls the shield gone when the game only hides your buffs.
