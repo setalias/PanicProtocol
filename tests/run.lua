@@ -2412,6 +2412,8 @@ do
 	ns.Spec.Resto = function() return false end
 	UnitPowerMax = function() return 1000 end
 	UnitPower = function() return 250 end
+	local hadTargetP = state.target
+	state.target = nil
 	for guid in pairs(M.roster) do M.roster[guid] = nil end
 	state.combat = true
 	ns.ManaCue.Refresh()
@@ -2433,6 +2435,32 @@ do
 	ns.ManaCue.SetUnlocked(true)
 	Check("Enhancement unlocked: shown to drag", ns.ManaCue.shown == true)
 	ns.ManaCue.SetUnlocked(false)
+
+	state.target = hadTargetP
+	-- A battleground: the class and GUID are hidden, the enemy player still counts.
+	do
+		local wasT, wasClassFn, wasGuidFn = state.target, UnitClass, UnitGUID
+		local wasE, wasP, wasA = UnitExists, UnitIsPlayer, UnitCanAttack
+		for guid in pairs(M.roster) do M.roster[guid] = nil end
+		state.now = state.now + 60
+		state.combat = true
+		UnitClass = function() return SECRET, SECRET, SECRET end
+		UnitGUID = function() return SECRET end
+		UnitExists = function(u) return u == "player" or u == "nameplate1" end
+		UnitIsPlayer = function() return true end
+		UnitCanAttack = function() return true end
+		Check("hidden class: no fight player by class", M.FightPlayer() == nil)
+		Check("hidden class: an enemy player is in the fight", M.PlayerInFight() == true)
+		ns.ManaCue.Refresh()
+		Check("battleground, mana 25%: cue shows", ns.ManaCue.shown == true)
+		UnitExists = function(u) return u == "player" end
+		state.now = state.now + 11
+		Check("11 s without an enemy player: over", M.PlayerInFight() == false)
+		state.combat = false
+		M.PlayerInFight()
+		state.target, UnitClass, UnitGUID = wasT, wasClassFn, wasGuidFn
+		UnitExists, UnitIsPlayer, UnitCanAttack = wasE, wasP, wasA
+	end
 
 	local wasTicker = C_Timer.NewTicker
 	local ticks = {}

@@ -1488,6 +1488,40 @@ function Matchup.FightPlayer()
 	return best
 end
 
+-- Is an enemy player in your fight? In battlegrounds the game hides enemy classes and GUIDs in a
+-- fight (probe 2026-12-23, Warsong Gulch), so the roster stays empty there. Whether a unit is an
+-- enemy player still reads, so your target and the nameplates answer instead.
+local PLAYER_KEEP = 10 -- seconds an enemy player counts after you last saw one
+local playerSeen, playerLook = -100, -100
+function Matchup.PlayerInFight()
+	if not ns.InCombat() then
+		playerSeen, playerLook = -100, -100
+		return false
+	end
+	if Matchup.FightPlayer() then
+		return true
+	end
+	local now = ns.Now()
+	if now - playerLook >= 0.5 then
+		playerLook = now
+		local function Enemy(unit)
+			return Plain(UnitExists, unit) and Plain(UnitIsPlayer, unit) and Plain(UnitCanAttack, "player", unit)
+				and not Plain(UnitIsDead, unit)
+		end
+		local found = Enemy("target")
+		for i = 1, 40 do
+			if found then
+				break
+			end
+			found = Enemy("nameplate" .. i)
+		end
+		if found then
+			playerSeen = now
+		end
+	end
+	return now - playerSeen <= PLAYER_KEEP
+end
+
 -- The enemy a healer's totems answer: your own hostile target, else (setting, on by default)
 -- your focus's target (asked 2026-12-19: "in groups I'm often not the one targeting"), so with
 -- the tank as focus the totems follow what the tank is on. nil when neither is a live enemy.

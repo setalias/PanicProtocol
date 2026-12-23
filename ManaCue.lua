@@ -171,7 +171,7 @@ local function Wanted()
 	if ns.Spec.Resto() then
 		return true
 	end
-	return ns.db.mana.pvp ~= false and ns.InCombat() and ns.Matchup.FightPlayer() ~= nil
+	return ns.db.mana.pvp ~= false and ns.InCombat() and ns.Matchup.PlayerInFight()
 end
 
 -- Reads a curve at your mana (a secret in combat; only handed on to the game).

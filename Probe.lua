@@ -562,7 +562,7 @@ end
 
 -- An enemy player in the fight? Remembered until it ends (the roster forgets them when they die).
 local function NotePlayer()
-	if fightTexts and not playerFight and ns.Matchup.FightPlayer() then
+	if fightTexts and not playerFight and ns.Matchup.PlayerInFight() then
 		playerFight = true
 	end
 end
