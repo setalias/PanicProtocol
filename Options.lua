@@ -915,20 +915,20 @@ local function BuildTracking(page)
 	page:Section(L["Minimap"])
 	page:Check(L["Show herb range"],
 		L["A circle on the minimap while Find Herbs is on. Herbs inside it show up."], function()
-		return ns.db.tracking.range ~= false
+		return ns.db.tracking.herbRing == true
 	end, function(v)
-		ns.db.tracking.range = v and true or false
+		ns.db.tracking.herbRing = v and true or false
 		ns.HerbRing.Refresh()
 	end)
-	page:Slider(L["Range"], L["About 100 yards. Change it if herbs show up sooner or later."], 50, 150, 5, function()
-		return ns.db.tracking.rangeYards or 100
+	page:Slider(L["Range"], L["About 183 yards. Change it if herbs show up sooner or later."], 50, 230, 1, function()
+		return ns.db.tracking.herbYards or 183
 	end, function(v)
-		ns.db.tracking.rangeYards = math.floor(v + 0.5)
+		ns.db.tracking.herbYards = math.floor(v + 0.5)
 		ns.HerbRing.Refresh()
 	end, function(v)
 		return L["%d yd"]:format(math.floor(v + 0.5))
 	end, function()
-		return ns.db.tracking.range ~= false
+		return ns.db.tracking.herbRing == true
 	end)
 end
 

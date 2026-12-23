@@ -1950,6 +1950,8 @@ do
 	C_Minimap = { GetNumTrackingTypes = function() return 1 end, GetTrackingInfo = function() return herbs end,
 		GetViewRadius = function() return view end }
 	local R = ns.HerbRing
+	Check("ring: off by default, 183 yards", ns.db.tracking.herbRing == false and ns.db.tracking.herbYards == 183)
+	ns.db.tracking.herbRing = true
 	Check("ring: half the way out at 100 of 200 yards", R.Radius(100, 200, 140) == 35)
 	Check("ring: none when all of the minimap is in range", R.Radius(100, 66, 140) == nil)
 	R.Refresh()
@@ -1968,10 +1970,9 @@ do
 	view = SECRET
 	R.Refresh()
 	Check("ring: line hidden on an unreadable zoom", not R.frame.line.shown)
-	ns.db.tracking.range = false
+	ns.db.tracking.herbRing = false
 	R.Refresh()
 	Check("ring: hidden when turned off", not R.frame.shown)
-	ns.db.tracking.range = true
 	C_Minimap, Minimap = wasMinimap, wasMap
 end
 

@@ -113,8 +113,8 @@ ns.DEFAULTS = {
 		herbs = true,
 		minerals = true,
 		instances = false, -- also in dungeons and raids
-		range = true, -- a ring on the minimap as far out as Find Herbs shows herbs (2026-12-23)
-		rangeYards = 100, -- its radius
+		herbRing = false, -- a ring on the minimap as far out as Find Herbs shows herbs (2026-12-23)
+		herbYards = 183, -- its radius (measured in game 2026-12-23: between 180 and 185)
 		scale = 1,
 		point = nil, -- default: above the shield popup's spot
 	},
