@@ -1942,6 +1942,39 @@ do
 	ns.TrackingCue.Refresh()
 end
 
+-- Herb range ring: on the minimap while Find Herbs is on, sized to the zoom.
+do
+	local herbs = { name = "Find Herbs", active = false, spellID = 2383 }
+	local view, wasMinimap, wasMap = 200, C_Minimap, Minimap
+	Minimap = setmetatable({ GetWidth = function() return 140 end }, { __index = Obj() })
+	C_Minimap = { GetNumTrackingTypes = function() return 1 end, GetTrackingInfo = function() return herbs end,
+		GetViewRadius = function() return view end }
+	local R = ns.HerbRing
+	Check("ring: half the way out at 100 of 200 yards", R.Radius(100, 200, 140) == 35)
+	Check("ring: none when all of the minimap is in range", R.Radius(100, 66, 140) == nil)
+	R.Refresh()
+	Check("ring: hidden while Find Herbs is off", not (R.frame and R.frame.shown))
+	herbs.active = true
+	R.Refresh()
+	Check("ring: shown while Find Herbs is on", R.frame and R.frame.shown and R.frame.line.shown)
+	herbs.active, state.combat = SECRET, true
+	R.Refresh()
+	Check("ring: an unreadable tracking in a fight keeps it", R.frame.shown)
+	state.combat = false
+	herbs.active = true
+	view = 66
+	R.Refresh()
+	Check("ring: line hidden when zoomed in", R.frame.shown and not R.frame.line.shown)
+	view = SECRET
+	R.Refresh()
+	Check("ring: line hidden on an unreadable zoom", not R.frame.line.shown)
+	ns.db.tracking.range = false
+	R.Refresh()
+	Check("ring: hidden when turned off", not R.frame.shown)
+	ns.db.tracking.range = true
+	C_Minimap, Minimap = wasMinimap, wasMap
+end
+
 -- Battlegrounds as Enhancement: one set of totems, the target's class swaps one of them.
 do
 	local wasInstance, wasSpec, wasClass, wasPlayer = IsInInstance, ns.Spec.Resto, UnitClass, UnitIsPlayer

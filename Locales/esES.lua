@@ -461,4 +461,9 @@ ns.AddLocale("esES", {
 	["The Ankh pops up when you carry none for Reincarnation."] = "El ankh aparece cuando no llevas ninguno para Reencarnación.",
 	["Out of Ankhs? A reminder before the next pull."] = "¿Sin ankhs? Un aviso antes del próximo pull.",
 	["Shield gone, weapon buff running out, no Ankh."] = "Escudo perdido, mejora de arma acabándose, sin ankh.",
+	["Show herb range"] = "Mostrar el alcance de las hierbas",
+	["A circle on the minimap while Find Herbs is on. Herbs inside it show up."] = "Un círculo en el minimapa mientras la búsqueda de hierbas está activa. Las hierbas de dentro aparecen.",
+	["Range"] = "Alcance",
+	["About 100 yards. Change it if herbs show up sooner or later."] = "Unos 100 metros. Cámbialo si las hierbas aparecen antes o después.",
+	["%d yd"] = "%d m",
 })

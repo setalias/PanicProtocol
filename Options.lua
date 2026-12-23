@@ -912,6 +912,24 @@ local function BuildTracking(page)
 		ns.db.tracking.scale = Round(v)
 		ns.TrackingCue.Place()
 	end, Percent)
+	page:Section(L["Minimap"])
+	page:Check(L["Show herb range"],
+		L["A circle on the minimap while Find Herbs is on. Herbs inside it show up."], function()
+		return ns.db.tracking.range ~= false
+	end, function(v)
+		ns.db.tracking.range = v and true or false
+		ns.HerbRing.Refresh()
+	end)
+	page:Slider(L["Range"], L["About 100 yards. Change it if herbs show up sooner or later."], 50, 150, 5, function()
+		return ns.db.tracking.rangeYards or 100
+	end, function(v)
+		ns.db.tracking.rangeYards = math.floor(v + 0.5)
+		ns.HerbRing.Refresh()
+	end, function(v)
+		return L["%d yd"]:format(math.floor(v + 0.5))
+	end, function()
+		return ns.db.tracking.range ~= false
+	end)
 end
 
 -- Tank focus popup (2026-12-19).
@@ -1180,6 +1198,7 @@ local function ApplyAll()
 		{ ns.Keybinds, "Scan" }, { ns.TotemRange, "Build" }, { ns.Display, "ApplyScales" }, { ns.AlertMover, "Apply" },
 		{ ns.CDM, "ApplyHide" }, { ns.StormAura, "Build" }, { ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" },
 		{ ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" }, { ns.FightAlerts, "Place" }, { ns.TrackingCue, "Place" },
+		{ ns.HerbRing, "Refresh" },
 		{ ns.FoodCue, "Place" }, { ns.AnkhCue, "Place" }, { ns.TankCue, "Place" },
 		{ ns.TotemPicker, "Rebuild" }, { ns.TotemPicker, "Place" },
 		{ ns.TotemPicker, "ApplyFade" }, { ns.HUD, "PlaceGroup" }, { ns.HUD, "ApplyClicks" }, { ns.HUD, "Relayout" },

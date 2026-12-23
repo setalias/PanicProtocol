@@ -48,6 +48,7 @@ AlertMover.lua
 HealthCue.lua
 ManaCue.lua
 TrackingCue.lua
+HerbRing.lua
 FoodCue.lua
 AnkhCue.lua
 TankCue.lua
