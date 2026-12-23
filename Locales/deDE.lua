@@ -48,6 +48,7 @@ ns.AddLocale("deDE", {
 	["Can't be interrupted  |  "] = "Nicht unterbrechbar  |  ",
 	["Caster monster"] = "Zauberwirker",
 	["Caster monsters (PvE)"] = "Zauberwirker (PvE)",
+	["Battlegrounds"] = "Schlachtfelder",
 	["Casts the imbue you used last."] = "Wirkt den zuletzt genutzten Waffenbuff.",
 	["Class"] = "Klasse",
 	["Click a HUD icon to cast it. In a fight every totem and shock keeps one spot (the game locks clickable buttons in combat); what is lit and ranked follows who you are fighting."] = "Klicke ein HUD-Symbol, um es zu wirken. Im Kampf behält jedes Totem und jeder Schock seinen Platz (das Spiel sperrt klickbare Buttons im Kampf); was leuchtet und in welcher Reihenfolge, richtet sich nach deinem Gegner.",

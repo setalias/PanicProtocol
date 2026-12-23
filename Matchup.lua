@@ -142,6 +142,16 @@ Matchup.PROFILES = {
 		offense = { "Stormstrike", "Earth Shock", "Flame Shock", "Frost Shock" },
 		survival = SURVIVE,
 	},
+	-- Battlegrounds, as Enhancement (asked 2026-12-23: Healing Stream for water, not Mana Spring).
+	-- These four stand whoever is around you; an enemy player you target swaps one of them
+	-- (BATTLEGROUND_ANSWER). Windfury is here for the players around you.
+	BATTLEGROUND = {
+		plan = L["Stormstrike, then shock"],
+		totems = { "Healing Stream Totem", "Strength of Earth Totem", "Windfury Totem", "Searing Totem" },
+		priority = { "Stormstrike", "Earth Shock" },
+		offense = { "Stormstrike", "Earth Shock", "Flame Shock", "Frost Shock" },
+		survival = SURVIVE,
+	},
 	-- Healer mode (Restoration, 2026-12-12): the totems are for your own party of five, and
 	-- the spell row is what a healer times, not shocks. Which of the two applies follows who is
 	-- in your party (Matchup.HealKey). No fire totem by default: it would cost mana every minute.
@@ -187,8 +197,8 @@ function Matchup.HealKey()
 	return "HEALCASTER"
 end
 
--- The monster matchups (not player classes).
-Matchup.MONSTER = { FIGHT = true, CASTER = true }
+-- The matchups that are not a player class: monsters, and a battleground with no enemy player targeted.
+Matchup.MONSTER = { FIGHT = true, CASTER = true, BATTLEGROUND = true }
 -- Monster classes that cast (classic monsters are Warrior, Paladin, Rogue or Mage).
 local CASTER_CLASS = { MAGE = true, PRIEST = true, WARLOCK = true, SHAMAN = true, DRUID = true }
 
@@ -586,7 +596,8 @@ end
 function Matchup.Advice(key, known, current)
 	known = known or Matchup.Known
 	local weights = {}
-	if not ns.versus and not Matchup.HEAL[key] then -- a pinned matchup stands alone; so does your party's
+	-- A pinned matchup stands alone; so do your party's and a battleground's totems.
+	if not ns.versus and not Matchup.HEAL[key] and not (current and current.battleground) then
 		for class, n in pairs(Matchup.RosterClasses()) do
 			weights[class] = n
 		end
@@ -661,6 +672,9 @@ function Matchup.TotemKit(known)
 	end
 	keys[#keys + 1] = "FIGHT"
 	keys[#keys + 1] = "CASTER"
+	if Matchup.InBattleground() then
+		keys[#keys + 1] = "BATTLEGROUND"
+	end
 	for _, class in ipairs(keys) do
 		for _, pick in ipairs(Matchup.Profile(class).totems) do
 			local name = Matchup.Pick(pick, known)
@@ -694,8 +708,8 @@ end
 -- The totem to drop for an element right now: the fight's advice for that element, else the
 -- one you dropped last there, else nil.
 function Matchup.TotemFor(element)
-	local _, key = Matchup.Current()
-	for _, name in ipairs(Matchup.Advice(key)) do
+	local profile, key = Matchup.Current()
+	for _, name in ipairs(Matchup.Advice(key, nil, profile)) do
 		if TOTEM_ELEMENT[name] == element then
 			return name
 		end
@@ -1373,6 +1387,45 @@ ns.On("GROUP_ROSTER_UPDATE", function()
 	end
 end)
 
+-- True inside a battleground (not an arena, not a fight between players in the open world).
+function Matchup.InBattleground()
+	local ok, _, kind = pcall(_G.IsInInstance)
+	return ok and not ns.IsSecret(kind) and kind == "pvp"
+end
+
+-- The one totem an enemy class swaps in while you target it in a battleground.
+local BATTLEGROUND_ANSWER = {
+	ROGUE = "Poison Cleansing Totem", HUNTER = "Poison Cleansing Totem", MAGE = "Grounding Totem",
+	PRIEST = "Tremor Totem", WARLOCK = "Tremor Totem", WARRIOR = "Earthbind Totem",
+}
+
+-- A battleground's matchup: profile, key. Your battleground totems, with the target class's
+-- answer first in place of the one of its element; plan and shocks are that class's. Only the
+-- target counts: with ten enemies in view, blending every class would never leave your own four.
+function Matchup.ForBattleground(t)
+	local base = Matchup.Profile("BATTLEGROUND")
+	local class = t.player and t.hostile and t.class
+	if not (class and Matchup.PROFILES[class]) then
+		local p = setmetatable({}, { __index = ForTarget(base, t) })
+		p.battleground = true
+		return p, "BATTLEGROUND"
+	end
+	local answer = BATTLEGROUND_ANSWER[class]
+	if answer and not Matchup.Known(answer) then
+		answer = nil -- not learned yet: your own totem stays
+	end
+	local totems = { answer }
+	for _, name in ipairs(base.totems) do
+		if not answer or TOTEM_ELEMENT[name] ~= TOTEM_ELEMENT[answer] then
+			totems[#totems + 1] = name
+		end
+	end
+	local p = setmetatable({}, { __index = Matchup.Profile(class) })
+	p.totems = totems
+	p.battleground = true
+	return p, class
+end
+
 function Matchup.Current()
 	local t = Matchup.ReadTarget()
 	local pinned = ns.versus -- pinned for this session only
@@ -1393,6 +1446,10 @@ function Matchup.Current()
 		Matchup.LogHealerSource(foe, heal, player)
 		heal = Matchup.WithCleansing(heal, Matchup.Ailments())
 		return heal, key, t
+	end
+	if Matchup.InBattleground() then
+		local p, key = Matchup.ForBattleground(t)
+		return p, key, t
 	end
 	local p, key, target = Matchup.ForEnemy(t)
 	if Matchup.MONSTER[key] then -- packs of monsters, not enemy players

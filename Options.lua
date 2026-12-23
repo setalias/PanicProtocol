@@ -197,6 +197,8 @@ local function ClassLabel(key)
 		return L["Melee monsters (PvE)"]
 	elseif key == "CASTER" then
 		return L["Caster monsters (PvE)"]
+	elseif key == "BATTLEGROUND" then
+		return L["Battlegrounds"]
 	elseif key == "HEALMELEE" then
 		return L["Healing: melee group"]
 	elseif key == "HEALCASTER" then
@@ -338,6 +340,7 @@ local function BuildMatchups(page)
 		end
 		list[#list + 1] = { "FIGHT", ClassLabel("FIGHT") }
 		list[#list + 1] = { "CASTER", ClassLabel("CASTER") }
+		list[#list + 1] = { "BATTLEGROUND", ClassLabel("BATTLEGROUND") }
 		list[#list + 1] = { "HEALMELEE", ClassLabel("HEALMELEE") }
 		list[#list + 1] = { "HEALCASTER", ClassLabel("HEALCASTER") }
 		return list

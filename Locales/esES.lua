@@ -48,6 +48,7 @@ ns.AddLocale("esES", {
 	["Can't be interrupted  |  "] = "No interrumpible  |  ",
 	["Caster monster"] = "Monstruo lanzador",
 	["Caster monsters (PvE)"] = "Monstruos lanzadores (JcE)",
+	["Battlegrounds"] = "Campos de batalla",
 	["Casts the imbue you used last."] = "Lanza el último encantamiento de arma que usaste.",
 	["Class"] = "Clase",
 	["Click a HUD icon to cast it. In a fight every totem and shock keeps one spot (the game locks clickable buttons in combat); what is lit and ranked follows who you are fighting."] = "Haz clic en un icono del HUD para lanzarlo. En combate cada tótem y choque mantiene su sitio (el juego bloquea los botones clicables en combate); lo que se ilumina y su orden dependen de contra quién luchas.",

@@ -1942,6 +1942,61 @@ do
 	ns.TrackingCue.Refresh()
 end
 
+-- Battlegrounds as Enhancement: one set of totems, the target's class swaps one of them.
+do
+	local wasInstance, wasSpec, wasClass, wasPlayer = IsInInstance, ns.Spec.Resto, UnitClass, UnitIsPlayer
+	local wasTarget, wasVersus, wasCombat = state.target, ns.versus, state.combat
+	local class, kind, learned = nil, "pvp", {}
+	IsInInstance = function() return kind ~= "none", kind end
+	ns.Spec.Resto = function() return false end
+	UnitClass = function() return class, class end
+	UnitIsPlayer = function() return true end
+	ns.versus, state.combat = nil, false
+	for _, n in ipairs({ "Healing Stream Totem", "Mana Spring Totem", "Strength of Earth Totem", "Windfury Totem",
+		"Searing Totem", "Grounding Totem", "Tremor Totem", "Earthbind Totem", "Poison Cleansing Totem" }) do
+		learned[n] = state.known[n] or false
+		IDS[n] = IDS[n] or (72000 + #n)
+		state.known[n] = true
+	end
+	for i = 1, 5 do M.roster["Player-BG" .. i] = { class = "MAGE", seen = state.now } end
+	local function Totems()
+		local p, k = M.Current()
+		return table.concat(M.Advice(k, nil, p), ","), k
+	end
+	local function Is(name, want, wantKey)
+		local got, k = Totems()
+		Check("battleground, " .. name, (got == want and k == wantKey) or print_real(got, k))
+	end
+	local SET = "Healing Stream Totem,Strength of Earth Totem,Windfury Totem,Searing Totem"
+	state.target = false
+	Is("no target: your set, Healing Stream for water", SET, "BATTLEGROUND")
+	Check("battleground: the water totem is Healing Stream", M.TotemFor("water") == "Healing Stream Totem")
+	state.target = true
+	class = "PALADIN"
+	Is("Paladin: your set", SET, "PALADIN")
+	class = "ROGUE"
+	Is("Rogue: Poison Cleansing for water", "Poison Cleansing Totem,Strength of Earth Totem,Windfury Totem,Searing Totem", "ROGUE")
+	class = "MAGE"
+	Is("Mage: Grounding for air", "Grounding Totem,Healing Stream Totem,Strength of Earth Totem,Searing Totem", "MAGE")
+	class = "WARLOCK"
+	Is("Warlock: Tremor for earth", "Tremor Totem,Healing Stream Totem,Windfury Totem,Searing Totem", "WARLOCK")
+	state.known["Tremor Totem"] = nil
+	Is("Tremor not learned: your set", SET, "WARLOCK")
+	state.known["Tremor Totem"] = true
+	ns.HUD.Relayout()
+	ns.Display.Refresh()
+	kind = "none"
+	Check("open world: the Warlock matchup's own totems", M.Current().battleground == nil)
+	kind = "pvp"
+	ns.Spec.Resto = function() return true end
+	Check("battleground as Restoration: still the healer strip", M.HEAL[select(2, M.Current())] == true)
+	for i = 1, 5 do M.roster["Player-BG" .. i] = nil end
+	for n, was in pairs(learned) do state.known[n] = was or nil end
+	IsInInstance, ns.Spec.Resto, UnitClass, UnitIsPlayer = wasInstance, wasSpec, wasClass, wasPlayer
+	state.target, ns.versus, state.combat = wasTarget, wasVersus, wasCombat
+	ns.HUD.Relayout()
+end
+
 -- Fight alerts: break free only with a trinket that frees you, new enemy after the first second.
 do
 	local HUD, FA = ns.HUD, ns.FightAlerts
