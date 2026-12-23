@@ -191,6 +191,8 @@ ns.AddLocale("frFR", {
 	["Show the HUD"] = "Afficher le HUD",
 	["Show when targeting an enemy"] = "Afficher en ciblant un ennemi",
 	["Show when you start an attack"] = "Afficher quand vous attaquez",
+	["Show when an enemy player targets you"] = "Afficher quand un joueur ennemi vous cible",
+	["Before the fight, with the totems for their class. It sees enemies whose nameplate is up."] = "Avant le combat, avec les totems adaptés à sa classe. Voit les ennemis dont la barre de nom est affichée.",
 	["Shows the HUD and every cue, again to close"] = "Affiche le HUD et tous les signaux, répétez pour fermer",
 	["Shows the key from your action bars in each icon's corner."] = "Affiche la touche de vos barres d'action dans le coin de chaque icône.",
 	["Shows while Stormstrike is on your target, so you shock next."] = "S'affiche tant que Frappe-tempête est sur votre cible, pour enchaîner sur un horion.",

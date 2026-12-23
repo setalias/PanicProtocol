@@ -1922,6 +1922,9 @@ local function Wanted(combat, target)
 	if db.showOnPull ~= false and ns.Now() < pullUntil and target.exists and target.hostile then
 		return true -- you have started an attack spell on it: the fight is about to start
 	end
+	if Matchup.Incoming() then
+		return true -- an enemy player has you targeted
+	end
 	-- Any enemy you target (2026-12-11: see what to drop before you engage), not critters or corpses.
 	-- As Restoration also the enemy your focus targets (2026-12-19: "come up when the target
 	-- targets, not when I start acting"), within the same "follow your focus's target" setting.

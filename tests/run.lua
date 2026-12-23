@@ -2031,6 +2031,100 @@ do
 	ns.HUD.Relayout()
 end
 
+-- An enemy player targets you before the fight: their class's totems, in the button too.
+do
+	local wasInstance, wasSpec, wasClass, wasPlayer = IsInInstance, ns.Spec.Resto, UnitClass, UnitIsPlayer
+	local wasExists, wasGUID, wasUnit = UnitExists, UnitGUID, UnitIsUnit
+	local wasTarget, wasVersus, wasCombat, wasStanding = state.target, ns.versus, state.combat, M.dropped
+	local learned, plate, onMe, targetPlayer, kind = {}, true, true, false, "none"
+	IsInInstance = function() return kind ~= "none", kind end
+	ns.Spec.Resto = function() return false end
+	UnitExists = function(u) return u == "player" or (u == "target" and state.target) or (u == "nameplate7" and plate) end
+	UnitGUID = function(u) return u == "nameplate7" and "Player-Coming" or u == "target" and "Creature-1" or nil end
+	UnitClass = function(u)
+		if u == "nameplate7" then return "Priest", "PRIEST" end
+		return "Warrior", "WARRIOR"
+	end
+	UnitIsPlayer = function(u) return u == "nameplate7" or (u == "target" and targetPlayer) end
+	UnitIsUnit = function(a, b) return a == "nameplate7target" and b == "player" and onMe end
+	ns.versus, state.combat, M.dropped = nil, false, {}
+	for _, n in ipairs({ "Healing Stream Totem", "Mana Spring Totem", "Strength of Earth Totem", "Windfury Totem",
+		"Searing Totem", "Grounding Totem", "Tremor Totem", "Earthbind Totem", "Disease Cleansing Totem",
+		"Grace of Air Totem" }) do
+		learned[n] = state.known[n] or false
+		IDS[n] = IDS[n] or (73000 + #n)
+		state.known[n] = true
+	end
+	local function Look()
+		state.now = state.now + 0.6
+		ns.HUD.Refresh(state.combat)
+		ns.TotemPicker.RefreshSequence()
+		return ns.TotemPicker.seqMacro or ""
+	end
+	local PRIEST = "Tremor Totem, Grounding Totem, Disease Cleansing Totem, Searing Totem"
+	state.now = state.now + 60
+	Fire("PLAYER_REGEN_ENABLED")
+	onMe, state.target = false, false
+	Look()
+	Check("an enemy Priest near you, not on you: the HUD stays down", M.Incoming() == nil and not ns.HUD.Up())
+	onMe = true
+	local macro = Look()
+	Check("he targets you: the HUD is up on Priest", ns.HUD.Up() and select(2, M.Current()) == "PRIEST")
+	Check("he targets you: Tremor first in the button", macro:find(PRIEST, 1, true) ~= nil or print_real(macro))
+	state.target = true
+	macro = Look()
+	Check("a monster targeted: still the Priest's totems", macro:find(PRIEST, 1, true) ~= nil or print_real(macro))
+	targetPlayer = true
+	Look()
+	Check("an enemy player you target yourself wins", select(2, M.Current()) == "WARRIOR")
+	targetPlayer = false
+	-- Half way through a monster's totems when he targets you: the button starts over with his.
+	onMe = false
+	state.now = state.now + 60
+	macro = Look()
+	Check("he looks away: the monster's totems after a while", macro:find("Searing Totem, ", 1, true) ~= nil
+		and not macro:find("Tremor", 1, true) or print_real(macro))
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-2", IDS["Searing Totem"])
+	onMe = true
+	macro = Look()
+	Check("targeted mid-sequence: the Priest's totems", macro:find("castsequence reset=30/combat Tremor Totem", 1, true) ~= nil
+		or print_real(macro))
+	-- The fight starts: his plate is gone, his class stays.
+	state.target, state.combat, plate = false, true, false
+	Fire("PLAYER_REGEN_DISABLED")
+	state.now = state.now + 5
+	Check("in the fight with no target: still Priest", select(2, M.Current()) == "PRIEST")
+	kind = "pvp"
+	local p = M.Current()
+	Check("battleground: his answer in your battleground set", p.battleground and p.totems[1] == "Tremor Totem"
+		and p.totems[2] == "Healing Stream Totem")
+	kind = "none"
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Check("after the fight: forgotten", M.Incoming() == nil)
+	plate, ns.db.hud.showOnTargeted = true, false
+	Look()
+	Check("turned off: nothing", M.Incoming() == nil and not ns.HUD.Up())
+	ns.db.hud.showOnTargeted = true
+	-- As Restoration: his answers first, then your party's.
+	ns.Spec.Resto = function() return true end
+	state.target = false
+	Look()
+	local heal, healKey = M.Current()
+	Check("Restoration: Tremor first, the healer strip stays", M.HEAL[healKey] and heal.totems[1] == "Tremor Totem"
+		and ns.HUD.Up() or print_real(healKey, heal.totems[1]))
+	ns.Spec.Resto = function() return false end
+	plate = false
+	state.now = state.now + 60
+	Look()
+	for n, was in pairs(learned) do state.known[n] = was or nil end
+	IsInInstance, ns.Spec.Resto, UnitClass, UnitIsPlayer = wasInstance, wasSpec, wasClass, wasPlayer
+	UnitExists, UnitGUID, UnitIsUnit = wasExists, wasGUID, wasUnit
+	state.target, ns.versus, state.combat, M.dropped = wasTarget, wasVersus, wasCombat, wasStanding
+	for guid in pairs(M.roster) do M.roster[guid] = nil end
+	ns.HUD.Relayout()
+end
+
 -- Fight alerts: break free only with a trinket that frees you, new enemy after the first second.
 do
 	local HUD, FA = ns.HUD, ns.FightAlerts
@@ -2534,6 +2628,7 @@ end
 
 for i = #ns.db.log, 1, -1 do -- (the healer totem source line is information, not an error)
 	if ns.db.log[i]:find("Healer totems from ", 1, true) or ns.db.log[i]:find("Pack of ", 1, true)
+		or ns.db.log[i]:find("Targeted by an enemy ", 1, true)
 		or ns.db.log[i]:find("Shield popup: ", 1, true) then table.remove(ns.db.log, i) end
 end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))

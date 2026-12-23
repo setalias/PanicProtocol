@@ -215,6 +215,8 @@ local function BuildHUD(page)
 		L["Out of combat too, so you can drop the right totems before the fight."], Apply)
 	page:Toggle("showOnPull", L["Show when you start an attack"],
 		L["Out of combat, the HUD comes up as soon as you start casting an attack spell at an enemy."])
+	page:Toggle("showOnTargeted", L["Show when an enemy player targets you"],
+		L["Before the fight, with the totems for their class. It sees enemies whose nameplate is up."], Apply)
 	page:Dropdown(L["Matchup"], L["Auto follows your target's class. A pick lasts until your next /reload."], function()
 		local list = { { "auto", L["Auto (target's class)"] } }
 		for _, class in ipairs(ns.Matchup.CLASSES) do

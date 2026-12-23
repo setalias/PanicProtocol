@@ -191,6 +191,8 @@ ns.AddLocale("deDE", {
 	["Show the HUD"] = "HUD anzeigen",
 	["Show when targeting an enemy"] = "Zeigen, wenn du einen Feind anvisierst",
 	["Show when you start an attack"] = "Zeigen, wenn du angreifst",
+	["Show when an enemy player targets you"] = "Zeigen, wenn ein feindlicher Spieler dich anvisiert",
+	["Before the fight, with the totems for their class. It sees enemies whose nameplate is up."] = "Vor dem Kampf, mit den Totems für seine Klasse. Erkennt Feinde, deren Namensplakette zu sehen ist.",
 	["Shows the HUD and every cue, again to close"] = "Zeigt das HUD und alle Hinweise, nochmal zum Schließen",
 	["Shows the key from your action bars in each icon's corner."] = "Zeigt die Taste aus deinen Aktionsleisten in der Ecke jedes Symbols.",
 	["Shows while Stormstrike is on your target, so you shock next."] = "Erscheint, solange Sturmschlag auf deinem Ziel ist, damit du als Nächstes schockst.",

@@ -700,6 +700,7 @@ local seqList = {} -- the totems in the macro now (English names)
 local seqStep = 1 -- which one the next press drops (from your own casts)
 local seqLast = 0 -- when you last dropped one of them
 local seqDragging = false
+local seqComing -- the class that had you targeted when the list was made
 local SEQ_RESET = 30 -- seconds without a press before the sequence starts over (macro reset=30)
 Picker.seqList = seqList
 
@@ -869,7 +870,11 @@ function Picker.RefreshSequence(fighting)
 	end
 	-- Mid-sequence the list holds: the totems you just dropped change the advice, and a new
 	-- macro would start the game's sequence over (2026-12-12: the 4th never dropped).
-	local list = seqStep > 1 and seqList or Picker.SequenceTotems()
+	-- Unless an enemy player has just targeted you: then their totems matter more than the rest
+	-- of the old ones, and the button starts over with them (2026-12-23).
+	local coming = ns.Matchup.Incoming()
+	local list = (seqStep > 1 and not (coming and not seqComing)) and seqList or Picker.SequenceTotems()
+	seqComing = coming
 	local changed = #list ~= #seqList
 	for i = 1, math.max(#list, #seqList) do
 		changed = changed or list[i] ~= seqList[i]

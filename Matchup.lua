@@ -88,7 +88,8 @@ Matchup.PROFILES = {
 	},
 	PRIEST = {
 		plan = L["Interrupt  |  Purge the shield  |  Stay on him"],
-		totems = { "Grounding Totem", "Tremor Totem", "Disease Cleansing Totem", "Searing Totem" },
+		-- Tremor first (2026-12-23): Psychic Scream takes you out of the fight.
+		totems = { "Tremor Totem", "Grounding Totem", "Disease Cleansing Totem", "Searing Totem" },
 		priority = { "totem1", "Stormstrike", "totem2" },
 		offense = { "Purge", "Earth Shock", "Stormstrike" },
 		survival = SURVIVE,
@@ -534,12 +535,108 @@ function Matchup.WithPack(p, count, known)
 	return out
 end
 
+-- Enemy players who have you targeted before the fight (asked 2026-12-23: "an enemy must
+-- generally target me first ... get the totems up and in the correct order for the incoming
+-- fight"). The four totems button locks when the fight starts, so their class has to be known by
+-- then. Read from nameplates, your focus and what is under your mouse, out of combat only: an
+-- enemy without a nameplate (too far, stealthed, nameplates off) can't be seen.
+local INCOMING_KEEP = 15 -- seconds one counts after they last had you targeted
+local INCOMING_LOOK = 0.2
+local INCOMING_UNITS = { "focus", "mouseover" }
+for i = 1, 40 do
+	INCOMING_UNITS[#INCOMING_UNITS + 1] = "nameplate" .. i
+end
+local incoming = {} -- guid -> { class, seen }
+local incomingLook, incomingLogged = -100, nil
+
+local function LookForIncoming(now)
+	for _, unit in ipairs(INCOMING_UNITS) do
+		if Plain(UnitExists, unit) and Plain(UnitIsPlayer, unit) and Plain(UnitCanAttack, "player", unit) then
+			local guid = Plain(UnitGUID, unit)
+			if type(guid) == "string" then
+				if Plain(UnitIsDead, unit) then
+					incoming[guid] = nil
+				elseif Plain(_G.UnitIsUnit, unit .. "target", "player") then
+					local ok, _, class = pcall(UnitClass, unit)
+					if ok and not ns.IsSecret(class) and type(class) == "string" and Matchup.PROFILES[class] then
+						incoming[guid] = { class = class, seen = now }
+					end
+				end
+			end
+		end
+	end
+end
+
+-- The class of the enemy player coming for you (the class most of them are, the latest on a
+-- tie), or nil. In a fight: whoever was coming when it started, for as long as the roster keeps
+-- an enemy.
+function Matchup.Incoming()
+	if not ns.db or ns.db.hud.showOnTargeted == false then
+		return nil
+	end
+	local now, combat = ns.Now(), ns.InCombat()
+	if not combat and now - incomingLook >= INCOMING_LOOK then
+		incomingLook = now
+		LookForIncoming(now)
+	end
+	local count, latest, best = {}, {}, nil
+	for guid, e in pairs(incoming) do
+		if now - e.seen > (combat and ROSTER_KEEP or INCOMING_KEEP) then
+			incoming[guid] = nil
+		else
+			count[e.class] = (count[e.class] or 0) + 1
+			latest[e.class] = math.max(latest[e.class] or 0, e.seen)
+		end
+	end
+	for class, n in pairs(count) do
+		if not best or n > count[best] or (n == count[best] and latest[class] > latest[best]) then
+			best = class
+		end
+	end
+	if best ~= incomingLogged then
+		incomingLogged = best
+		if best then
+			ns.Log("Targeted by an enemy " .. best:lower() .. ": totems for that class")
+		end
+	end
+	return best
+end
+-- Whoever came for the last fight is not coming for the next one until they target you again.
+ns.On("PLAYER_REGEN_ENABLED", function()
+	for guid in pairs(incoming) do
+		incoming[guid] = nil
+	end
+end)
+
+-- The class whose totems to show in place of the target's: someone is coming for you and the
+-- target says nothing about it (no live enemy, a monster before the fight, or an enemy player
+-- whose class the game hides).
+local function IncomingFor(t)
+	local class = Matchup.Incoming()
+	if not class then
+		return nil
+	end
+	if not (t.exists and t.hostile) or t.dead or t.critter then
+		return class
+	end
+	if t.player then
+		return not t.class and class or nil
+	end
+	return not ns.InCombat() and class or nil
+end
+
 -- Notes the current target for the roster. combat: whether you are in combat.
 function Matchup.Note(target, combat)
 	local now = ns.Now()
 	if not combat then
 		for guid in pairs(roster) do
 			roster[guid] = nil
+		end
+		-- Those who have you targeted are in the fight from its first second.
+		if Matchup.Incoming() then
+			for guid, e in pairs(incoming) do
+				roster[guid] = { class = e.class, seen = e.seen }
+			end
 		end
 	else
 		for guid, e in pairs(roster) do
@@ -1436,7 +1533,12 @@ function Matchup.Current()
 		local key = Matchup.HealKey()
 		local heal = Matchup.Profile(key)
 		local foe = Matchup.HealerEnemy(t)
-		local player = not foe and Matchup.FightPlayer()
+		local player = IncomingFor(foe or t)
+		if player then
+			foe = nil
+		else
+			player = not foe and Matchup.FightPlayer()
+		end
 		if foe then
 			local enemy, enemyKey = Matchup.ForEnemy(foe, true)
 			heal = Matchup.HealerTotems(heal, enemy, enemyKey)
@@ -1447,9 +1549,14 @@ function Matchup.Current()
 		heal = Matchup.WithCleansing(heal, Matchup.Ailments())
 		return heal, key, t
 	end
+	local coming = IncomingFor(t)
 	if Matchup.InBattleground() then
-		local p, key = Matchup.ForBattleground(t)
+		local who = coming and { player = true, hostile = true, class = coming } or t
+		local p, key = Matchup.ForBattleground(who)
 		return p, key, t
+	end
+	if coming then
+		return Matchup.Profile(coming), coming, t
 	end
 	local p, key, target = Matchup.ForEnemy(t)
 	if Matchup.MONSTER[key] then -- packs of monsters, not enemy players

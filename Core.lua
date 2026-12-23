@@ -184,6 +184,7 @@ ns.DEFAULTS = {
 		recall = true, -- Totemic Call and its cooldown at the HUD's bottom right
 		showOnTarget = true, -- also out of combat while you target any enemy
 		showOnPull = true, -- also when you start an attack spell on any enemy out of combat
+		showOnTargeted = true, -- also when an enemy player targets you: totems for their class (2026-12-23)
 		keybinds = true, -- your key on every icon
 		scale = 1,
 		times = true, -- time strip under the tiles: cooldown or totem time left
