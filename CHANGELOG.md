@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- New option: a circle on the minimap that shows how far Find Herbs reaches (about 183 yards), while Find Herbs is on. Off by default: Settings > Gathering > Show herb range.
+- New option: a circle on the minimap that shows how far Find Herbs reaches (about 178 yards), while Find Herbs is on. Off by default: Settings > Gathering > Show herb range.
 - As Enhancement, the low mana cue now shows in a fight with an enemy player when your mana drops below 30%, while you can still pay for a heal. Settings > Low mana.
 - As Enhancement in a battleground, the HUD shows one set of totems: Healing Stream, Strength of Earth, Windfury and Searing. Targeting an enemy player swaps one: Poison Cleansing for Rogues and Hunters, Tremor for Priests and Warlocks, Grounding for Mages, Earthbind for Warriors. Change the set in Settings > Matchups > Battlegrounds.
 

@@ -464,6 +464,6 @@ ns.AddLocale("deDE", {
 	["Show herb range"] = "Kräuterreichweite zeigen",
 	["A circle on the minimap while Find Herbs is on. Herbs inside it show up."] = "Ein Kreis auf der Minikarte, solange die Kräutersuche an ist. Kräuter darin werden angezeigt.",
 	["Range"] = "Reichweite",
-	["About 183 yards. Change it if herbs show up sooner or later."] = "Etwa 183 Meter. Ändere sie, wenn Kräuter früher oder später auftauchen.",
+	["About 178 yards. Change it if herbs show up sooner or later."] = "Etwa 178 Meter. Ändere sie, wenn Kräuter früher oder später auftauchen.",
 	["%d yd"] = "%d m",
 })

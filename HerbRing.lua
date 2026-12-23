@@ -1,6 +1,6 @@
 -- PanicProtocol: herb range ring (2026-12-23). A circle on the minimap as far out as Find Herbs
 -- shows herbs, while Find Herbs is on. The game gives addons no way to read that range, so it is
--- a setting (about 183 yards, measured in game).
+-- a setting (about 178 yards, measured in game).
 
 local _, ns = ...
 
@@ -34,7 +34,7 @@ end
 -- Sizes the ring to the minimap as it is now.
 local function Fit()
 	local CM = _G.C_Minimap
-	local radius = HerbRing.Radius(ns.db.tracking.herbYards, Read(CM and CM.GetViewRadius),
+	local radius = HerbRing.Radius(ns.db.tracking.herbRange, Read(CM and CM.GetViewRadius),
 		Read(Minimap.GetWidth, Minimap))
 	if radius then
 		local size = radius * 2 / RING_AT

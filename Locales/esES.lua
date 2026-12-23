@@ -464,6 +464,6 @@ ns.AddLocale("esES", {
 	["Show herb range"] = "Mostrar el alcance de las hierbas",
 	["A circle on the minimap while Find Herbs is on. Herbs inside it show up."] = "Un círculo en el minimapa mientras la búsqueda de hierbas está activa. Las hierbas de dentro aparecen.",
 	["Range"] = "Alcance",
-	["About 183 yards. Change it if herbs show up sooner or later."] = "Unos 183 metros. Cámbialo si las hierbas aparecen antes o después.",
+	["About 178 yards. Change it if herbs show up sooner or later."] = "Unos 178 metros. Cámbialo si las hierbas aparecen antes o después.",
 	["%d yd"] = "%d m",
 })

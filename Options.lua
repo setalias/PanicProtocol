@@ -920,10 +920,10 @@ local function BuildTracking(page)
 		ns.db.tracking.herbRing = v and true or false
 		ns.HerbRing.Refresh()
 	end)
-	page:Slider(L["Range"], L["About 183 yards. Change it if herbs show up sooner or later."], 50, 230, 1, function()
-		return ns.db.tracking.herbYards or 183
+	page:Slider(L["Range"], L["About 178 yards. Change it if herbs show up sooner or later."], 50, 230, 1, function()
+		return ns.db.tracking.herbRange or 178
 	end, function(v)
-		ns.db.tracking.herbYards = math.floor(v + 0.5)
+		ns.db.tracking.herbRange = math.floor(v + 0.5)
 		ns.HerbRing.Refresh()
 	end, function(v)
 		return L["%d yd"]:format(math.floor(v + 0.5))
