@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 ### Added
 - When an enemy player targets you before a fight, the HUD comes up with the totems for their class, and the four totems button is loaded with them in order. It needs their nameplate up. Settings > HUD > Show when an enemy player targets you.
