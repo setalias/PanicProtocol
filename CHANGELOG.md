@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The release notes list what changed for players again.
+
 ## 0.9.0
 
 ### Added
