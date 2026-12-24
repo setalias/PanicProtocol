@@ -375,5 +375,8 @@ Check("paladin pages, no Shaman pages", pages.seal and pages.strikes and pages.u
 ns.Options.Open("hud") -- a Shaman page saved as the last one shown: no error
 ns.Options.ApplyAll()
 
+for i = #ns.db.log, 1, -1 do -- (an alert line is information, not an error)
+	if ns.db.log[i]:find("New enemy alert: ", 1, true) then table.remove(ns.db.log, i) end
+end
 Check("log has no errors", #ns.db.log == 0 or (print(table.concat(ns.db.log, "\n")) and false))
 T.Done()
