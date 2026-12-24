@@ -2641,7 +2641,7 @@ end
 
 for i = #ns.db.log, 1, -1 do -- (the healer totem source line is information, not an error)
 	if ns.db.log[i]:find("Healer totems from ", 1, true) or ns.db.log[i]:find("Pack of ", 1, true)
-		or ns.db.log[i]:find("Targeted by an enemy ", 1, true)
+		or ns.db.log[i]:find("Targeted by an enemy ", 1, true) or ns.db.log[i]:find("New enemy alert: ", 1, true)
 		or ns.db.log[i]:find("Shield popup: ", 1, true) then table.remove(ns.db.log, i) end
 end
 Check("log has no errors", #ns.db.log == 0 or (print_real(table.concat(ns.db.log, "\n")) and false))

@@ -198,7 +198,10 @@ function FightAlerts.Refresh()
 	if ns.IsPaladin() and ns.db.enabled then
 		Feed(on)
 	end
-	if on then
+	-- A Paladin has no class HUD to say who is on them, so there the alert also runs before a
+	-- fight (an enemy player targets you) and for the one who starts it.
+	local wide = ns.IsPaladin() and ns.db.enabled and true or false
+	if on or wide then
 		FightAlerts.Watch()
 	end
 	-- Break free: held, and a trinket that frees you is ready.
@@ -210,7 +213,7 @@ function FightAlerts.Refresh()
 	end
 	Show(bf, t and true or false)
 	-- New enemy: up for a few seconds after one joins.
-	local up = on and ns.db.newEnemy.enabled ~= false and ns.Now() < alert.until_
+	local up = (on or wide) and ns.db.newEnemy.enabled ~= false and ns.Now() < alert.until_
 	if up then
 		SetClassIcon(ne.icon, alert.class)
 		ne.text:SetText("+1")
@@ -219,17 +222,25 @@ function FightAlerts.Refresh()
 end
 
 -- Looks at the fight's enemy players: one we have not seen since the fight began sets off the
+local AGAIN_AFTER = 30 -- seconds unseen before the same enemy counts as new again (Paladin)
 -- alert. Those up in the first second of the fight are the fight itself, not newcomers.
 function FightAlerts.Watch()
-	if not (ns.Matchup and ns.Matchup.roster) or not ns.InCombat() then
+	local wide = ns.IsPaladin()
+	if not (ns.Matchup and ns.Matchup.roster) or not (wide or ns.InCombat()) then
 		return
 	end
-	local early = ns.Now() - fightStart < 1
+	local now = ns.Now()
+	local early = not wide and now - fightStart < 1
 	for guid, e in pairs(ns.Matchup.roster) do
-		if not seen[guid] then
-			seen[guid] = true
+		-- New: not seen this fight; on a Paladin, not seen for a while (nothing is forgotten
+		-- at the fight's edges there, so the one who was on you before it is not told twice).
+		local last = seen[guid]
+		local fresh = not last or (wide and now - last > AGAIN_AFTER)
+		seen[guid] = now
+		if fresh then
 			if not early and ns.db.newEnemy.enabled ~= false then
-				alert.until_, alert.class = ns.Now() + SHOW_FOR, e.class
+				alert.until_, alert.class = now + SHOW_FOR, e.class
+				ns.Log("New enemy alert: " .. tostring(e.class))
 				local play = _G.C_Sound and _G.C_Sound.PlaySound or _G.PlaySound
 				if ns.db.newEnemy.sound and type(play) == "function" then
 					pcall(play, 8959) -- the raid warning sound
@@ -290,11 +301,17 @@ local function Forget()
 end
 
 ns.OnAwake("PLAYER_REGEN_DISABLED", function()
+	fightStart = ns.Now()
+	if ns.IsPaladin() then
+		return -- (its alert runs across the fight's edges)
+	end
 	Forget()
 	alert.until_ = 0
-	fightStart = ns.Now()
 end)
 ns.OnAwake("PLAYER_REGEN_ENABLED", function()
+	if ns.IsPaladin() then
+		return
+	end
 	Forget()
 	alert.until_ = 0
 end)

@@ -297,6 +297,21 @@ do
 	Check("new-enemy alert shows on a Paladin", FA.Alert() == "ROGUE")
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
+	state.now = state.now + 10
+	ns.Matchup.roster["Player-1-ROGUE"] = { class = "ROGUE", seen = state.now }
+	FA.Watch()
+	Check("the same enemy right after the fight is not told twice", FA.Alert() == nil)
+	ns.Matchup.roster["Player-2-HUNTER"] = { class = "HUNTER", seen = state.now }
+	FA.Watch()
+	Check("between fights: an enemy player on you sets off the alert", FA.Alert() == "HUNTER")
+	state.now = state.now + 10
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	ns.Matchup.roster["Player-3-MAGE"] = { class = "MAGE", seen = state.now }
+	FA.Watch()
+	Check("the one who starts the fight is told too (no class HUD here)", FA.Alert() == "MAGE")
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
 	ns.db.paladin.strip.trinket = false
 	P.Apply()
 	Check("trinket option off: no tile", not InRow("trinket13"))
