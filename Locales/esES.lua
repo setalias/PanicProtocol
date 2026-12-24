@@ -478,7 +478,6 @@ ns.AddLocale("esES", {
 	["Glow the next one"] = "Resaltar la siguiente",
 	["Gone after a death or login? One click each."] = "¿Desaparecieron tras morir o conectarte? Un clic cada una.",
 	["Gone while your seal is up. In a fight or with an enemy targeted and no seal up, the seal you used last pops up and glows."] = "Oculto mientras tu sello esté activo. En combate o con un enemigo seleccionado sin sello, aparece el último sello que usaste y brilla.",
-	["In a fight: Judgement, Holy Strike and Hammer of Justice in a row, each with its cooldown."] = "En combate: Sentencia, Golpe sagrado y Martillo de Justicia en fila, cada uno con su tiempo de reutilización.",
 	["Judgement, Holy Strike, Hammer of Justice: what is ready."] = "Sentencia, Golpe sagrado, Martillo de Justicia: lo que está listo.",
 	["Lay on Hands and Divine Protection show beside it when your health is low and they are ready."] = "Imposición de manos y Protección divina aparecen al lado cuando tu salud es baja y están listas.",
 	["No seal up in a fight, and its time left."] = "Sin sello en combate, y su tiempo restante.",
@@ -498,4 +497,8 @@ ns.AddLocale("esES", {
 	["shows every cue until you run it again"] = "muestra todos los avisos hasta que lo ejecutes otra vez",
 	["strikes"] = "golpes",
 	["An icon with your mana percent. No flashing."] = "Un icono con tu porcentaje de maná. Sin parpadeo.",
+	["Judgement, Holy Strike and Hammer of Justice in a row, each with its cooldown and key. Up in every fight."] = "Sentencia, Golpe sagrado y Martillo de Justicia en fila, cada uno con su reutilización y su tecla. Visible en cada combate.",
+	["Show when you target an enemy"] = "Mostrar al seleccionar un enemigo",
+	["Up as soon as you target something you can attack, before the fight."] = "Aparece en cuanto seleccionas algo que puedes atacar, antes del combate.",
+	["Click a tile to cast it. Off: the tiles only show."] = "Haz clic en un icono para lanzarlo. Desactivado: los iconos solo muestran.",
 })

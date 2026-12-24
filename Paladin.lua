@@ -6,8 +6,10 @@
 --             or with an enemy targeted) and none is up
 --   aura      no aura on (after a death or login): click to turn yours back on
 --   blessing  no blessing of yours on you: click to bless yourself
---   strikes   Judgement, Holy Strike and Hammer of Justice in a row with their cooldowns; the
---             one to press next glows
+--   strikes   Judgement, Holy Strike, Hammer of Justice (and Consecration, Exorcism once you
+--             know them) in a row of the same tiles the Shaman's HUD has: cooldown sweep,
+--             seconds under the tile, keybind in the corner, click to cast. It comes up when
+--             you target an enemy and in every fight; the one to press next glows
 --   (shared)  the low health and low mana cues, the same ones the Shaman has
 --   rescue    Lay on Hands and Divine Protection beside the low health cue when your health is
 --             low and they are ready
@@ -45,12 +47,10 @@ local AURAS = { "Retribution Aura", "Devotion Aura", "Sanctity Aura", "Concentra
 local BLESSINGS = { "Blessing of Might", "Blessing of Wisdom", "Blessing of Kings", "Blessing of Sanctuary",
 	"Blessing of Salvation", "Blessing of Light" }
 local GREATER = "Greater " -- a Greater Blessing counts as its plain one
-local STRIP = { "Judgement", "Holy Strike", "Hammer of Justice" }
+local STRIP = { "Judgement", "Holy Strike", "Hammer of Justice", "Consecration", "Exorcism" }
+local STRIP_PREVIEW = 3 -- the first ones show in a preview even before you know them
 local PRESS = { "Judgement", "Holy Strike" } -- the ones that glow when ready, in this order
 local RESCUE = { "Lay on Hands", "Divine Protection", "Divine Shield" }
--- Cooldowns in seconds until the game shows the real ones (talents shorten some).
-local COOLDOWN = { ["Judgement"] = 10, ["Holy Strike"] = 10, ["Hammer of Justice"] = 60, ["Lay on Hands"] = 1200,
-	["Divine Protection"] = 300, ["Divine Shield"] = 300 }
 -- Icons for the preview when you do not know the spell yet (the classic client's files).
 local FALLBACK_ICON = { seal = 132325, aura = 135893, blessing = 135906, ["Judgement"] = 135959,
 	["Holy Strike"] = 626003, ["Hammer of Justice"] = 135963, ["Lay on Hands"] = 135928,
@@ -70,9 +70,8 @@ local built = false
 local graceUntil = 0
 local up = {} -- kind -> { name, start, duration, expires } for the buff you have (expires nil: no end)
 local readOK = false -- the last look at your buffs worked
-local cd = {} -- spell name -> { start, duration } while it cools down
 local popups = {} -- seal, aura, blessing
-local strip = { icons = {}, order = {} }
+local strip = { icons = {}, order = {}, clicks = {}, up = false }
 local rescue = { art = {} }
 
 local function Now()
@@ -133,7 +132,9 @@ local function HostileTarget()
 	local okE, exists = ns.Try(UnitExists, "target")
 	local okA, attack = ns.Try(UnitCanAttack, "player", "target")
 	local okD, dead = ns.Try(UnitIsDead, "target")
+	local okC, kind = ns.Try(_G.UnitCreatureType, "target")
 	return okE and exists == true and okA and attack == true and not (okD and dead == true)
+		and not (okC and kind == "Critter")
 end
 
 -- ------------------------------------------------------------------- what you have up
@@ -192,40 +193,14 @@ local function ReadAuras()
 	up, readOK = found, true
 end
 
--- Reads the cooldowns of the strip and rescue spells (between fights only): the truth replaces
--- what your casts started, and each spell's real length is learned for the next fight.
-local function ReadCooldowns()
-	local get = C_Spell and C_Spell.GetSpellCooldown
-	if type(get) ~= "function" then
-		return
-	end
-	for name in pairs(COOLDOWN) do
-		local info = ns.Spells.Info(name)
-		local id = info and ns.Num(info.spellID)
-		local ok, c = ns.Try(get, id)
-		if id and ok and type(c) == "table" then
-			local start, duration = c.startTime, c.duration
-			if type(start) == "number" and type(duration) == "number" and not ns.IsSecret(start)
-				and not ns.IsSecret(duration) then
-				if duration > 2 then -- (shorter is the global cooldown)
-					cd[name] = { start = start, duration = duration }
-					ns.db.paladin.cooldowns[name] = duration
-				elseif duration == 0 then
-					cd[name] = nil
-				end
-			end
-		end
-	end
-end
-
--- True when the spell is off cooldown as far as we know.
+-- True when you know the spell and it is off cooldown. The Shaman HUD's cooldown keeping
+-- (game flags that read in a fight, your casts as the clock, lengths learned between fights).
 local function Ready(name)
-	local c = cd[name]
-	return not c or Now() >= c.start + c.duration
+	return ns.HUD.Ready(name)
 end
 Paladin.Ready = Ready
 
--- One of your casts landed: the seal, aura, blessing or cooldown it starts.
+-- One of your casts landed: the seal or aura it puts up. (Cooldowns start in HUD.lua.)
 local function OnCast(spellID)
 	if spellID == nil or ns.IsSecret(spellID) or not (C_Spell and C_Spell.GetSpellName) then
 		return
@@ -246,9 +221,6 @@ local function OnCast(spellID)
 			up.aura = { name = name }
 		end
 		-- (A blessing may have gone on someone else: the next look at your buffs tells.)
-	end
-	if COOLDOWN[name] then
-		cd[name] = { start = now, duration = ns.db.paladin.cooldowns[name] or COOLDOWN[name] }
 	end
 end
 
@@ -276,6 +248,7 @@ Popup.__index = Popup
 local function NewPopup(key, label, unit)
 	local p = setmetatable({ key = key, label = label, unit = unit }, Popup)
 	p.icon = ns.NewIcon("PanicProtocolPaladin_" .. key, SIZE)
+	p.icon.noGCD = true
 	p.icon:SetTip(function()
 		return p.spell
 	end)
@@ -415,29 +388,32 @@ end
 
 -- ------------------------------------------------------------------- the strikes row
 
--- Lays out one icon per strip spell you know (between fights).
+-- Lays out one tile per strip spell you know (between fights).
 local function LayoutStrip()
 	if not strip.anchor or Locked() then
 		return
 	end
 	local size = DB("strip").size or 36
-	local gap = 4
+	local gap = 7
 	strip.order = {}
-	for _, name in ipairs(STRIP) do
+	for i, name in ipairs(STRIP) do
 		local icon = strip.icons[name]
-		if Known(name) or mode ~= "live" then
+		if Known(name) or (mode ~= "live" and i <= STRIP_PREVIEW) then
 			if not icon then
-				icon = ns.NewIcon("PanicProtocolPaladinStrip_" .. name:gsub("%s", ""), size)
-				icon.frame:SetParent(strip.anchor)
+				icon = ns.HUD.MakeTile("PanicProtocolPaladinStrip_" .. name:gsub("%s", ""), size, strip.anchor)
+				icon.frame:SetFrameStrata("MEDIUM")
 				icon.frame:SetClampedToScreen(false)
-				icon:SetTip(function()
-					return name
-				end)
+				icon.cooldown:SetReverse(false)
+				icon.cooldown:SetHideCountdownNumbers(true) -- the strip under the tile has the number
+				icon.spell = name
+				icon.frame:Show() -- (the anchor shows and hides the whole row)
 				strip.icons[name] = icon
 			end
 			strip.order[#strip.order + 1] = name
+			icon.frame:Show()
 		elseif icon then
-			icon:HideNow()
+			icon.frame:Hide()
+			icon.strip:Hide()
 		end
 	end
 	local n = math.max(1, #strip.order)
@@ -449,10 +425,67 @@ local function LayoutStrip()
 	end
 end
 
+-- The secure button over a tile, made on first use.
+local function StripClick(name)
+	local b = strip.clicks[name]
+	if b then
+		return b
+	end
+	local icon = strip.icons[name]
+	b = CreateFrame("Button", icon.name .. "Click", UIParent, "SecureActionButtonTemplate")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b:SetFrameStrata("MEDIUM")
+	b:SetFrameLevel(icon.frame:GetFrameLevel() + 20)
+	local hl = b:CreateTexture(nil, "HIGHLIGHT")
+	hl:SetAllPoints()
+	hl:SetColorTexture(1, 0.9, 0.7, 0.12)
+	b:SetScript("OnEnter", function(self)
+		ns.ShowTip(self, name)
+	end)
+	b:SetScript("OnLeave", ns.HideTip)
+	b:Hide()
+	strip.clicks[name] = b
+	return b
+end
+
+-- Puts a click button over every tile while the row is up, takes them away while it is not.
+-- Between fights only: for a fight they are set when it starts and hold until it ends.
+local function SyncStripClicks()
+	if Locked() then
+		return
+	end
+	local on = strip.up and mode ~= "unlocked" and DB("strip").clickable ~= false
+	local uiScale = UIParent:GetEffectiveScale() or 1
+	local shown = {}
+	for _, name in ipairs(strip.order) do
+		shown[name] = true
+	end
+	for name, icon in pairs(strip.icons) do
+		local f = icon.frame
+		local x, y = f:GetCenter()
+		if on and shown[name] and x and y then
+			local b = StripClick(name)
+			local k = (f:GetEffectiveScale() or 1) / uiScale
+			local sig = table.concat({ x * k, y * k, k }, " ")
+			if icon.clickSig ~= sig then
+				icon.clickSig = sig
+				b:ClearAllPoints()
+				b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
+				b:SetSize((f:GetWidth() or 36) * k, (f:GetHeight() or 36) * k)
+				b:SetAttribute("type", "spell")
+				b:SetAttribute("spell", ns.Loc(name))
+			end
+			b:Show()
+		elseif strip.clicks[name] then
+			strip.clicks[name]:Hide()
+		end
+	end
+end
+
 -- The spell to press next: the first of PRESS that is ready (Judgement needs a seal up).
 local function NextPress()
 	for _, name in ipairs(PRESS) do
-		if Known(name) and Ready(name) and (name ~= "Judgement" or Up("seal")) then
+		if Ready(name) and (name ~= "Judgement" or Up("seal")) then
 			return name
 		end
 	end
@@ -460,47 +493,118 @@ local function NextPress()
 end
 Paladin.NextPress = NextPress
 
+-- Should the row be up? In every fight, and when you target a living enemy (the default for
+-- every button row, 2026-12-24: "buttons come up when I target enemy").
+local function StripWanted(combat)
+	local db = DB("strip")
+	if mode ~= "live" then
+		return true
+	end
+	if not (Allowed() and db.enabled) then
+		return false
+	end
+	return combat or (db.onTarget ~= false and HostileTarget())
+end
+
+local function StripFade(show)
+	local anchor = strip.anchor
+	if show then
+		anchor.fadeOut:Stop()
+		if not anchor:IsShown() then
+			anchor:SetAlpha(0)
+			anchor:Show()
+			anchor.fadeIn:Play()
+		elseif not anchor.fadeIn:IsPlaying() then
+			anchor:SetAlpha(1)
+		end
+	elseif anchor:IsShown() and not anchor.fadeOut:IsPlaying() then
+		if ns.InCombat() or Locked() then
+			anchor:Hide() -- (never mid-fight; kept for safety)
+		else
+			anchor.fadeIn:Stop()
+			anchor.fadeOut:Play()
+		end
+	end
+end
+
+-- Cooldown sweep and grey on one tile, from the game (on cooldown events and when it changes).
+local function StripCooldowns()
+	if mode ~= "live" then
+		return
+	end
+	for _, name in ipairs(strip.order) do
+		ns.HUD.RefreshTile(strip.icons[name])
+	end
+end
+
 local function RefreshStrip(combat)
 	local anchor, db = strip.anchor, DB("strip")
-	local show = mode ~= "live" or (Allowed() and db.enabled and combat)
+	local live = mode == "live"
+	local show = StripWanted(combat)
 	anchor.label:SetText(mode == "unlocked" and L["strikes"] or "")
-	if not show then
-		for _, icon in pairs(strip.icons) do
-			if icon:IsShown() then
-				icon:HideNow()
-			end
+	if show ~= strip.up then
+		strip.up = show
+		StripFade(show)
+		if show then
+			StripCooldowns()
 		end
+	end
+	if not show then
 		strip.next = nil
 		return
 	end
 	local now = Now()
 	local nextUp
-	if mode == "live" then
+	if live then
 		-- One glow at a time: a missing seal comes first.
-		nextUp = db.glow and not Paladin.sealMissing and NextPress() or nil
+		nextUp = db.glow ~= false and not Paladin.sealMissing and NextPress() or nil
 	elseif mode == "test" then
 		nextUp = STRIP[1]
 	end
 	strip.next = nextUp
+	local times = ns.db.hud.times ~= false
 	for i, name in ipairs(strip.order) do
 		local icon = strip.icons[name]
-		local c = cd[name]
-		if mode ~= "live" then -- the second one mid cooldown, to show how that looks
-			if i == 2 then
-				strip.fake = strip.fake or { start = now - 3, duration = 10 }
-			end
-			c = i == 2 and strip.fake or nil
-		end
-		local cooling = c and now < c.start + c.duration
 		icon:SetIcon(Texture(name))
-		local timer = cooling and (c.start .. ":" .. c.duration) or nil
-		if icon.paladinTimer ~= timer then
-			icon.paladinTimer = timer
-			icon:SetTimer(cooling and c.start or nil, cooling and c.duration or nil)
+		local left
+		if live then
+			local busy = ns.HUD.Busy(name)
+			if busy ~= icon.busy then
+				ns.HUD.RefreshTile(icon)
+			end
+			left = busy and ns.HUD.CooldownLeft(name) or nil
+		else -- a preview: the second one mid cooldown, to show how that looks
+			local fake = i == 2
+			if fake and not strip.fake then
+				strip.fake = { start = now - 3, duration = 10 }
+				icon.cooldown:SetCooldown(strip.fake.start, strip.fake.duration)
+			elseif not fake then
+				icon.cooldown:Clear()
+			end
+			left = fake and (strip.fake.start + strip.fake.duration - now) or nil
+			if left and left <= 0 then
+				left = nil
+			end
+			icon.busy = nil
+			icon.icon:SetDesaturated(left ~= nil)
 		end
-		icon.icon:SetDesaturated(cooling and true or false)
+		if times and left and left > 0 then
+			local text = ns.HUD.Clock(left)
+			if icon.timeShown ~= text then
+				icon.timeShown = text
+				icon.timeText:SetText(text)
+			end
+			icon.strip:Show()
+		else
+			icon.timeShown = nil
+			icon.strip:Hide()
+		end
+		local key = ns.Keybinds.For(name) or ""
+		if icon.keyShown ~= key then
+			icon.keyShown = key
+			icon.key:SetText(key)
+		end
 		icon:Glow(name == nextUp)
-		icon:Appear()
 	end
 end
 
@@ -584,6 +688,25 @@ function Paladin.Build()
 		ns.Snap(self)
 		ns.Kit.SavePoint(DB("strip"), self, "point")
 	end)
+	anchor:Hide()
+	local fadeIn = anchor:CreateAnimationGroup()
+	local a = fadeIn:CreateAnimation("Alpha")
+	a:SetFromAlpha(0)
+	a:SetToAlpha(1)
+	a:SetDuration(0.2)
+	fadeIn:SetScript("OnFinished", function()
+		anchor:SetAlpha(1)
+	end)
+	local fadeOut = anchor:CreateAnimationGroup()
+	local o = fadeOut:CreateAnimation("Alpha")
+	o:SetFromAlpha(1)
+	o:SetToAlpha(0)
+	o:SetDuration(0.4)
+	fadeOut:SetScript("OnFinished", function()
+		anchor:Hide()
+		anchor:SetAlpha(1)
+	end)
+	anchor.fadeIn, anchor.fadeOut = fadeIn, fadeOut
 	strip.anchor = anchor
 
 	local f = CreateFrame("Frame", "PanicProtocolRescue", UIParent)
@@ -650,7 +773,6 @@ function Paladin.Refresh()
 	local combat = ns.InCombat()
 	if not combat then
 		ReadAuras()
-		ReadCooldowns()
 	end
 	RefreshSeal(combat)
 	RefreshUpkeep("aura", combat)
@@ -660,6 +782,12 @@ function Paladin.Refresh()
 	for _, p in pairs(popups) do
 		p:Sync()
 	end
+	SyncStripClicks()
+end
+
+-- The keys on your bars changed: the tiles show them on the next redraw.
+function Paladin.KeybindsChanged()
+	Paladin.Refresh()
 end
 
 -- A setting changed: sizes, spots, the strip's icons.
@@ -744,7 +872,7 @@ end
 
 -- For tests: what is showing.
 function Paladin.State()
-	return { mode = mode, up = up, cd = cd, popups = popups, strip = strip, rescue = rescue, readOK = readOK }
+	return { mode = mode, up = up, popups = popups, strip = strip, rescue = rescue, readOK = readOK }
 end
 
 -- ------------------------------------------------------------------- events
@@ -785,6 +913,11 @@ ns.OnPaladin("PLAYER_REGEN_DISABLED", function()
 	end
 	local want = ns.db.enabled and DB("seal").enabled and Want("seal")
 	popups.seal:Sync(want or nil)
+	-- The strikes row is up for the whole fight: show it now so its click buttons can be placed.
+	RefreshStrip(true)
+	strip.anchor.fadeIn:Stop()
+	strip.anchor:SetAlpha(1)
+	SyncStripClicks()
 end)
 
 ns.OnPaladin("PLAYER_REGEN_ENABLED", function()
@@ -810,5 +943,11 @@ ns.OnPaladin("SPELLS_CHANGED", function()
 	if built and not Locked() then
 		LayoutStrip()
 		Paladin.Refresh()
+	end
+end)
+
+ns.OnPaladin("SPELL_UPDATE_COOLDOWN", function()
+	if built and strip.up then
+		StripCooldowns()
 	end
 end)

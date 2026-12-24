@@ -17,9 +17,8 @@ ns.DEFAULTS = {
 		seal = { enabled = true, timer = false, last = nil }, -- timer: also show it while up; last: the seal cast last
 		aura = { enabled = true, last = nil },
 		blessing = { enabled = true, last = nil },
-		strip = { enabled = true, glow = true, size = 36 },
+		strip = { enabled = true, glow = true, onTarget = true, clickable = true, size = 36 },
 		rescue = { enabled = true, threshold = 35 }, -- Lay on Hands, Divine Protection below this percent
-		cooldowns = {}, -- spell name -> seconds, learned from the game between fights
 		durations = {}, -- spell name -> seconds a buff lasts, learned the same way
 	},
 	spec = "auto", -- auto (follows your talents), enh, resto (2026-12-12: Resto is the raid spec)

@@ -478,7 +478,6 @@ ns.AddLocale("frFR", {
 	["Glow the next one"] = "Faire briller la suivante",
 	["Gone after a death or login? One click each."] = "Disparues après une mort ou une connexion ? Un clic chacune.",
 	["Gone while your seal is up. In a fight or with an enemy targeted and no seal up, the seal you used last pops up and glows."] = "Masqué tant que votre sceau est actif. En combat ou avec un ennemi ciblé sans sceau, le dernier sceau utilisé apparaît et brille.",
-	["In a fight: Judgement, Holy Strike and Hammer of Justice in a row, each with its cooldown."] = "En combat : Jugement, Frappe sacrée et Marteau de la justice en ligne, chacun avec son temps de recharge.",
 	["Judgement, Holy Strike, Hammer of Justice: what is ready."] = "Jugement, Frappe sacrée, Marteau de la justice : ce qui est prêt.",
 	["Lay on Hands and Divine Protection show beside it when your health is low and they are ready."] = "Imposition des mains et Protection divine apparaissent à côté quand votre vie est basse et qu'elles sont prêtes.",
 	["No seal up in a fight, and its time left."] = "Pas de sceau en combat, et son temps restant.",
@@ -498,4 +497,8 @@ ns.AddLocale("frFR", {
 	["shows every cue until you run it again"] = "affiche tous les signaux jusqu'à la prochaine exécution",
 	["strikes"] = "frappes",
 	["An icon with your mana percent. No flashing."] = "Une icône avec votre pourcentage de mana. Sans clignotement.",
+	["Judgement, Holy Strike and Hammer of Justice in a row, each with its cooldown and key. Up in every fight."] = "Jugement, Frappe sacrée et Marteau de la justice en ligne, chacun avec son temps de recharge et sa touche. Visible à chaque combat.",
+	["Show when you target an enemy"] = "Afficher quand vous ciblez un ennemi",
+	["Up as soon as you target something you can attack, before the fight."] = "Apparaît dès que vous ciblez quelque chose d'attaquable, avant le combat.",
+	["Click a tile to cast it. Off: the tiles only show."] = "Cliquez sur une icône pour la lancer. Désactivé : les icônes ne font qu'afficher.",
 })

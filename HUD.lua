@@ -150,12 +150,14 @@ HUD.BreaksCC = BreaksCC
 -- -------------------------------------------------------------------- tiles
 
 -- One HUD icon: the polished alert icon, plus a keybind in the corner. Cooldown sweeps count up.
-local function NewTile(row, index)
-	local size = ns.db.hud.size
-	local icon = ns.NewIcon("PanicProtocolHUD_" .. row .. index, size)
-	icon.name = "PanicProtocolHUD_" .. row .. index
+-- A button tile: the icon with its keybind in the corner and the time strip under it. Every
+-- class's button row is made of these (the Paladin's strikes since 2026-12-24).
+-- parent: the frame the tile and its strip belong to.
+function HUD.MakeTile(name, size, parent)
+	local icon = ns.NewIcon(name, size)
+	icon.name = name
 	local f = icon.frame
-	f:SetParent(hud)
+	f:SetParent(parent)
 	f:SetFrameStrata("MEDIUM")
 	f:SetClampedToScreen(false)
 	icon.cooldown:SetReverse(false)
@@ -184,7 +186,7 @@ local function NewTile(row, index)
 	icon.pip = pip
 	-- Time strip under the tile: a dark plate with the seconds (or m:ss) left. It hangs off the
 	-- panel, not the tile, so it stays readable while a standing totem's tile is dimmed.
-	local strip = CreateFrame("Frame", nil, hud)
+	local strip = CreateFrame("Frame", nil, parent)
 	strip:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, 0)
 	strip:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	strip:SetHeight(STRIP_H)
@@ -220,10 +222,15 @@ local function NewTile(row, index)
 	icon.yardsText = yards
 	strip:Hide()
 	icon.strip, icon.timeText, icon.plate = strip, time, plate
-	icon.row = row
 	icon:SetTip(function()
 		return icon.spell or (icon.options and icon.options[1]), icon.trinketSlot
 	end)
+	return icon
+end
+
+local function NewTile(row, index)
+	local icon = HUD.MakeTile("PanicProtocolHUD_" .. row .. index, ns.db.hud.size, hud)
+	icon.row = row
 	return icon
 end
 
@@ -350,7 +357,10 @@ local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] =
 	-- Totems with a cooldown of their own (classic values, UNVERIFIED on Forever; the game's
 	-- own numbers replace them once read out of combat).
 	["Grounding Totem"] = 15, ["Earthbind Totem"] = 15, ["Stoneclaw Totem"] = 30,
-	["Nature's Swiftness"] = 180, ["Mana Tide Totem"] = 300, ["Riptide"] = 6 }
+	["Nature's Swiftness"] = 180, ["Mana Tide Totem"] = 300, ["Riptide"] = 6,
+	-- Paladin (2026-12-24; Judgement and Holy Strike read on Forever, the rest classic).
+	["Judgement"] = 10, ["Holy Strike"] = 10, ["Hammer of Justice"] = 60, ["Lay on Hands"] = 1200,
+	["Divine Protection"] = 300, ["Divine Shield"] = 300, ["Consecration"] = 8, ["Exorcism"] = 15 }
 local SHOCKS = { ["Earth Shock"] = true, ["Flame Shock"] = true, ["Frost Shock"] = true }
 local cdUntil = {} -- spell name -> GetTime when its cooldown ends (from your casts)
 local sceneFakes = nil -- what a settings preview faked (HUD.Preview), to take back
@@ -403,6 +413,8 @@ local function Busy(name)
 	end
 	return ns.Now() < (cdUntil[name] or 0), info
 end
+
+HUD.Busy = Busy
 
 -- Seconds left on a spell's own cooldown (not the global one), or nil when it is ready.
 function HUD.CooldownLeft(name)
@@ -477,16 +489,17 @@ local function RefreshCooldown(icon)
 		icon.icon:SetDesaturated(busy)
 	end
 end
+HUD.RefreshTile = RefreshCooldown
 
 -- Your casts start the faint global cooldown sweep on every icon.
-ns.On("UNIT_SPELLCAST_START", function(_, unit, _, spellID)
+ns.OnAwake("UNIT_SPELLCAST_START", function(_, unit, _, spellID)
 	if unit == "player" then
 		ns.SweepGCD(spellID)
 	end
 end)
 
--- Your casts start the cooldown timers (shocks start all three).
-ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
+-- Your casts start the cooldown timers (shocks start all three). On every class.
+ns.OnAwake("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
 	if unit == "player" then
 		ns.SweepGCD(spellID)
 	end

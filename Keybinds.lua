@@ -190,7 +190,11 @@ function Keybinds.Scan()
 		end
 	end
 	byName = found
-	if ns.HUD and ns.HUD.KeybindsChanged then
+	if ns.IsPaladin() then
+		if ns.Paladin and ns.Paladin.KeybindsChanged then
+			ns.Paladin.KeybindsChanged()
+		end
+	elseif ns.HUD and ns.HUD.KeybindsChanged then
 		ns.HUD.KeybindsChanged()
 	end
 end
@@ -218,9 +222,9 @@ end
 
 for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "UPDATE_BINDINGS", "ACTIONBAR_SLOT_CHANGED", "SPELLS_CHANGED",
 	"UPDATE_MACROS" }) do
-	ns.On(event, Soon)
+	ns.OnAwake(event, Soon)
 end
-ns.On("PLAYER_REGEN_ENABLED", function()
+ns.OnAwake("PLAYER_REGEN_ENABLED", function()
 	if dirty then
 		Soon()
 	end

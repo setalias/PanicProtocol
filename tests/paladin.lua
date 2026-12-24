@@ -17,9 +17,17 @@ C_Spell.GetSpellInfo = function(name)
 	if IDS[name] then return { spellID = IDS[name], iconID = 1000 + IDS[name], name = name } end
 end
 C_Spell.GetSpellName = function(id) for n, i in pairs(IDS) do if i == id then return n end end end
-C_Spell.GetSpellCooldown = function(id)
-	if state.combat then return { startTime = T.SECRET, duration = T.SECRET } end
-	return cooldowns[id] or { startTime = 0, duration = 0 }
+local function SpellID(spell) return IDS[spell] or spell end
+C_Spell.GetSpellTexture = function(spell)
+	local id = SpellID(spell)
+	for _, i in pairs(IDS) do if i == id then return 1000 + id end end
+end
+-- In a fight the times are hidden and the game does not say which kind of cooldown it is,
+-- so the tiles keep time from your casts.
+C_Spell.GetSpellCooldown = function(spell)
+	if state.combat then return { startTime = T.SECRET, duration = T.SECRET, isActive = true } end
+	local cd = cooldowns[SpellID(spell)] or { startTime = 0, duration = 0 }
+	return { startTime = cd.startTime, duration = cd.duration, isActive = cd.duration > 0 }
 end
 C_Secrets.ShouldAurasBeSecret = function() return state.combat end
 C_UnitAuras.GetAuraDataByIndex = function(_, i)
@@ -42,6 +50,9 @@ Check("paladin: its own pieces built", _G.PanicProtocolPaladin_seal ~= nil and _
 
 for _, p in pairs(S.popups) do
 	p.icon.frame.GetCenter = function() return 500, 400 end
+end
+for _, icon in pairs(S.strip.icons) do
+	icon.frame.GetCenter = function() return 500, 200 end
 end
 local function Shown(key) return S.popups[key].icon.frame.shown end
 -- A refresh, then the fade-outs it started run to their end (the stand-in client has no clock).
@@ -68,14 +79,22 @@ Check("no blessing -> blessing popup", Shown("blessing") and S.popups.blessing.s
 Check("blessing click casts on yourself", Attr("blessing", "unit") == "player"
 	and Attr("blessing", "spell") == "Blessing of Might" and S.popups.blessing.click.shown)
 Check("no seal, no enemy -> no seal popup", not Shown("seal"))
-Check("strikes hidden between fights", not S.strip.icons["Judgement"].frame.shown)
+Check("strikes hidden between fights with no enemy targeted", not S.strip.up)
 
 -- An enemy targeted and no seal: the seal shows quietly for the pull.
 state.target = true
 Tick()
 Check("enemy targeted, no seal -> seal popup glows", Shown("seal")
 	and S.popups.seal.spell == "Seal of Righteousness" and S.popups.seal.icon.glowFrame.shown)
+Check("enemy targeted -> strikes row up before the fight, with click buttons", S.strip.up
+	and S.strip.clicks["Judgement"] ~= nil and S.strip.clicks["Judgement"].shown)
+ns.db.paladin.strip.onTarget = false
+Tick()
+Check("show on target off -> strikes wait for the fight", not S.strip.up)
+ns.db.paladin.strip.onTarget = true
 state.target = false
+Tick()
+Check("target dropped -> strikes row and its clicks go", not S.strip.up and not S.strip.clicks["Judgement"].shown)
 
 -- Buffs up: the popups go.
 buffs = {
@@ -113,8 +132,10 @@ ns.db.paladin.seal.timer = false
 Tick()
 Check("option off again -> gone", not Shown("seal"))
 Check("aura and blessing popups stay away in a fight", not Shown("aura") and not Shown("blessing"))
-Check("strikes row up in a fight", S.strip.icons["Judgement"].frame.shown
+Check("strikes row up in a fight", S.strip.up and S.strip.icons["Judgement"].frame.shown
 	and S.strip.icons["Hammer of Justice"].frame.shown)
+Check("strikes: click buttons armed for the fight", S.strip.clicks["Judgement"] ~= nil
+	and S.strip.clicks["Judgement"]:GetAttribute("spell") == "Judgement" and S.strip.clicks["Judgement"].shown)
 Check("Judgement is next", S.strip.next == "Judgement")
 Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Judgement"])
 Check("Judgement cast -> cooling down, Holy Strike next", not P.Ready("Judgement") and S.strip.next == "Holy Strike")
@@ -148,9 +169,9 @@ _G.UnitHealth, _G.UnitHealthMax = nil, nil
 state.combat = false
 cooldowns[IDS["Hammer of Justice"]] = { startTime = state.now - 5, duration = 45 }
 Fire("PLAYER_REGEN_ENABLED")
-Check("fight over: strikes hidden", not S.strip.icons["Judgement"].frame.shown)
-Check("cooldown length learned between fights", ns.db.paladin.cooldowns["Hammer of Justice"] == 45
-	and not P.Ready("Hammer of Justice"))
+Check("fight over: strikes hidden", not S.strip.up)
+Check("cooldown length learned between fights", not P.Ready("Hammer of Justice")
+	and ns.db.cooldowns["Hammer of Justice"] == 45)
 Check("fight over: rescue hidden", #S.rescue.shown == 0)
 
 -- Dying takes everything: the popups ask again once alive.

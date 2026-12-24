@@ -1275,7 +1275,21 @@ end
 local function BuildStrikes(page)
 	PaladinButtons(page, { "strip" })
 	page:Section(L["Strikes"])
-	PaladinPiece(page, "strip", L["In a fight: Judgement, Holy Strike and Hammer of Justice in a row, each with its cooldown."])  -- luacheck: no max line length
+	PaladinPiece(page, "strip",
+		L["Judgement, Holy Strike and Hammer of Justice in a row, each with its cooldown and key. Up in every fight."])
+	page:Check(L["Show when you target an enemy"], L["Up as soon as you target something you can attack, before the fight."], -- luacheck: no max line length
+		function()
+			return ns.db.paladin.strip.onTarget ~= false
+		end, function(v)
+			ns.db.paladin.strip.onTarget = v and true or false
+			PaladinApply()
+		end)
+	page:Check(L["Click to cast"], L["Click a tile to cast it. Off: the tiles only show."], function()
+		return ns.db.paladin.strip.clickable ~= false
+	end, function(v)
+		ns.db.paladin.strip.clickable = v and true or false
+		PaladinApply()
+	end)
 	page:Check(L["Glow the next one"], L["The one to press next glows: Judgement, then Holy Strike. A missing seal comes first."],  -- luacheck: no max line length
 		function()
 			return ns.db.paladin.strip.glow ~= false
@@ -1336,7 +1350,7 @@ local function Resettable()
 	local skip = { locked = true, totemDurations = true, totemBuffs = true, totemRadius = true, traits = true,
 		matchups = true, cooldowns = true, probe = true }
 	local inner = { storm = { ids = true }, picker = { face = true },
-		paladin = { cooldowns = true, durations = true } }
+		paladin = { durations = true } }
 	local out = {}
 	for key, value in pairs(ns.DEFAULTS) do
 		if not skip[key] then

@@ -478,7 +478,6 @@ ns.AddLocale("deDE", {
 	["Glow the next one"] = "Nächste Fähigkeit leuchtet",
 	["Gone after a death or login? One click each."] = "Nach Tod oder Login weg? Je ein Klick.",
 	["Gone while your seal is up. In a fight or with an enemy targeted and no seal up, the seal you used last pops up and glows."] = "Verschwunden, solange dein Siegel aktiv ist. Im Kampf oder mit anvisiertem Gegner ohne Siegel erscheint das zuletzt benutzte Siegel und leuchtet.",
-	["In a fight: Judgement, Holy Strike and Hammer of Justice in a row, each with its cooldown."] = "Im Kampf: Richturteil, Heiliger Schlag und Hammer der Gerechtigkeit in einer Reihe, jeweils mit Abklingzeit.",
 	["Judgement, Holy Strike, Hammer of Justice: what is ready."] = "Richturteil, Heiliger Schlag, Hammer der Gerechtigkeit: was bereit ist.",
 	["Lay on Hands and Divine Protection show beside it when your health is low and they are ready."] = "Handauflegung und Göttlicher Schutz erscheinen daneben, wenn deine Gesundheit niedrig ist und sie bereit sind.",
 	["No seal up in a fight, and its time left."] = "Kein Siegel im Kampf, und seine Restzeit.",
@@ -498,4 +497,8 @@ ns.AddLocale("deDE", {
 	["shows every cue until you run it again"] = "zeigt alle Hinweise, bis du es erneut ausführst",
 	["strikes"] = "Schläge",
 	["An icon with your mana percent. No flashing."] = "Ein Symbol mit deinem Mana in Prozent. Kein Blinken.",
+	["Judgement, Holy Strike and Hammer of Justice in a row, each with its cooldown and key. Up in every fight."] = "Richturteil, Heiliger Schlag und Hammer der Gerechtigkeit in einer Reihe, jeweils mit Abklingzeit und Taste. In jedem Kampf sichtbar.",
+	["Show when you target an enemy"] = "Anzeigen, wenn du einen Gegner anvisierst",
+	["Up as soon as you target something you can attack, before the fight."] = "Erscheint, sobald du etwas Angreifbares anvisierst, noch vor dem Kampf.",
+	["Click a tile to cast it. Off: the tiles only show."] = "Klicke auf ein Symbol, um es zu wirken. Aus: Die Symbole zeigen nur an.",
 })
