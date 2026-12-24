@@ -8,4 +8,5 @@ ignore:
   - .github
   - media/art
   - Probe.lua
+  - ClassProbe.lua
   - Libs/ForeverKit/SOURCE

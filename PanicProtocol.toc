@@ -35,6 +35,7 @@ CDM.lua
 Detect.lua
 #@do-not-package@
 Probe.lua
+ClassProbe.lua
 #@end-do-not-package@
 Reminders.lua
 ImmuneData.lua
