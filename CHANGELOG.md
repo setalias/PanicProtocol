@@ -4,6 +4,7 @@
 
 ### Changed
 - Paladin rescue: Lay on Hands and Divine Protection stay hidden until your health is low and they are ready, instead of sitting there faded for the whole fight. Click one to cast it on yourself.
+- On a Paladin the new enemy alert also shows the class of an enemy player who targets you before a fight and of the one who starts it.
 
 ### Fixed
 - The release notes list what changed for players again.
@@ -21,7 +22,6 @@
 - Every Paladin tile and popup has the game's tooltip on hover, also with click to cast off. The Paladin has its own tooltip switch: Settings > General > Tooltips on icons.
 - Food buff on a Paladin: between fights, when Well Fed is gone, your food pops up and a click eats it. It shows when you play alone too. Until you have eaten one, it picks the best Well Fed food in your bags that your level may eat, Strength first, then Stamina.
 - On a Paladin the strikes row also holds your racial and your on-use trinkets. A trinket that frees you glows while you are stunned or feared. The break free and new enemy alerts work there too.
-- On a Paladin the new enemy alert also shows the class of an enemy player who targets you before a fight and of the one who starts it.
 
 ### Changed
 - The settings menu and windows have a new look, in the style of the game's own: metal frame, worn brown panels, red buttons, and your other addons from this family as tabs down the right side. Prefer the old look? Click Menu look at the bottom of any settings page. It changes all of them at once.
