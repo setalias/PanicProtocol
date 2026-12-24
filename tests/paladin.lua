@@ -73,7 +73,8 @@ Check("strikes hidden between fights", not S.strip.icons["Judgement"].frame.show
 -- An enemy targeted and no seal: the seal shows quietly for the pull.
 state.target = true
 Tick()
-Check("enemy targeted, no seal -> seal popup", Shown("seal") and S.popups.seal.spell == "Seal of Righteousness")
+Check("enemy targeted, no seal -> seal popup glows", Shown("seal")
+	and S.popups.seal.spell == "Seal of Righteousness" and S.popups.seal.icon.glowFrame.shown)
 state.target = false
 
 -- Buffs up: the popups go.
@@ -103,8 +104,14 @@ state.combat = true
 Check("fight start: seal click armed with your seal", S.popups.seal.click.shown
 	and Attr("seal", "spell") == "Seal of the Crusader")
 Tick()
-Check("seal up in a fight -> its timer, no glow", Shown("seal") and S.popups.seal.timer ~= nil
+Check("seal up in a fight -> gone", not Shown("seal"))
+ns.db.paladin.seal.timer = true
+Tick()
+Check("time left option: seal up -> its timer, no glow", Shown("seal") and S.popups.seal.timer ~= nil
 	and not S.popups.seal.icon.glowFrame.shown)
+ns.db.paladin.seal.timer = false
+Tick()
+Check("option off again -> gone", not Shown("seal"))
 Check("aura and blessing popups stay away in a fight", not Shown("aura") and not Shown("blessing"))
 Check("strikes row up in a fight", S.strip.icons["Judgement"].frame.shown
 	and S.strip.icons["Hammer of Justice"].frame.shown)

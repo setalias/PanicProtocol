@@ -14,7 +14,7 @@ ns.L, ns.AddLocale = Kit.NewLocale()
 ns.DEFAULTS = {
 	enabled = true,
 	paladin = { -- the Paladin's pieces (Paladin.lua, 2026-12-24); each has scale and point too
-		seal = { enabled = true, timer = true, last = nil }, -- last: the seal you cast last
+		seal = { enabled = true, timer = false, last = nil }, -- timer: also show it while up; last: the seal cast last
 		aura = { enabled = true, last = nil },
 		blessing = { enabled = true, last = nil },
 		strip = { enabled = true, glow = true, size = 36 },
@@ -468,6 +468,12 @@ register("ADDON_LOADED", function(_, name)
 	if not ns.db.shieldFaceV1 then
 		ns.db.shieldFaceV1 = true
 		ns.db.shield.point = nil
+	end
+	-- The seal cue is gone while your seal is up, like the Shaman's shield popup (asked
+	-- 2026-12-24): the time left icon is off for everyone once.
+	if not ns.db.sealQuietV1 then
+		ns.db.sealQuietV1 = true
+		ns.db.paladin.seal.timer = false
 	end
 	-- A pinned matchup (/panic vs) lasts only until logout or /reload, so it can't be forgotten.
 	ns.db.hud.versus = nil

@@ -2,7 +2,8 @@
 -- paladin", Retribution first for leveling, the tank pieces after). None of the Shaman's pieces
 -- run here; this file has the Paladin's own:
 --
---   seal      your seal with its time left in a fight, and a click popup when none is up
+--   seal      gone while your seal is up; a glowing click popup when you need one (in a fight,
+--             or with an enemy targeted) and none is up
 --   aura      no aura on (after a death or login): click to turn yours back on
 --   blessing  no blessing of yours on you: click to bless yourself
 --   strikes   Judgement, Holy Strike and Hammer of Justice in a row with their cooldowns; the
@@ -390,7 +391,7 @@ local function RefreshSeal(combat)
 			p:Hide()
 		end
 	elseif not seal and readOK and HostileTarget() then
-		p:Show(want, false) -- an enemy targeted and no seal: ready for the pull, quietly
+		p:Show(want, true) -- an enemy targeted and no seal: needed for the pull
 	else
 		p:Hide()
 	end

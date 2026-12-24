@@ -1243,15 +1243,14 @@ end
 local function BuildSeal(page)
 	PaladinButtons(page, { "seal" })
 	page:Section(L["Seal"])
-	PaladinPiece(page, "seal", L["In a fight with no seal up, the seal you used last pops up. Click it or press your own key."])  -- luacheck: no max line length
-	page:Check(L["Time left"], L["While your seal is up in a fight, its icon stays with the time left on it."],
+	PaladinPiece(page, "seal", L["Gone while your seal is up. In a fight or with an enemy targeted and no seal up, the seal you used last pops up and glows."])  -- luacheck: no max line length
+	page:Check(L["Time left"], L["Also keep the icon up in a fight while your seal is on, with the time left on it."],
 		function()
 			return ns.db.paladin.seal.timer ~= false
 		end, function(v)
 			ns.db.paladin.seal.timer = v and true or false
 			PaladinApply()
 		end)
-	page:Text(L["It also shows quietly when you target an enemy with no seal up, so you can seal before the pull."], 11)  -- luacheck: no max line length
 end
 
 local function BuildUpkeep(page)
