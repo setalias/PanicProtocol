@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 ### Added
 - PanicProtocol now works on a Paladin, with its own cues and its own settings pages. None of the Shaman pieces show there.
@@ -11,6 +11,9 @@
 - The low health and low mana cues work on a Paladin too, with the mana per second readout and the drink reminder.
 - Food buff on a Paladin: between fights, when Well Fed is gone, your food pops up and a click eats it. It shows when you play alone too. Until you have eaten one, it picks the best Well Fed food in your bags that your level may eat, Strength first, then Stamina.
 - On a Paladin the strikes row also holds your racial and your on-use trinkets. A trinket that frees you glows while you are stunned or feared. The break free and new enemy alerts work there too.
+
+### Changed
+- The settings menu and windows have a new look, in the style of the game's own: metal frame, worn brown panels, red buttons, and your other addons from this family as tabs down the right side. Prefer the old look? Click Menu look at the bottom of any settings page. It changes all of them at once.
 
 ## 0.8.0
 
