@@ -160,15 +160,21 @@ local function Curves(threshold)
 	return out
 end
 
+-- The full cue (always there, with the drink reminder): Restoration, and a Paladin (asked
+-- 2026-12-24: "a mana warning like we have").
+local function Full()
+	return ns.IsPaladin() or ns.Spec.Resto()
+end
+
 local function Threshold()
-	local at = ns.Spec.Resto() and (ns.db.mana.threshold or 99) or (ns.db.mana.pvpThreshold or 30)
+	local at = Full() and (ns.db.mana.threshold or 99) or (ns.db.mana.pvpThreshold or 30)
 	return math.max(0.05, math.min(0.99, at / 100))
 end
 
 -- Does the cue apply right now? Always as Restoration; as Enhancement only while an enemy player
 -- is in your fight.
 local function Wanted()
-	if ns.Spec.Resto() then
+	if Full() then
 		return true
 	end
 	return ns.db.mana.pvp ~= false and ns.InCombat() and ns.Matchup.PlayerInFight()
@@ -415,7 +421,7 @@ function ManaCue.SetUnlocked(unlocked)
 	if not f then
 		return
 	end
-	unlocked = unlocked and (ns.Spec.Resto() or ns.db.mana.pvp ~= false) and true or false
+	unlocked = unlocked and (Full() or ns.db.mana.pvp ~= false) and true or false
 	mode = unlocked and "unlocked" or "live"
 	f:EnableMouse(unlocked)
 	if unlocked then
@@ -460,11 +466,11 @@ function ManaCue.Reset()
 	ManaCue.Place()
 end
 
-ns.OnReady(function()
+ns.OnAwakeReady(function()
 	ManaCue.Build()
 end)
 
-ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, id)
+ns.OnAwake("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, id)
 	if unit == "player" then
 		ManaCue.Spent(id)
 	end

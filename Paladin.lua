@@ -8,6 +8,7 @@
 --   blessing  no blessing of yours on you: click to bless yourself
 --   strikes   Judgement, Holy Strike and Hammer of Justice in a row with their cooldowns; the
 --             one to press next glows
+--   (shared)  the low health and low mana cues, the same ones the Shaman has
 --   rescue    Lay on Hands and Divine Protection beside the low health cue when your health is
 --             low and they are ready
 --
@@ -636,9 +637,8 @@ function Paladin.Place()
 	end
 	PlaceFrame(strip.anchor, "strip")
 	PlaceFrame(rescue.frame, "rescue")
-	if ns.HealthCue then
-		ns.HealthCue.Place()
-	end
+	ns.HealthCue.Place()
+	ns.ManaCue.Place()
 end
 Paladin.ApplyScales = Paladin.Place
 
@@ -682,10 +682,10 @@ local function SetMode(new)
 	if not Locked() then
 		LayoutStrip()
 	end
-	if ns.HealthCue then
-		ns.HealthCue.SetUnlocked(new == "unlocked")
-		ns.HealthCue.Preview(new == "test" and 0.32 or nil)
-	end
+	ns.HealthCue.SetUnlocked(new == "unlocked")
+	ns.HealthCue.Preview(new == "test" and 0.32 or nil)
+	ns.ManaCue.SetUnlocked(new == "unlocked")
+	ns.ManaCue.Preview(new == "test" and 0.22 or nil)
 	local unlocked = new == "unlocked"
 	for _, p in pairs(popups) do
 		p:SetUnlocked(unlocked)
@@ -732,6 +732,7 @@ function Paladin.ResetSpots()
 		DB(key).point = nil
 	end
 	ns.db.health.point = nil
+	ns.db.mana.point = nil
 	Paladin.Place()
 end
 

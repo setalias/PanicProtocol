@@ -8,7 +8,7 @@
 - Aura and blessing: between fights, a click popup when you have no aura on, and one when you have no blessing of your own on you.
 - Strikes: Judgement, Holy Strike and Hammer of Justice in a row during a fight, each with its cooldown. The one to press next glows.
 - Rescue: Lay on Hands and Divine Protection show beside the low health cue when your health is low and they are ready.
-- The low health cue works on a Paladin too.
+- The low health and low mana cues work on a Paladin too, with the mana per second readout and the drink reminder.
 
 ## 0.8.0
 

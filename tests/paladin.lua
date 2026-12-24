@@ -36,7 +36,7 @@ local S = P.State()
 
 Check("paladin: settings loaded", ns.db ~= nil and ns.db.paladin ~= nil)
 Check("paladin: no Shaman pieces built", _G.PanicProtocolHUD == nil and _G.PanicProtocolShield == nil
-	and _G.PanicProtocolMana == nil and _G.PanicProtocolTotemSequence == nil and _G.PanicProtocolFood == nil)
+	and _G.PanicProtocolTotemSequence == nil and _G.PanicProtocolFood == nil)
 Check("paladin: its own pieces built", _G.PanicProtocolPaladin_seal ~= nil and _G.PanicProtocolPaladinStrip ~= nil
 	and _G.PanicProtocolRescue ~= nil and _G.PanicProtocolHealth ~= nil)
 
@@ -159,6 +159,9 @@ Fire("PLAYER_DEAD")
 Tick()
 Check("after a death the aura popup asks again", Shown("aura"))
 
+-- The low mana cue is the Shaman's, awake here too.
+Check("mana cue built on a Paladin", _G.PanicProtocolMana ~= nil)
+
 -- Turned off: nothing.
 ns.db.paladin.aura.enabled = false
 Tick()
@@ -189,7 +192,7 @@ SlashCmdList.PANICPROTOCOL("reset")
 SlashCmdList.PANICPROTOCOL("vs rogue") -- a Shaman command: only the help answers
 SlashCmdList.PANICPROTOCOL("options")
 Check("paladin settings window opens", _G.PanicProtocolSettings ~= nil)
-for _, key in ipairs({ "general", "commands", "seal", "upkeep", "strikes", "health" }) do
+for _, key in ipairs({ "general", "commands", "seal", "upkeep", "strikes", "health", "mana" }) do
 	ns.Options.Open(key)
 end
 local pages = ns.Options.pages

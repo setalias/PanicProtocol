@@ -779,12 +779,21 @@ local function BuildMana(page)
 			ns.ManaCue.Reset()
 		end },
 		{ L["Preview"], 100, function()
-			ns.Display.Show(ns.Spec.Resto() and "healer" or "mana")
+			if ns.IsPaladin() then
+				ns.Paladin.Test()
+			else
+				ns.Display.Show(ns.Spec.Resto() and "healer" or "mana")
+			end
 		end },
 	}))
+	local paladin = ns.IsPaladin()
 	page:Section(L["Low mana"])
-	page:Text(L["As Restoration always, as Enhancement in a fight with an enemy player."], 11)
-	page:Check(L["Show it"], L["Mana Tide Totem with your mana percent. No flashing."], function()
+	if not paladin then
+		page:Text(L["As Restoration always, as Enhancement in a fight with an enemy player."], 11)
+	end
+	local note = paladin and L["An icon with your mana percent. No flashing."]
+		or L["Mana Tide Totem with your mana percent. No flashing."]
+	page:Check(L["Show it"], note, function()
 		return ns.db.mana.enabled ~= false
 	end, function(v)
 		ns.db.mana.enabled = v and true or false
@@ -812,20 +821,22 @@ local function BuildMana(page)
 	end, function(v)
 		return math.floor(v + 0.5) .. "%"
 	end)
-	page:Check(L["Enhancement in PvP"], L["In a fight with an enemy player, warns you while you can still pay for a heal."], function()  -- luacheck: no max line length
-		return ns.db.mana.pvp ~= false
-	end, function(v)
-		ns.db.mana.pvp = v and true or false
-		ns.ManaCue.Refresh()
-	end)
-	page:Slider(L["Enhancement in PvP: show below"], nil, 10, 99, 1, function()
-		return ns.db.mana.pvpThreshold or 30
-	end, function(v)
-		ns.db.mana.pvpThreshold = math.floor(v + 0.5)
-		ns.ManaCue.Apply()
-	end, function(v)
-		return math.floor(v + 0.5) .. "%"
-	end)
+	if not paladin then
+		page:Check(L["Enhancement in PvP"], L["In a fight with an enemy player, warns you while you can still pay for a heal."], function()  -- luacheck: no max line length
+			return ns.db.mana.pvp ~= false
+		end, function(v)
+			ns.db.mana.pvp = v and true or false
+			ns.ManaCue.Refresh()
+		end)
+		page:Slider(L["Enhancement in PvP: show below"], nil, 10, 99, 1, function()
+			return ns.db.mana.pvpThreshold or 30
+		end, function(v)
+			ns.db.mana.pvpThreshold = math.floor(v + 0.5)
+			ns.ManaCue.Apply()
+		end, function(v)
+			return math.floor(v + 0.5) .. "%"
+		end)
+	end
 	page:Slider(L["Drink reminder below"], L["Between fights, a soft gold glow behind it when your mana is under this. It goes quiet while you eat or drink. 0% turns it off."],  -- luacheck: no max line length
 		0, 99, 1, function()
 		return ns.db.mana.drinkAt or 35
@@ -1312,6 +1323,8 @@ local PALADIN_PAGES = {
 		build = BuildStrikes },
 	{ key = "health", label = L["Low health"], subtitle = L["Your health percent, where you are looking, when it drops."],
 		build = BuildPaladinHealth },
+	{ key = "mana", label = L["Low mana"], subtitle = L["Your mana percent when it runs low."],
+		build = BuildMana },
 }
 
 -- ----------------------------------------------------------------- reset page
@@ -1346,7 +1359,8 @@ end
 -- setting had been set by hand. Each step is on its own, so one that fails does not stop the rest.
 local function ApplyAll()
 	local steps = ns.IsPaladin() and {
-		{ ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" }, { ns.HealthCue, "Refresh" }, { ns.Paladin, "Apply" },
+		{ ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" }, { ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" },
+		{ ns.Paladin, "Apply" },
 	} or {
 		{ ns.Keybinds, "Scan" }, { ns.TotemRange, "Build" }, { ns.Display, "ApplyScales" }, { ns.AlertMover, "Apply" },
 		{ ns.CDM, "ApplyHide" }, { ns.StormAura, "Build" }, { ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" },

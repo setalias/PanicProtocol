@@ -497,4 +497,5 @@ ns.AddLocale("frFR", {
 	["seal"] = "sceau",
 	["shows every cue until you run it again"] = "affiche tous les signaux jusqu'à la prochaine exécution",
 	["strikes"] = "frappes",
+	["An icon with your mana percent. No flashing."] = "Une icône avec votre pourcentage de mana. Sans clignotement.",
 })
