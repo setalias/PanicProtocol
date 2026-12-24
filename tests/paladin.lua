@@ -145,9 +145,21 @@ state.now = state.now + 11
 Tick()
 Check("10 s later Judgement is ready again", P.Ready("Judgement") and S.strip.next == "Judgement")
 
+-- The last 5 seconds of the seal: its icon is back with a countdown, no glow yet.
+state.now = P.Up("seal").expires - 4.5
+Tick()
+Check("seal ends in under 5 s -> icon with a countdown, no glow", Shown("seal")
+	and S.popups.seal.icon.count.text == 5 and not S.popups.seal.icon.glowFrame.shown
+	and P.sealMissing == false)
+ns.db.paladin.seal.warn = 0
+Tick()
+Check("countdown off -> gone until the seal drops", not Shown("seal"))
+ns.db.paladin.seal.warn = 5
+
 -- The seal runs out mid-fight: the popup glows, and the strikes glow steps aside.
 state.now = state.now + 25
 Tick()
+Check("seal gone -> the countdown number is gone too", (S.popups.seal.icon.count.text or "") == "")
 Check("seal ran out -> seal popup glows", Shown("seal") and S.popups.seal.icon.glowFrame.shown
 	and P.sealMissing == true)
 Check("one glow at a time: no strike glows while the seal is missing", S.strip.next == nil)

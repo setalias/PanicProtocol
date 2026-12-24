@@ -27,6 +27,7 @@ ns.Paladin = Paladin
 
 local SIZE = 39 -- like the Shaman's popups
 local RESCUE_SIZE = 32
+local SEAL_WARN = 5 -- seconds before your seal ends that its countdown shows
 local SEAL_LASTS = 30 -- seconds, until the game tells us otherwise
 local GRACE = 3 -- seconds of quiet after a loading screen
 
@@ -306,7 +307,7 @@ function Popup:Sync(arm)
 end
 
 -- Shows the popup for a spell. start, duration: a sweep for the time left (nil: none).
-function Popup:Show(spell, glow, start, duration)
+function Popup:Show(spell, glow, start, duration, count)
 	local icon = self.icon
 	self.spell = spell
 	icon:SetIcon(Texture(spell, self.key))
@@ -316,6 +317,7 @@ function Popup:Show(spell, glow, start, duration)
 		self.timer = timer
 		icon:SetTimer(start, duration)
 	end
+	icon:SetCount(count)
 	icon:Glow(glow and true or false)
 	icon:Appear()
 end
@@ -355,6 +357,14 @@ local function RefreshSeal(combat)
 	end
 	local seal = Up("seal")
 	Paladin.sealMissing = false
+	-- The last seconds of your seal: its icon with a countdown, so you recast in time
+	-- (asked 2026-12-24: "a 5 second countdown to when my seal will wear off").
+	local warn = db.warn == nil and SEAL_WARN or db.warn
+	local left = seal and seal.expires and (seal.expires - Now()) or nil
+	if left and warn > 0 and left <= warn and (combat or HostileTarget()) then
+		p:Show(seal.name, false, seal.start, seal.duration, math.max(1, math.ceil(left)))
+		return
+	end
 	if combat then
 		if not seal then
 			Paladin.sealMissing = true

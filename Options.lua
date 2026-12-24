@@ -1269,6 +1269,13 @@ local function BuildSeal(page)
 	PaladinButtons(page, { "seal" })
 	page:Section(L["Seal"])
 	PaladinPiece(page, "seal", L["Gone while your seal is up. In a fight or with an enemy targeted and no seal up, the seal you used last pops up and glows."])  -- luacheck: no max line length
+	page:Check(L["Countdown before it ends"], L["The icon comes back for the last 5 seconds of your seal, counting down."],
+		function()
+			return ns.db.paladin.seal.warn ~= 0
+		end, function(v)
+			ns.db.paladin.seal.warn = v and 5 or 0
+			PaladinApply()
+		end)
 	page:Check(L["Time left"], L["Also keep the icon up in a fight while your seal is on, with the time left on it."],
 		function()
 			return ns.db.paladin.seal.timer ~= false

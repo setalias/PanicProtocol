@@ -503,4 +503,6 @@ ns.AddLocale("deDE", {
 	["Click a tile to cast it. Off: the tiles only show."] = "Klicke auf ein Symbol, um es zu wirken. Aus: Die Symbole zeigen nur an.",
 	["Between fights. Click the popup to eat. Until you have eaten one, it picks the best food in your bags for your level."] = "Zwischen Kämpfen. Klicke auf das Symbol, um zu essen. Bis du eines gegessen hast, wählt es das beste Essen in deinen Taschen für deine Stufe.",
 	["Well Fed gone? One click eats."] = "Satt weg? Ein Klick isst.",
+	["Countdown before it ends"] = "Countdown vor dem Ende",
+	["The icon comes back for the last 5 seconds of your seal, counting down."] = "Das Symbol kommt für die letzten 5 Sekunden deines Siegels zurück und zählt herunter.",
 })

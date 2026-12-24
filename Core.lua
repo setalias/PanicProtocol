@@ -14,7 +14,7 @@ ns.L, ns.AddLocale = Kit.NewLocale()
 ns.DEFAULTS = {
 	enabled = true,
 	paladin = { -- the Paladin's pieces (Paladin.lua, 2026-12-24); each has scale and point too
-		seal = { enabled = true, timer = false, last = nil }, -- timer: also show it while up; last: the seal cast last
+		seal = { enabled = true, timer = false, warn = 5, last = nil }, -- timer: also while up; warn: countdown seconds
 		aura = { enabled = true, last = nil },
 		blessing = { enabled = true, last = nil },
 		strip = { enabled = true, glow = true, onTarget = true, clickable = true, size = 36 },

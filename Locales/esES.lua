@@ -503,4 +503,6 @@ ns.AddLocale("esES", {
 	["Click a tile to cast it. Off: the tiles only show."] = "Haz clic en un icono para lanzarlo. Desactivado: los iconos solo muestran.",
 	["Between fights. Click the popup to eat. Until you have eaten one, it picks the best food in your bags for your level."] = "Entre combates. Haz clic en el icono para comer. Hasta que hayas comido una, elige la mejor comida de tus bolsas para tu nivel.",
 	["Well Fed gone? One click eats."] = "¿Sin Bien alimentado? Un clic y comes.",
+	["Countdown before it ends"] = "Cuenta atrás antes de que acabe",
+	["The icon comes back for the last 5 seconds of your seal, counting down."] = "El icono vuelve durante los últimos 5 segundos de tu sello, con cuenta atrás.",
 })
