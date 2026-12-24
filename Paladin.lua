@@ -762,6 +762,7 @@ function Paladin.Place()
 	PlaceFrame(rescue.frame, "rescue")
 	ns.HealthCue.Place()
 	ns.ManaCue.Place()
+	ns.FoodCue.Place()
 end
 Paladin.ApplyScales = Paladin.Place
 
@@ -814,6 +815,8 @@ local function SetMode(new)
 	ns.HealthCue.Preview(new == "test" and 0.32 or nil)
 	ns.ManaCue.SetUnlocked(new == "unlocked")
 	ns.ManaCue.Preview(new == "test" and 0.22 or nil)
+	ns.FoodCue.SetUnlocked(new == "unlocked")
+	ns.FoodCue.Preview(new == "test" or nil)
 	local unlocked = new == "unlocked"
 	for _, p in pairs(popups) do
 		p:SetUnlocked(unlocked)
@@ -861,6 +864,7 @@ function Paladin.ResetSpots()
 	end
 	ns.db.health.point = nil
 	ns.db.mana.point = nil
+	ns.db.food.point = nil
 	Paladin.Place()
 end
 

@@ -19,6 +19,7 @@ ns.DEFAULTS = {
 		blessing = { enabled = true, last = nil },
 		strip = { enabled = true, glow = true, onTarget = true, clickable = true, size = 36 },
 		rescue = { enabled = true, threshold = 35 }, -- Lay on Hands, Divine Protection below this percent
+		food = { groupOnly = false, item = nil }, -- the food cue's Paladin side (shows alone too)
 		durations = {}, -- spell name -> seconds a buff lasts, learned the same way
 	},
 	spec = "auto", -- auto (follows your talents), enh, resto (2026-12-12: Resto is the raid spec)

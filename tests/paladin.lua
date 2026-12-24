@@ -44,7 +44,7 @@ local S = P.State()
 
 Check("paladin: settings loaded", ns.db ~= nil and ns.db.paladin ~= nil)
 Check("paladin: no Shaman pieces built", _G.PanicProtocolHUD == nil and _G.PanicProtocolShield == nil
-	and _G.PanicProtocolTotemSequence == nil and _G.PanicProtocolFood == nil)
+	and _G.PanicProtocolTotemSequence == nil)
 Check("paladin: its own pieces built", _G.PanicProtocolPaladin_seal ~= nil and _G.PanicProtocolPaladinStrip ~= nil
 	and _G.PanicProtocolRescue ~= nil and _G.PanicProtocolHealth ~= nil)
 
@@ -174,6 +174,56 @@ Check("cooldown length learned between fights", not P.Ready("Hammer of Justice")
 	and ns.db.cooldowns["Hammer of Justice"] == 45)
 Check("fight over: rescue hidden", #S.rescue.shown == 0)
 
+-- Food: no Well Fed between fights -> the popup, alone too, with the best food in your bags
+-- for your level and stats (nothing learned yet).
+do
+	local FC = ns.FoodCue
+	_G.PanicProtocolFood.GetCenter = function() return 548, 600 end
+	local bag = { 4540, 5472, 12210, 13931, 1179 } -- bread, a Stamina food, a Strength food, one too high, a drink
+	local food = {
+		[4540] = { level = 1, text = "Use: Restores 61 health over 18 sec." },
+		[5472] = { level = 1, text = "Use: Restores health. You will become well fed and gain 2 Stamina and Spirit." },
+		[12210] = { level = 10, text = "Use: Restores health. You will become Well Fed and gain 4 Strength." },
+		[13931] = { level = 45, text = "Use: Restores health. You will become well fed and gain 10 Strength." },
+		[1179] = { level = 5, text = "Use: Restores mana. Well Fed." },
+	}
+	_G.UnitLevel = function() return 10 end
+	_G.IsInGroup = function() return false end
+	_G.IsResting = function() return false end
+	_G.C_Container = _G.C_Container or {}
+	C_Item = C_Item or {}
+	C_Container.GetContainerNumSlots = function(b) return b == 0 and #bag or 0 end
+	C_Container.GetContainerItemID = function(_, slot) return bag[slot] end
+	_G.C_TooltipInfo = { GetBagItem = function(_, slot)
+		return { lines = { { leftText = "Item" }, { leftText = food[bag[slot]].text } } }
+	end }
+	C_Item.GetItemInfo = function(id) return "Item", nil, 1, 1, food[id].level end
+	C_Item.GetItemSpell = function(id)
+		if id == 1179 then return "Drink", 430 end
+		return "Food", 433
+	end
+	C_Item.GetItemCount = function(id)
+		for _, have in ipairs(bag) do if have == id then return 3 end end
+		return 0
+	end
+	FC.Forget()
+	FC.Refresh()
+	Check("food: no Well Fed, alone, between fights -> popup", FC.want == true)
+	Check("food: picks the Strength food your level may eat", FC.Item() == 12210
+		and _G.PanicProtocolFoodClick:GetAttribute("item") == "item:12210")
+	bag = { 4540, 5472 }
+	Fire("BAG_UPDATE_DELAYED")
+	Check("food: none with Strength left -> the Stamina one", FC.Item() == 5472)
+	FC.Used(4540)
+	buffs[#buffs + 1] = { name = "Well Fed" }
+	FC.Refresh()
+	Check("food: Well Fed on -> no popup", FC.want == nil)
+	Check("food: what you ate is kept for the Paladin only", ns.db.paladin.food.item == 4540 and ns.db.food.item == nil)
+	Fire("PLAYER_REGEN_DISABLED")
+	Check("food: never in a fight", not _G.PanicProtocolFoodClick.shown)
+	Fire("PLAYER_REGEN_ENABLED")
+end
+
 -- Dying takes everything: the popups ask again once alive.
 buffs = {}
 Fire("PLAYER_DEAD")
@@ -213,7 +263,7 @@ SlashCmdList.PANICPROTOCOL("reset")
 SlashCmdList.PANICPROTOCOL("vs rogue") -- a Shaman command: only the help answers
 SlashCmdList.PANICPROTOCOL("options")
 Check("paladin settings window opens", _G.PanicProtocolSettings ~= nil)
-for _, key in ipairs({ "general", "commands", "seal", "upkeep", "strikes", "health", "mana" }) do
+for _, key in ipairs({ "general", "commands", "seal", "upkeep", "strikes", "health", "mana", "food" }) do
 	ns.Options.Open(key)
 end
 local pages = ns.Options.pages

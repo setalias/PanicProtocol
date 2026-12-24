@@ -501,4 +501,6 @@ ns.AddLocale("deDE", {
 	["Show when you target an enemy"] = "Anzeigen, wenn du einen Gegner anvisierst",
 	["Up as soon as you target something you can attack, before the fight."] = "Erscheint, sobald du etwas Angreifbares anvisierst, noch vor dem Kampf.",
 	["Click a tile to cast it. Off: the tiles only show."] = "Klicke auf ein Symbol, um es zu wirken. Aus: Die Symbole zeigen nur an.",
+	["Between fights. Click the popup to eat. Until you have eaten one, it picks the best food in your bags for your level."] = "Zwischen Kämpfen. Klicke auf das Symbol, um zu essen. Bis du eines gegessen hast, wählt es das beste Essen in deinen Taschen für deine Stufe.",
+	["Well Fed gone? One click eats."] = "Satt weg? Ein Klick isst.",
 })

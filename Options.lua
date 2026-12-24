@@ -1027,7 +1027,11 @@ local function BuildFood(page)
 		end },
 	}))
 	page:Section(L["Food buff"])
-	page:Text(L["Restoration, between fights. Click the popup to eat the food you ate last."], 11)
+	if ns.IsPaladin() then
+		page:Text(L["Between fights. Click the popup to eat. Until you have eaten one, it picks the best food in your bags for your level."], 11) -- luacheck: no max line length
+	else
+		page:Text(L["Restoration, between fights. Click the popup to eat the food you ate last."], 11)
+	end
 	page:Check(L["Show it"], L["Your food's icon pops up when Well Fed is gone."], function()
 		return ns.db.food.enabled ~= false
 	end, function(v)
@@ -1035,9 +1039,9 @@ local function BuildFood(page)
 		ns.FoodCue.Refresh()
 	end)
 	page:Check(L["Only in a group"], L["Off: also when you play alone."], function()
-		return ns.db.food.groupOnly ~= false
+		return ns.FoodCue.Mine().groupOnly ~= false
 	end, function(v)
-		ns.db.food.groupOnly = v and true or false
+		ns.FoodCue.Mine().groupOnly = v and true or false
 		ns.FoodCue.Refresh()
 	end)
 	page:Check(L["In cities and inns too"], nil, function()
@@ -1339,6 +1343,7 @@ local PALADIN_PAGES = {
 		build = BuildPaladinHealth },
 	{ key = "mana", label = L["Low mana"], subtitle = L["Your mana percent when it runs low."],
 		build = BuildMana },
+	{ key = "food", label = L["Food buff"], subtitle = L["Well Fed gone? One click eats."], build = BuildFood },
 }
 
 -- ----------------------------------------------------------------- reset page

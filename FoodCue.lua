@@ -4,6 +4,11 @@
 -- you ate last, while you still carry it. Only as Restoration, only in a group. Not in cities
 -- or inns unless asked. Movable with Unlock (drag "food").
 --
+-- On a Paladin too (asked 2026-12-24: "the warning when I don't have my food buff that's
+-- appropriate for spec and level"): there it also shows alone, and with no food learned yet
+-- it picks one from your bags: a food that gives Well Fed, that your level may eat, with the
+-- stats a Paladin fights with (Strength, then Stamina), the highest level one first.
+--
 -- The food you ate is learned, not guessed: the last item you used before Well Fed came on.
 -- The click is a secure item button, set up out of combat only.
 local _, ns = ...
@@ -31,6 +36,22 @@ local mode = "live" -- live, test (preview), unlocked
 local graceUntil = 0
 local wasFed = nil -- last readable answer, to learn the food when Well Fed comes on
 local lastUse = { id = nil, at = -100 }
+
+-- The cue runs as a Restoration Shaman and on a Paladin.
+local function Active()
+	return ns.IsPaladin() or ns.Spec.Resto()
+end
+
+-- Where this class keeps its learned food and its "only in a group" choice (the settings are
+-- shared by every character on the account, and a Paladin does not carry the Shaman's food).
+local function Mine()
+	if ns.IsPaladin() then
+		ns.db.paladin.food = ns.db.paladin.food or { groupOnly = false }
+		return ns.db.paladin.food
+	end
+	return ns.db.food
+end
+FoodCue.Mine = Mine
 
 local function Locked()
 	return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
@@ -83,6 +104,9 @@ function FoodCue.Covered()
 	end
 	if ns.Now() < bouncedUntil then
 		return true
+	end
+	if ns.IsPaladin() then
+		return false -- (the list below is Spirit buffs against a healer's Spirit food)
 	end
 	for _, id in ipairs(STRONGER) do
 		local ok, aura = pcall(UA.GetPlayerAuraBySpellID, id)
@@ -209,25 +233,102 @@ function FoodCue.Eating()
 	return found
 end
 
--- The remembered food, when you still carry some: item ID, or nil.
+-- The stats a food should give for your class, best first (the game's own stat names).
+local function WantedStats()
+	if ns.IsPaladin() then
+		return { _G.SPELL_STAT1_NAME or "Strength", _G.SPELL_STAT3_NAME or "Stamina" }
+	end
+	return {}
+end
+
+-- The best Well Fed food in your bags for your level and class: item ID, or nil. Looked up
+-- between fights and kept until your bags or level change.
+local best = { known = false, id = nil }
+function FoodCue.Forget()
+	best.known, best.id = false, nil
+end
+function FoodCue.Best()
+	if best.known or ns.InCombat() then
+		return best.id
+	end
+	best.known, best.id = true, nil
+	local CC, TI = _G.C_Container, _G.C_TooltipInfo
+	if not (CC and CC.GetContainerNumSlots and CC.GetContainerItemID and TI and TI.GetBagItem
+		and C_Item and C_Item.GetItemInfo) then
+		return nil
+	end
+	local okL, level = ns.Try(_G.UnitLevel, "player")
+	level = okL and type(level) == "number" and not ns.IsSecret(level) and level or 60
+	local fed, stats = {}, WantedStats()
+	for name in pairs(WellFedNames()) do
+		fed[#fed + 1] = name:lower()
+	end
+	local seen, bestScore = {}, -1
+	for bag = 0, 4 do
+		local okN, slots = ns.Try(CC.GetContainerNumSlots, bag)
+		for slot = 1, okN and type(slots) == "number" and slots or 0 do
+			local okI, id = ns.Try(CC.GetContainerItemID, bag, slot)
+			if okI and type(id) == "number" and not seen[id] then
+				seen[id] = true
+				local okS, spell = ns.Try(C_Item.GetItemSpell, id)
+				local okInfo, _, _, _, _, minLevel = ns.Try(C_Item.GetItemInfo, id)
+				minLevel = okInfo and type(minLevel) == "number" and minLevel or 0
+				if okS and spell ~= nil and not FoodCue.IsDrink(id) and minLevel <= level then
+					local okT, data = ns.Try(TI.GetBagItem, bag, slot)
+					local text = ""
+					if okT and type(data) == "table" and type(data.lines) == "table" then
+						for _, line in ipairs(data.lines) do
+							if type(line.leftText) == "string" and not ns.IsSecret(line.leftText) then
+								text = text .. "\n" .. line.leftText:lower()
+							end
+						end
+					end
+					local gives = false
+					for _, name in ipairs(fed) do
+						gives = gives or text:find(name, 1, true) ~= nil
+					end
+					if gives then
+						-- Your stats count most, then the food's level.
+						local score = minLevel
+						for i, stat in ipairs(stats) do
+							if text:find(stat:lower(), 1, true) then
+								score = score + 1000 * (#stats - i + 1)
+							end
+						end
+						if score > bestScore then
+							bestScore, best.id = score, id
+						end
+					end
+				end
+			end
+		end
+	end
+	return best.id
+end
+
+-- The food the click eats, when you carry some: the one you ate last, else the best one in
+-- your bags. Item ID, or nil.
 function FoodCue.Item()
-	local id = ns.db.food.item
-	if type(id) ~= "number" then
-		return nil
+	local mine = Mine()
+	local id = mine.item
+	if type(id) == "number" and FoodCue.IsDrink(id) then
+		mine.item = nil -- learned by mistake: forget it
+		id = nil
 	end
-	if FoodCue.IsDrink(id) then
-		ns.db.food.item = nil -- learned by mistake: forget it
-		return nil
+	if type(id) == "number" then
+		local count = C_Item and C_Item.GetItemCount or _G.GetItemCount
+		local ok, n = ns.Try(count, id)
+		if ok and type(n) == "number" and not ns.IsSecret(n) and n > 0 then
+			return id
+		end
 	end
-	local count = C_Item and C_Item.GetItemCount or _G.GetItemCount
-	local ok, n = ns.Try(count, id)
-	return ok and type(n) == "number" and not ns.IsSecret(n) and n > 0 and id or nil
+	return FoodCue.Best()
 end
 
 -- True when the popup may show at all (not counting whether you are fed).
 local function Allowed()
 	local db = ns.db.food
-	if not (ns.db.enabled and db.enabled and ns.Spec.Resto()) or ns.InCombat() or Locked() then
+	if not (ns.db.enabled and db.enabled and Active()) or ns.InCombat() or Locked() then
 		return false
 	end
 	if ns.Now() < graceUntil then
@@ -239,7 +340,7 @@ local function Allowed()
 		return false
 	end
 	-- Only in a group unless asked (asked 2026-12-16): solo, food can wait.
-	if db.groupOnly ~= false then
+	if Mine().groupOnly ~= false then
 		local okG, grouped = ns.Try(_G.IsInGroup)
 		if okG and grouped ~= true then
 			return false
@@ -348,7 +449,7 @@ end
 
 -- The icon to show: your food's own icon, else a meal.
 local function Art()
-	local id = FoodCue.Item() and ns.db.food.item
+	local id = FoodCue.Item()
 	local ok, tex = ns.Try(C_Item and C_Item.GetItemIconByID, id)
 	return id and ok and tex and not ns.IsSecret(tex) and tex or FALLBACK_ICON
 end
@@ -376,7 +477,7 @@ function FoodCue.Refresh()
 		local fed = FoodCue.Fed()
 		if fed == true and wasFed == false and lastUse.id and ns.Now() - lastUse.at < LEARN_WINDOW
 			and not FoodCue.IsDrink(lastUse.id) then
-			ns.db.food.item = lastUse.id -- the food you just ate
+			Mine().item = lastUse.id -- the food you just ate
 			lastUse.id = nil
 		end
 		if fed ~= nil then
@@ -410,7 +511,7 @@ function FoodCue.SetUnlocked(unlocked)
 	if not icon then
 		return
 	end
-	unlocked = unlocked and ns.Spec.Resto() and true or false
+	unlocked = unlocked and Active() and true or false
 	mode = unlocked and "unlocked" or (mode == "unlocked" and "live" or mode)
 	icon:SetMovable(unlocked, function(f)
 		ns.Kit.SavePoint(ns.db.food, f, "point")
@@ -449,7 +550,7 @@ local function Used(id)
 end
 FoodCue.Used = Used -- (tests)
 
-ns.OnReady(function()
+ns.OnAwakeReady(function()
 	FoodCue.Build()
 	local CC = _G.C_Container
 	if CC and type(CC.UseContainerItem) == "function" then
@@ -470,11 +571,11 @@ ns.OnReady(function()
 	end
 end)
 
-ns.On("UI_ERROR_MESSAGE", function(_, _, message)
+ns.OnAwake("UI_ERROR_MESSAGE", function(_, _, message)
 	FoodCue.Bounced(message)
 end)
 
-ns.On("PLAYER_ENTERING_WORLD", function()
+ns.OnAwake("PLAYER_ENTERING_WORLD", function()
 	graceUntil = ns.Now() + 3
 	if icon then
 		FoodCue.Refresh()
@@ -482,7 +583,7 @@ ns.On("PLAYER_ENTERING_WORLD", function()
 end)
 
 -- A fight starts: down at once, before the game locks the click button.
-ns.On("PLAYER_REGEN_DISABLED", function()
+ns.OnAwake("PLAYER_REGEN_DISABLED", function()
 	if mode == "test" then
 		mode = "live"
 	end
@@ -496,9 +597,14 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 end)
 
 for _, event in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_UNGHOST", "PLAYER_ALIVE", "PLAYER_UPDATE_RESTING" }) do
-	ns.On(event, function()
+	ns.OnAwake(event, function()
 		if icon then
 			FoodCue.Refresh()
 		end
 	end)
+end
+
+-- Your bags or your level changed: look for the best food again.
+for _, event in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP" }) do
+	ns.OnAwake(event, FoodCue.Forget)
 end

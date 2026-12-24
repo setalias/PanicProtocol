@@ -501,4 +501,6 @@ ns.AddLocale("frFR", {
 	["Show when you target an enemy"] = "Afficher quand vous ciblez un ennemi",
 	["Up as soon as you target something you can attack, before the fight."] = "Apparaît dès que vous ciblez quelque chose d'attaquable, avant le combat.",
 	["Click a tile to cast it. Off: the tiles only show."] = "Cliquez sur une icône pour la lancer. Désactivé : les icônes ne font qu'afficher.",
+	["Between fights. Click the popup to eat. Until you have eaten one, it picks the best food in your bags for your level."] = "Entre les combats. Cliquez sur l'icône pour manger. Tant que vous n'en avez pas mangé, elle choisit la meilleure nourriture de vos sacs pour votre niveau.",
+	["Well Fed gone? One click eats."] = "Bien nourri disparu ? Un clic pour manger.",
 })
