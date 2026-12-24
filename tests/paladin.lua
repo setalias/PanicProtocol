@@ -268,6 +268,14 @@ do
 	P.Apply()
 end
 
+-- Tooltips: the Paladin has its own switch, on by default, whatever the Shaman chose.
+ns.db.tooltips = false
+Check("tooltips on for the Paladin with the Shaman's switch off", ns.TipsOn() == true
+	and S.strip.icons["Judgement"].tip ~= nil and S.strip.icons["Judgement"].tip() == "Judgement")
+ns.db.paladin.tooltips = false
+Check("the Paladin's own switch turns them off", ns.TipsOn() == false)
+ns.db.paladin.tooltips, ns.db.tooltips = true, true
+
 -- Dying takes everything: the popups ask again once alive.
 buffs = {}
 Fire("PLAYER_DEAD")

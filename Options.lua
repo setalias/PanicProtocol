@@ -115,9 +115,13 @@ end
 local function AddTooltipsAndMinimap(page)
 	page:Section(L["Tooltips"])
 	page:Check(L["Tooltips on icons"], L["The game's spell tooltip when you hover a HUD icon or popup."], function()
-		return ns.db.tooltips ~= false
+		return ns.TipsOn()
 	end, function(v)
-		ns.db.tooltips = v and true or false
+		if ns.IsPaladin() then
+			ns.db.paladin.tooltips = v and true or false
+		else
+			ns.db.tooltips = v and true or false
+		end
 	end)
 	page:Section(L["Minimap"])
 	page:Check(L["Minimap button"], L["Left click opens this window."], function()

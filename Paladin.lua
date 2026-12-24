@@ -406,6 +406,9 @@ local function LayoutStrip()
 				icon.cooldown:SetReverse(false)
 				icon.cooldown:SetHideCountdownNumbers(true) -- the strip under the tile has the number
 				icon.spell = name
+				icon:SetTip(function() -- (hover only: also there with click to cast off)
+					return name
+				end)
 				icon.frame:Show() -- (the anchor shows and hides the whole row)
 				strip.icons[name] = icon
 			end
@@ -442,6 +445,11 @@ local function LayoutStrip()
 			icon.breaksCC = ns.HUD.BreaksCC(e.trinket.name, e.trinket.id)
 		else
 			icon.spell = e.key
+		end
+		if not icon.tip then
+			icon:SetTip(function()
+				return (not icon.trinketSlot) and icon.spell or nil, icon.trinketSlot
+			end)
 		end
 		icon.extra = true
 		icon.frame:Show()
@@ -480,7 +488,7 @@ local function StripClick(name)
 	b:SetScript("OnEnter", function(self)
 		local slot = icon.trinketSlot
 		local tip = _G.GameTooltip
-		if slot and tip and ns.db.tooltips ~= false then
+		if slot and tip and ns.TipsOn() then
 			tip:SetOwner(self, "ANCHOR_RIGHT")
 			tip:SetInventoryItem("player", slot)
 			tip:Show()

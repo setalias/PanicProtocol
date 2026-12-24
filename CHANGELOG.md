@@ -9,6 +9,7 @@
 - Strikes: Judgement, Holy Strike, Hammer of Justice, and Consecration and Exorcism once you learn them, in a row like the Shaman's HUD. It comes up in every fight and as soon as you target an enemy. Each tile shows its cooldown sweep, the seconds left under it and your key, turns grey while cooling, and can be clicked to cast. The one to press next glows.
 - Rescue: Lay on Hands and Divine Protection show beside the low health cue when your health is low and they are ready.
 - The low health and low mana cues work on a Paladin too, with the mana per second readout and the drink reminder.
+- Every Paladin tile and popup has the game's tooltip on hover, also with click to cast off. The Paladin has its own tooltip switch: Settings > General > Tooltips on icons.
 - Food buff on a Paladin: between fights, when Well Fed is gone, your food pops up and a click eats it. It shows when you play alone too. Until you have eaten one, it picks the best Well Fed food in your bags that your level may eat, Strength first, then Stamina.
 - On a Paladin the strikes row also holds your racial and your on-use trinkets. A trinket that frees you glows while you are stunned or feared. The break free and new enemy alerts work there too.
 

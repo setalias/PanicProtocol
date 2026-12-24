@@ -371,7 +371,7 @@ function FoodCue.Build()
 	hl:SetColorTexture(1, 0.9, 0.7, 0.12)
 	click:SetScript("OnEnter", function(self)
 		local tip = _G.GameTooltip
-		if not (tip and ns.db.tooltips ~= false) then
+		if not (tip and ns.TipsOn()) then
 			return
 		end
 		tip:SetOwner(self, "ANCHOR_RIGHT")

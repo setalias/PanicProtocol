@@ -19,6 +19,7 @@ ns.DEFAULTS = {
 		blessing = { enabled = true, last = nil },
 		strip = { enabled = true, glow = true, onTarget = true, clickable = true, size = 36 },
 		rescue = { enabled = true, threshold = 35 }, -- Lay on Hands, Divine Protection below this percent
+		tooltips = true, -- the Paladin's own tooltip switch
 		food = { groupOnly = false, item = nil }, -- the food cue's Paladin side (shows alone too)
 		durations = {}, -- spell name -> seconds a buff lasts, learned the same way
 	},
@@ -609,10 +610,22 @@ end
 -- Shows the game's own tooltip at owner for one of our (English) spell names, or for an
 -- equipped item slot. Nothing when tooltips are off.
 -- allowed: true or false overrides the tooltip setting (the spare totems have their own).
+-- True when icon tooltips are on for this class. The Paladin has its own switch (2026-12-24:
+-- tooltips asked for there while they were off on the Shaman; the settings are account-wide).
+function ns.TipsOn()
+	if not ns.db then
+		return false
+	end
+	if ns.IsPaladin() then
+		return ns.db.paladin.tooltips ~= false
+	end
+	return ns.db.tooltips ~= false
+end
+
 function ns.ShowTip(owner, spell, slot, allowed)
 	local tip = _G.GameTooltip
 	if allowed == nil then
-		allowed = ns.db and ns.db.tooltips ~= false
+		allowed = ns.TipsOn()
 	end
 	if not (ns.db and allowed and tip and (spell or slot)) then
 		return
