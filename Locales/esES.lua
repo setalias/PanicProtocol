@@ -505,7 +505,7 @@ ns.AddLocale("esES", {
 	["Well Fed gone? One click eats."] = "¿Sin Bien alimentado? Un clic y comes.",
 	["Countdown before it ends"] = "Cuenta atrás antes de que acabe",
 	["The icon comes back for the last 5 seconds of your seal, counting down."] = "El icono vuelve durante los últimos 5 segundos de tu sello, con cuenta atrás.",
-	["In a fight the icons stay there, faded, so you can click them. They turn bright when your health is low."] = "En combate los iconos siguen ahí, atenuados, para que puedas hacer clic. Se iluminan cuando tu salud está baja.",
+	["Click an icon to cast it on yourself. The icons only show when your health is low."] = "Haz clic en un icono para lanzarlo sobre ti. Los iconos solo aparecen cuando tu salud está baja.",
 	["Also in a fight"] = "También en combate",
 	["Shows mid-fight too when it is gone, for example after a death."] = "Aparece también en pleno combate cuando falta, por ejemplo tras morir.",
 })

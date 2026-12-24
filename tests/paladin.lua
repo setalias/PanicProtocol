@@ -191,7 +191,7 @@ Check("rescue: click buttons in place for the fight, cast on yourself",
 	S.rescue.clicks["Lay on Hands"] ~= nil and S.rescue.clicks["Lay on Hands"].shown
 	and S.rescue.clicks["Lay on Hands"]:GetAttribute("spell") == "Lay on Hands"
 	and S.rescue.clicks["Lay on Hands"]:GetAttribute("unit") == "player"
-	and S.rescue.clicks["Divine Protection"].shown and S.rescue.base["Lay on Hands"].shown)
+	and S.rescue.clicks["Divine Protection"].shown and not S.rescue.base["Lay on Hands"].shown)
 Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Lay on Hands"])
 Check("rescue: Lay on Hands used -> only Divine Protection", #S.rescue.shown == 1
 	and S.rescue.shown[1] == "Divine Protection")

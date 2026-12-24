@@ -734,7 +734,9 @@ local function RefreshRescue(combat)
 		plain = hp / hpMax
 	end
 	rescue.shown = {}
-	local faded = live and db.clickable ~= false
+	-- Invisible until your health is low (2026-12-24: "only need to show when I need it, not
+	-- grayed out all the time"). The click buttons are there all fight all the same.
+	local faded = false
 	for _, name in ipairs(RESCUE) do
 		local tex, base = rescue.art[name], rescue.base[name]
 		local known = Known(name) or (not live and name ~= "Divine Shield")
@@ -747,7 +749,6 @@ local function RefreshRescue(combat)
 			tex:ClearAllPoints()
 			tex:SetPoint("LEFT", f, "LEFT", x, 0)
 			tex:SetTexture(Texture(name))
-			-- Faded under it all fight, so you see where the click is before you need it.
 			base:ClearAllPoints()
 			base:SetPoint("LEFT", f, "LEFT", x, 0)
 			base:SetTexture(Texture(name))
