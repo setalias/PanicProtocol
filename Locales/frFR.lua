@@ -506,4 +506,6 @@ ns.AddLocale("frFR", {
 	["Countdown before it ends"] = "Compte à rebours avant la fin",
 	["The icon comes back for the last 5 seconds of your seal, counting down."] = "L'icône revient pour les 5 dernières secondes de votre sceau, avec un compte à rebours.",
 	["In a fight the icons stay there, faded, so you can click them. They turn bright when your health is low."] = "En combat, les icônes restent visibles, estompées, pour pouvoir cliquer dessus. Elles s'éclairent quand votre vie est basse.",
+	["Also in a fight"] = "En combat aussi",
+	["Shows mid-fight too when it is gone, for example after a death."] = "S'affiche aussi en plein combat quand il manque, par exemple après une mort.",
 })

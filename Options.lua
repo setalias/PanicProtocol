@@ -1289,8 +1289,20 @@ local function BuildUpkeep(page)
 	PaladinButtons(page, { "aura", "blessing" })
 	page:Section(L["Aura"])
 	PaladinPiece(page, "aura", L["Between fights with no aura on, the aura you used last pops up. Click turns it on."])
+	page:Check(L["Also in a fight"], L["Shows mid-fight too when it is gone, for example after a death."], function()
+		return ns.db.paladin.aura.inFight ~= false
+	end, function(v)
+		ns.db.paladin.aura.inFight = v and true or false
+		PaladinApply()
+	end)
 	page:Section(L["Blessing"])
 	PaladinPiece(page, "blessing", L["Between fights with no blessing of yours on you, the one you used last pops up. Click blesses you."])  -- luacheck: no max line length
+	page:Check(L["Also in a fight"], L["Shows mid-fight too when it is gone, for example after a death."], function()
+		return ns.db.paladin.blessing.inFight ~= false
+	end, function(v)
+		ns.db.paladin.blessing.inFight = v and true or false
+		PaladinApply()
+	end)
 end
 
 local function BuildStrikes(page)

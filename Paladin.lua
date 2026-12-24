@@ -220,8 +220,13 @@ local function OnCast(spellID)
 			up.seal = { name = name, start = now, duration = lasts, expires = now + lasts }
 		elseif kind == "aura" then
 			up.aura = { name = name }
+		elseif kind == "blessing" and ns.InCombat() and not Up("blessing") then
+			-- In a fight with none on you: taken as cast on yourself (the popup's click does
+			-- that). The next look at your buffs after the fight corrects it.
+			local lasts = ns.db.paladin.durations[name]
+			up.blessing = { name = name, start = now, duration = lasts, expires = lasts and (now + lasts) or nil }
 		end
-		-- (A blessing may have gone on someone else: the next look at your buffs tells.)
+		-- (Between fights a blessing may have gone on someone else: the next look at your buffs tells.)
 	end
 end
 
@@ -389,8 +394,13 @@ local function RefreshUpkeep(kind, combat)
 		p:Show(want or Paladin.KINDS[kind][kind == "aura" and 2 or 1], mode == "test")
 		return
 	end
-	if Allowed() and db.enabled and want and not combat and readOK and not Up(kind) then
+	local missing = Allowed() and db.enabled and want and readOK and not Up(kind)
+	if missing and not combat then
 		p:Show(want, true)
+	elseif missing and db.inFight ~= false and p.armed then
+		-- In a fight too (asked 2026-12-24): buffs are hidden there, so this goes by what was on
+		-- you when the fight began, your casts and a death. No glow: the seal and strikes own it.
+		p:Show(p.armed, false)
 	else
 		p:Hide()
 	end
@@ -1073,10 +1083,16 @@ ns.OnPaladin("PLAYER_REGEN_DISABLED", function()
 		SetMode("live")
 		ns.db.locked = true
 	end
+	-- Aura and blessing: their click buttons are set for the whole fight too, so a popup that
+	-- comes up mid-fight (a death, a blessing running out) can be clicked.
 	for _, kind in ipairs({ "aura", "blessing" }) do
-		popups[kind].icon:HideNow()
-		popups[kind].spell = nil
-		popups[kind]:Sync()
+		local db = DB(kind)
+		local arm = ns.db.enabled and db.enabled and db.inFight ~= false and Want(kind) or nil
+		if not (arm and readOK and not Up(kind)) then
+			popups[kind].icon:HideNow()
+			popups[kind].spell = nil
+		end
+		popups[kind]:Sync(arm)
 	end
 	local want = ns.db.enabled and DB("seal").enabled and Want("seal")
 	popups.seal:Sync(want or nil)

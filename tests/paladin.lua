@@ -133,7 +133,23 @@ Check("time left option: seal up -> its timer, no glow", Shown("seal") and S.pop
 ns.db.paladin.seal.timer = false
 Tick()
 Check("option off again -> gone", not Shown("seal"))
-Check("aura and blessing popups stay away in a fight", not Shown("aura") and not Shown("blessing"))
+Check("aura and blessing on -> no popups in a fight", not Shown("aura") and not Shown("blessing"))
+Check("their click buttons are set for the fight anyway", Attr("aura", "spell") == "Devotion Aura"
+	and S.popups.aura.click.shown and Attr("blessing", "unit") == "player" and S.popups.blessing.click.shown)
+-- You die and are raised mid-fight: both are gone, both show, without a glow.
+Fire("PLAYER_DEAD")
+Tick()
+Check("missing in a fight -> aura and blessing popups, no glow", Shown("aura") and Shown("blessing")
+	and not S.popups.aura.icon.glowFrame.shown)
+ns.db.paladin.aura.inFight = false
+Tick()
+Check("in a fight option off -> that popup stays away", not Shown("aura") and Shown("blessing"))
+ns.db.paladin.aura.inFight = true
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Devotion Aura"])
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Blessing of Might"])
+Tick()
+Check("cast in the fight -> both gone again", not Shown("aura") and not Shown("blessing"))
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Seal of the Crusader"]) -- (the death took the seal)
 Check("strikes row up in a fight", S.strip.up and S.strip.icons["Judgement"].frame.shown
 	and S.strip.icons["Hammer of Justice"].frame.shown)
 Check("strikes: click buttons armed for the fight", S.strip.clicks["Judgement"] ~= nil
