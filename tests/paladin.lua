@@ -1,0 +1,195 @@
+-- PanicProtocol on a Paladin: the Shaman's pieces sleep, the Paladin's cues decide right.
+-- Run through tests/run.lua: PP_CLASS=PALADIN lua5.1 tests/run.lua
+local T = TEST
+local state, Fire, Check, ns = T.state, T.Fire, T.Check, T.ns
+
+local IDS = { ["Seal of Righteousness"] = 21084, ["Seal of the Crusader"] = 21082, ["Judgement"] = 20271,
+	["Holy Strike"] = 679, ["Hammer of Justice"] = 853, ["Devotion Aura"] = 10290, ["Blessing of Might"] = 19740,
+	["Lay on Hands"] = 633, ["Divine Protection"] = 498 }
+local buffs = {} -- what the Paladin has up: a list of aura tables
+local cooldowns = {} -- spell id -> { startTime, duration }
+function UnitClass() return "Paladin", "PALADIN" end
+function UnitIsDeadOrGhost() return false end
+function UnitOnTaxi() return false end
+function UnitIsDead() return false end
+function UnitCanAttack() return true end
+C_Spell.GetSpellInfo = function(name)
+	if IDS[name] then return { spellID = IDS[name], iconID = 1000 + IDS[name], name = name } end
+end
+C_Spell.GetSpellName = function(id) for n, i in pairs(IDS) do if i == id then return n end end end
+C_Spell.GetSpellCooldown = function(id)
+	if state.combat then return { startTime = T.SECRET, duration = T.SECRET } end
+	return cooldowns[id] or { startTime = 0, duration = 0 }
+end
+C_Secrets.ShouldAurasBeSecret = function() return state.combat end
+C_UnitAuras.GetAuraDataByIndex = function(_, i)
+	if state.combat then return { name = T.SECRET } end
+	return buffs[i]
+end
+state.target = false
+
+Fire("ADDON_LOADED", "PanicProtocol")
+Fire("PLAYER_LOGIN")
+Fire("PLAYER_ENTERING_WORLD")
+local P = ns.Paladin
+local S = P.State()
+
+Check("paladin: settings loaded", ns.db ~= nil and ns.db.paladin ~= nil)
+Check("paladin: no Shaman pieces built", _G.PanicProtocolHUD == nil and _G.PanicProtocolShield == nil
+	and _G.PanicProtocolMana == nil and _G.PanicProtocolTotemSequence == nil and _G.PanicProtocolFood == nil)
+Check("paladin: its own pieces built", _G.PanicProtocolPaladin_seal ~= nil and _G.PanicProtocolPaladinStrip ~= nil
+	and _G.PanicProtocolRescue ~= nil and _G.PanicProtocolHealth ~= nil)
+
+for _, p in pairs(S.popups) do
+	p.icon.frame.GetCenter = function() return 500, 400 end
+end
+local function Shown(key) return S.popups[key].icon.frame.shown end
+-- A refresh, then the fade-outs it started run to their end (the stand-in client has no clock).
+local function Tick()
+	P.Refresh()
+	for _, p in pairs(S.popups) do
+		if p.icon.out.playing then
+			p.icon.out.playing = false
+			p.icon.frame.shown = false
+		end
+	end
+end
+local function Attr(key, name) return S.popups[key].click:GetAttribute(name) end
+
+-- Right after a loading screen everything is quiet.
+Tick()
+Check("grace after loading: nothing asks", not Shown("aura") and not Shown("blessing"))
+state.now = state.now + 10
+
+-- Between fights: no aura, no blessing -> both ask; a seal does not (no enemy targeted).
+Tick()
+Check("no aura -> aura popup", Shown("aura") and S.popups.aura.spell == "Devotion Aura")
+Check("no blessing -> blessing popup", Shown("blessing") and S.popups.blessing.spell == "Blessing of Might")
+Check("blessing click casts on yourself", Attr("blessing", "unit") == "player"
+	and Attr("blessing", "spell") == "Blessing of Might" and S.popups.blessing.click.shown)
+Check("no seal, no enemy -> no seal popup", not Shown("seal"))
+Check("strikes hidden between fights", not S.strip.icons["Judgement"].frame.shown)
+
+-- An enemy targeted and no seal: the seal shows quietly for the pull.
+state.target = true
+Tick()
+Check("enemy targeted, no seal -> seal popup", Shown("seal") and S.popups.seal.spell == "Seal of Righteousness")
+state.target = false
+
+-- Buffs up: the popups go.
+buffs = {
+	{ name = "Devotion Aura", duration = 0, expirationTime = 0, isFromPlayerOrPlayerPet = true },
+	{ name = "Blessing of Might", duration = 3600, expirationTime = state.now + 3000, isFromPlayerOrPlayerPet = true },
+}
+Tick()
+Check("aura on -> no aura popup", not Shown("aura"))
+Check("your blessing on -> no blessing popup", not Shown("blessing"))
+buffs[2].isFromPlayerOrPlayerPet = nil
+Tick()
+Check("another Paladin's blessing does not count as yours", Shown("blessing"))
+buffs[2].isFromPlayerOrPlayerPet = true
+Tick()
+
+-- You cast Seal of the Crusader: remembered as your seal.
+buffs[3] = { name = "Seal of the Crusader", duration = 30, expirationTime = state.now + 30,
+	isFromPlayerOrPlayerPet = true }
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Seal of the Crusader"])
+Check("last seal remembered", ns.db.paladin.seal.last == "Seal of the Crusader")
+Check("seal counts as up for 30 s", P.Up("seal") ~= nil and P.Up("seal").name == "Seal of the Crusader")
+
+-- A fight: the seal shows with its time, the strikes row is up, Judgement glows.
+Fire("PLAYER_REGEN_DISABLED")
+state.combat = true
+Check("fight start: seal click armed with your seal", S.popups.seal.click.shown
+	and Attr("seal", "spell") == "Seal of the Crusader")
+Tick()
+Check("seal up in a fight -> its timer, no glow", Shown("seal") and S.popups.seal.timer ~= nil
+	and not S.popups.seal.icon.glowFrame.shown)
+Check("aura and blessing popups stay away in a fight", not Shown("aura") and not Shown("blessing"))
+Check("strikes row up in a fight", S.strip.icons["Judgement"].frame.shown
+	and S.strip.icons["Hammer of Justice"].frame.shown)
+Check("Judgement is next", S.strip.next == "Judgement")
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Judgement"])
+Check("Judgement cast -> cooling down, Holy Strike next", not P.Ready("Judgement") and S.strip.next == "Holy Strike")
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Holy Strike"])
+Check("both cooling -> nothing glows", S.strip.next == nil)
+state.now = state.now + 11
+Tick()
+Check("10 s later Judgement is ready again", P.Ready("Judgement") and S.strip.next == "Judgement")
+
+-- The seal runs out mid-fight: the popup glows, and the strikes glow steps aside.
+state.now = state.now + 25
+Tick()
+Check("seal ran out -> seal popup glows", Shown("seal") and S.popups.seal.icon.glowFrame.shown
+	and P.sealMissing == true)
+Check("one glow at a time: no strike glows while the seal is missing", S.strip.next == nil)
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Seal of the Crusader"])
+Check("seal cast -> glow gone", not S.popups.seal.icon.glowFrame.shown and S.strip.next ~= nil)
+
+-- Rescue: health is secret in a fight, so the icons are there (painted by the game) when ready.
+Tick()
+Check("rescue: Lay on Hands and Divine Protection offered while ready", #S.rescue.shown == 2)
+Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Lay on Hands"])
+Check("rescue: Lay on Hands used -> only Divine Protection", #S.rescue.shown == 1
+	and S.rescue.shown[1] == "Divine Protection")
+_G.UnitHealth, _G.UnitHealthMax = function() return 80 end, function() return 100 end
+Tick()
+Check("rescue: health readable and high -> invisible", S.rescue.art["Divine Protection"].shown == true)
+_G.UnitHealth, _G.UnitHealthMax = nil, nil
+
+-- The fight ends: strikes go, cooldown truth is read from the game.
+state.combat = false
+cooldowns[IDS["Hammer of Justice"]] = { startTime = state.now - 5, duration = 45 }
+Fire("PLAYER_REGEN_ENABLED")
+Check("fight over: strikes hidden", not S.strip.icons["Judgement"].frame.shown)
+Check("cooldown length learned between fights", ns.db.paladin.cooldowns["Hammer of Justice"] == 45
+	and not P.Ready("Hammer of Justice"))
+Check("fight over: rescue hidden", #S.rescue.shown == 0)
+
+-- Dying takes everything: the popups ask again once alive.
+buffs = {}
+Fire("PLAYER_DEAD")
+Tick()
+Check("after a death the aura popup asks again", Shown("aura"))
+
+-- Turned off: nothing.
+ns.db.paladin.aura.enabled = false
+Tick()
+Check("aura cue off -> no popup", not Shown("aura"))
+ns.db.paladin.aura.enabled = true
+ns.db.enabled = false
+Tick()
+Check("addon off -> nothing", not Shown("aura") and not Shown("blessing"))
+ns.db.enabled = true
+
+-- Preview and unlock.
+Check("test shows everything", P.Test() == true and Shown("seal") and Shown("aura") and Shown("blessing")
+	and S.strip.icons["Judgement"].frame.shown and #S.rescue.shown == 2 and ns.HealthCue.Previewing())
+Check("test again closes it", P.Test() == false and not ns.HealthCue.Previewing())
+P.SetUnlocked(true)
+Check("unlock: every piece up, no click buttons", ns.db.locked == false and Shown("seal")
+	and not S.popups.seal.click.shown and ns.HealthCue.Previewing())
+Fire("PLAYER_REGEN_DISABLED")
+Check("a fight locks the pieces", ns.db.locked == true and P.State().mode == "live")
+Fire("PLAYER_REGEN_ENABLED")
+
+-- Commands and the settings window.
+SlashCmdList.PANICPROTOCOL("test")
+SlashCmdList.PANICPROTOCOL("test")
+SlashCmdList.PANICPROTOCOL("unlock")
+SlashCmdList.PANICPROTOCOL("lock")
+SlashCmdList.PANICPROTOCOL("reset")
+SlashCmdList.PANICPROTOCOL("vs rogue") -- a Shaman command: only the help answers
+SlashCmdList.PANICPROTOCOL("options")
+Check("paladin settings window opens", _G.PanicProtocolSettings ~= nil)
+for _, key in ipairs({ "general", "commands", "seal", "upkeep", "strikes", "health" }) do
+	ns.Options.Open(key)
+end
+local pages = ns.Options.pages
+Check("paladin pages, no Shaman pages", pages.seal and pages.strikes and pages.upkeep and pages.health
+	and not pages.hud and not pages.picker)
+ns.Options.Open("hud") -- a Shaman page saved as the last one shown: no error
+ns.Options.ApplyAll()
+
+Check("log has no errors", #ns.db.log == 0 or (print(table.concat(ns.db.log, "\n")) and false))
+T.Done()

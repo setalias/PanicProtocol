@@ -14,10 +14,16 @@ local C = Kit.COLORS
 -- other addons' menus.
 local ICON = Kit.BadgeIcon("PanicProtocol") or "Interface\\Icons\\Spell_Nature_LightningShield"
 
+-- Who owns the cues on this character: the Paladin's pieces, else the Shaman's display. Both
+-- answer SetUnlocked, Test, Show, Refresh, ResetSpots, SetScale and ApplyScales.
+local function Stage()
+	return ns.IsPaladin() and ns.Paladin or ns.Display
+end
+
 -- Re-checks the cues after a setting changed.
 local function Apply()
-	if ns.Display then
-		ns.Display.Refresh()
+	if Stage() then
+		Stage().Refresh()
 	end
 end
 
@@ -64,7 +70,7 @@ function Options.SyncLock()
 	end
 end
 local function ToggleLock()
-	ns.Display.SetUnlocked(ns.db.locked ~= false)
+	Stage().SetUnlocked(ns.db.locked ~= false)
 	Options.SyncLock()
 	Options.Refresh()
 end
@@ -81,6 +87,48 @@ local function ModeLabel(mode)
 	return mode == "resto" and L["Restoration"] or L["Enhancement"]
 end
 Options.ModeLabel = ModeLabel
+
+-- The Dragging section (General page, every class).
+local function AddDragging(page)
+	page:Section(L["Dragging"])
+	local euiNote = L["These pieces unlock and lock along with EllesmereUI's unlock mode."]
+	page:Check(L["Unlock with EllesmereUI"], euiNote, function()
+		return ns.db.euiUnlock ~= false
+	end, function(v)
+		ns.db.euiUnlock = v and true or false
+	end)
+	page:Check(L["Snap to grid"], L["Pieces you drag line up on an invisible grid."], function()
+		return ns.db.snap ~= false
+	end, function(v)
+		ns.db.snap = v and true or false
+	end)
+	page:Slider(L["Grid size"], nil, 2, 32, 1, function()
+		return ns.db.gridSize or 8
+	end, function(v)
+		ns.db.gridSize = math.floor(v + 0.5)
+	end, function(v)
+		return tostring(math.floor(v + 0.5))
+	end)
+end
+
+-- The Tooltips and Minimap sections (General page, every class).
+local function AddTooltipsAndMinimap(page)
+	page:Section(L["Tooltips"])
+	page:Check(L["Tooltips on icons"], L["The game's spell tooltip when you hover a HUD icon or popup."], function()
+		return ns.db.tooltips ~= false
+	end, function(v)
+		ns.db.tooltips = v and true or false
+	end)
+	page:Section(L["Minimap"])
+	page:Check(L["Minimap button"], L["Left click opens this window."], function()
+		return not ns.db.minimapHide
+	end, function(v)
+		ns.db.minimapHide = not v
+		if Options.minimap then
+			Options.minimap:Update()
+		end
+	end)
+end
 
 local function BuildGeneral(page)
 	KeepLock(page:Buttons({
@@ -132,25 +180,7 @@ local function BuildGeneral(page)
 			Options.Refresh()
 		end },
 	})
-	page:Section(L["Dragging"])
-	local euiNote = L["These pieces unlock and lock along with EllesmereUI's unlock mode."]
-	page:Check(L["Unlock with EllesmereUI"], euiNote, function()
-		return ns.db.euiUnlock ~= false
-	end, function(v)
-		ns.db.euiUnlock = v and true or false
-	end)
-	page:Check(L["Snap to grid"], L["Pieces you drag line up on an invisible grid."], function()
-		return ns.db.snap ~= false
-	end, function(v)
-		ns.db.snap = v and true or false
-	end)
-	page:Slider(L["Grid size"], nil, 2, 32, 1, function()
-		return ns.db.gridSize or 8
-	end, function(v)
-		ns.db.gridSize = math.floor(v + 0.5)
-	end, function(v)
-		return tostring(math.floor(v + 0.5))
-	end)
+	AddDragging(page)
 	page:Section(L["Game's stun alert"])
 	page:Check(L["Move it"], L["Puts it where you dragged it (Unlock, then drag \"stun alert\"). Off: the game's own spot."],  -- luacheck: no max line length
 		function()
@@ -174,21 +204,7 @@ local function BuildGeneral(page)
 		ns.db.alert.hide = v and true or false
 		ns.AlertMover.Apply()
 	end)
-	page:Section(L["Tooltips"])
-	page:Check(L["Tooltips on icons"], L["The game's spell tooltip when you hover a HUD icon or popup."], function()
-		return ns.db.tooltips ~= false
-	end, function(v)
-		ns.db.tooltips = v and true or false
-	end)
-	page:Section(L["Minimap"])
-	page:Check(L["Minimap button"], L["Left click opens this window."], function()
-		return not ns.db.minimapHide
-	end, function(v)
-		ns.db.minimapHide = not v
-		if Options.minimap then
-			Options.minimap:Update()
-		end
-	end)
+	AddTooltipsAndMinimap(page)
 end
 
 -- A class file as a name ("ROGUE" -> "Rogue"; FIGHT reads as monsters).
@@ -723,7 +739,7 @@ local function BuildHealth(page)
 			ns.HealthCue.Reset()
 		end },
 		{ L["Preview"], 100, function()
-			ns.Display.Show("health")
+			Stage().Show("health")
 		end },
 	}))
 	page:Section(L["Low health"])
@@ -1166,6 +1182,139 @@ local PAGES = {
 		db = DB("totems") },
 }
 
+-- ----------------------------------------------------------------- the Paladin's pages
+
+-- On a Paladin (2026-12-24) the window has these pages instead of the Shaman's.
+local function PaladinApply()
+	ns.Paladin.Apply()
+end
+
+local function BuildPaladinGeneral(page)
+	KeepLock(page:Buttons({
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spots"], 100, function()
+			ns.Paladin.ResetSpots()
+		end },
+		{ L["Log"], 60, function()
+			ns.Commands.Log()
+		end },
+	}))
+	page:Section("PanicProtocol")
+	page:Toggle("enabled", L["Turned on"], L["Everything PanicProtocol shows. Off hides it all."], Apply)
+	page:Section(L["Sizes"])
+	page:Slider(L["Everything"], L["Scales every cue together."], 0.5, 2.5, 0.05, function()
+		return ns.db.scale or 1
+	end, function(v)
+		ns.Paladin.SetScale(Round(v))
+	end, Percent)
+	AddDragging(page)
+	AddTooltipsAndMinimap(page)
+end
+
+-- Unlock, Reset spot and Preview buttons for the pieces in keys (db.paladin).
+local function PaladinButtons(page, keys)
+	KeepLock(page:Buttons({
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
+			for _, key in ipairs(keys) do
+				ns.db.paladin[key].point = nil
+			end
+			ns.Paladin.Place()
+		end },
+		{ L["Preview"], 100, function()
+			ns.Paladin.Test()
+		end },
+	}))
+end
+
+-- "Show it" and "Size" for one piece.
+local function PaladinPiece(page, key, note)
+	page:Check(L["Show it"], note, function()
+		return ns.db.paladin[key].enabled ~= false
+	end, function(v)
+		ns.db.paladin[key].enabled = v and true or false
+		PaladinApply()
+	end)
+	SizeSlider(page, L["Size"], nil, function()
+		return ns.db.paladin[key]
+	end)
+end
+
+local function BuildSeal(page)
+	PaladinButtons(page, { "seal" })
+	page:Section(L["Seal"])
+	PaladinPiece(page, "seal", L["In a fight with no seal up, the seal you used last pops up. Click it or press your own key."])  -- luacheck: no max line length
+	page:Check(L["Time left"], L["While your seal is up in a fight, its icon stays with the time left on it."],
+		function()
+			return ns.db.paladin.seal.timer ~= false
+		end, function(v)
+			ns.db.paladin.seal.timer = v and true or false
+			PaladinApply()
+		end)
+	page:Text(L["It also shows quietly when you target an enemy with no seal up, so you can seal before the pull."], 11)  -- luacheck: no max line length
+end
+
+local function BuildUpkeep(page)
+	PaladinButtons(page, { "aura", "blessing" })
+	page:Section(L["Aura"])
+	PaladinPiece(page, "aura", L["Between fights with no aura on, the aura you used last pops up. Click turns it on."])
+	page:Section(L["Blessing"])
+	PaladinPiece(page, "blessing", L["Between fights with no blessing of yours on you, the one you used last pops up. Click blesses you."])  -- luacheck: no max line length
+end
+
+local function BuildStrikes(page)
+	PaladinButtons(page, { "strip" })
+	page:Section(L["Strikes"])
+	PaladinPiece(page, "strip", L["In a fight: Judgement, Holy Strike and Hammer of Justice in a row, each with its cooldown."])  -- luacheck: no max line length
+	page:Check(L["Glow the next one"], L["The one to press next glows: Judgement, then Holy Strike. A missing seal comes first."],  -- luacheck: no max line length
+		function()
+			return ns.db.paladin.strip.glow ~= false
+		end, function(v)
+			ns.db.paladin.strip.glow = v and true or false
+			PaladinApply()
+		end)
+end
+
+local function BuildPaladinHealth(page)
+	BuildHealth(page)
+	page:Section(L["Rescue"])
+	PaladinPiece(page, "rescue", L["Lay on Hands and Divine Protection show beside it when your health is low and they are ready."])  -- luacheck: no max line length
+	page:Slider(L["Show below"], nil, 10, 90, 5, function()
+		return ns.db.paladin.rescue.threshold or 35
+	end, function(v)
+		ns.db.paladin.rescue.threshold = math.floor(v + 0.5)
+		PaladinApply()
+	end, function(v)
+		return math.floor(v + 0.5) .. "%"
+	end)
+end
+
+local function BuildPaladinCommands(page)
+	page:Table({
+		{ "/panic options", L["This window"] },
+		{ "/panic test", L["Shows every cue, again to close"] },
+		{ "/panic unlock", L["Drag everything, /panic lock when done"] },
+		{ "/panic scale 1.2", L["Size of everything"] },
+		{ "/panic reset", L["Default spots"] },
+		false,
+		{ "/panic log", L["The addon log"] },
+	})
+end
+
+local PALADIN_PAGES = {
+	{ group = "PanicProtocol" },
+	{ key = "general", label = L["General"], subtitle = L["On, size, spots."], build = BuildPaladinGeneral },
+	{ key = "commands", label = L["Commands"], subtitle = L["Type these in chat."], build = BuildPaladinCommands },
+	{ group = L["Cues"] },
+	{ key = "seal", label = L["Seal"], subtitle = L["No seal up in a fight, and its time left."], build = BuildSeal },
+	{ key = "upkeep", label = L["Aura and blessing"], subtitle = L["Gone after a death or login? One click each."],
+		build = BuildUpkeep },
+	{ key = "strikes", label = L["Strikes"], subtitle = L["Judgement, Holy Strike, Hammer of Justice: what is ready."],
+		build = BuildStrikes },
+	{ key = "health", label = L["Low health"], subtitle = L["Your health percent, where you are looking, when it drops."],
+		build = BuildPaladinHealth },
+}
+
 -- ----------------------------------------------------------------- reset page
 
 -- The settings "Reset page" may put back: ns.DEFAULTS without what the addon learned on this
@@ -1174,7 +1323,8 @@ local PAGES = {
 local function Resettable()
 	local skip = { locked = true, totemDurations = true, totemBuffs = true, totemRadius = true, traits = true,
 		matchups = true, cooldowns = true, probe = true }
-	local inner = { storm = { ids = true }, picker = { face = true } }
+	local inner = { storm = { ids = true }, picker = { face = true },
+		paladin = { cooldowns = true, durations = true } }
 	local out = {}
 	for key, value in pairs(ns.DEFAULTS) do
 		if not skip[key] then
@@ -1196,7 +1346,9 @@ end
 -- Settings changed under the addon ("Reset page" or its undo): every piece follows, as if each
 -- setting had been set by hand. Each step is on its own, so one that fails does not stop the rest.
 local function ApplyAll()
-	local steps = {
+	local steps = ns.IsPaladin() and {
+		{ ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" }, { ns.HealthCue, "Refresh" }, { ns.Paladin, "Apply" },
+	} or {
 		{ ns.Keybinds, "Scan" }, { ns.TotemRange, "Build" }, { ns.Display, "ApplyScales" }, { ns.AlertMover, "Apply" },
 		{ ns.CDM, "ApplyHide" }, { ns.StormAura, "Build" }, { ns.HealthCue, "Apply" }, { ns.HealthCue, "Place" },
 		{ ns.HealthCue, "Refresh" }, { ns.ManaCue, "Apply" }, { ns.FightAlerts, "Place" }, { ns.TrackingCue, "Place" },
@@ -1234,8 +1386,9 @@ local function Window()
 	end
 	-- Pages save in parts of the settings (db.hud, db.shield) and show others too, so "Reset
 	-- page" works on the whole table. Matchups has "Reset this class" instead.
+	local pages = ns.IsPaladin() and PALADIN_PAGES or PAGES
 	local scope = { db = DB(), defaults = Resettable() }
-	for _, def in ipairs(PAGES) do
+	for _, def in ipairs(pages) do
 		if def.build then
 			def.reset = def.key ~= "matchups" and scope or false
 		end
@@ -1246,10 +1399,10 @@ local function Window()
 		-- The logo (media/art/logo.png -> media/logo.tga by ForeverKit's tools/make-banner.py).
 		header = { texture = "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\logo", width = 528, height = 256,
 			texWidth = 1024, texHeight = 256 },
-		pages = PAGES,
+		pages = pages,
 		onReset = ApplyAll,
 		footer = { { L["Test"], 80, function()
-			ns.Display.Test()
+			Stage().Test()
 		end } },
 		onError = ns.Log,
 		version = Kit.Version(ns.ADDON),
@@ -1326,7 +1479,7 @@ local function Compartment()
 	end
 end
 
-ns.On("PLAYER_LOGIN", function()
+ns.OnAwake("PLAYER_LOGIN", function()
 	if not ns.db then
 		return
 	end
@@ -1368,11 +1521,11 @@ function Options.EllesmereUnlock(active)
 	end
 	if active and ns.db.locked ~= false then
 		euiOpened = true
-		ns.Display.SetUnlocked(true)
+		Stage().SetUnlocked(true)
 	elseif not active and euiOpened then
 		euiOpened = false
 		if ns.db.locked == false then
-			ns.Display.SetUnlocked(false)
+			Stage().SetUnlocked(false)
 		end
 	else
 		return
@@ -1383,10 +1536,10 @@ end
 -- Stays locked after the fight; unlock again by hand or by reopening EllesmereUI's unlock mode.
 function Options.LockForFight()
 	euiOpened = false
-	ns.Display.SetUnlocked(false)
+	Stage().SetUnlocked(false)
 	Options.SyncLock()
 end
-ns.On("PLAYER_LOGIN", function()
+ns.OnAwake("PLAYER_LOGIN", function()
 	local eui = _G.EllesmereUI
 	if type(eui) == "table" and type(eui.RegisterUnlockModeListener) == "function" then
 		eui:RegisterUnlockModeListener("PanicProtocol", function(active)

@@ -14,7 +14,7 @@ jobs:
       - name: Lint
         run: luacheck .
       - name: Tests
-        run: lua5.1 tests/run.lua
+        run: lua5.1 tests/run.lua && PP_CLASS=PALADIN lua5.1 tests/run.lua
       - name: Translations
         run: lua5.1 tools/check-locales.lua
       - name: ForeverKit matches its source

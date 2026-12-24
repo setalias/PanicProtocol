@@ -948,7 +948,7 @@ seqDriver:SetScript("OnUpdate", function(_, dt)
 	seqSince = seqSince + (dt or 0)
 	if seqSince >= 0.5 then
 		seqSince = 0
-		if ns.db and not Locked() then
+		if ns.db and not ns.Asleep() and not Locked() then
 			Picker.RefreshSequence()
 		end
 	end

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- PanicProtocol now works on a Paladin, with its own cues and its own settings pages. None of the Shaman pieces show there.
+- Seal: in a fight with no seal up, the seal you used last pops up and glows. Click it or press your own key. While the seal is up its icon stays with the time left. It also shows quietly when you target an enemy with no seal.
+- Aura and blessing: between fights, a click popup when you have no aura on, and one when you have no blessing of your own on you.
+- Strikes: Judgement, Holy Strike and Hammer of Justice in a row during a fight, each with its cooldown. The one to press next glows.
+- Rescue: Lay on Hands and Divine Protection show beside the low health cue when your health is low and they are ready.
+- The low health cue works on a Paladin too.
+
 ## 0.8.0
 
 ### Added

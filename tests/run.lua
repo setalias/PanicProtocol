@@ -108,6 +108,16 @@ local function Check(label, cond)
 end
 print_real = io.write and function(s) io.write(s, "\n") end
 
+-- Another class: PP_CLASS=PALADIN lua5.1 tests/run.lua runs tests/paladin.lua on this client.
+if os.getenv("PP_CLASS") == "PALADIN" then
+	TEST = { state = state, Fire = Fire, Check = Check, ns = ns, SECRET = SECRET, frames = frames,
+		Done = function()
+			print_real(failures == 0 and "all passed" or (failures .. " failed"))
+			os.exit(failures == 0 and 0 or 1)
+		end }
+	dofile("tests/paladin.lua")
+end
+
 Fire("ADDON_LOADED", "PanicProtocol")
 Fire("PLAYER_LOGIN")
 local D = ns.Detect

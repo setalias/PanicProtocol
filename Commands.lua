@@ -7,6 +7,12 @@ local Kit = ns.Kit
 
 local window = Kit.NewTextWindow("PanicProtocolTextWindow")
 
+-- Who owns the cues on this character: the Paladin's pieces, else the Shaman's display. Both
+-- answer SetUnlocked, SetScale, ResetSpots, Refresh and Test.
+local function Stage()
+	return ns.IsPaladin() and ns.Paladin or Display
+end
+
 -- Prints one answer line in chat, with the addon's name in front.
 local function Say(text)
 	print("|cff7fd4ffPanicProtocol|r: " .. text)
@@ -189,12 +195,12 @@ COMMANDS.hudsize = function(arg)
 end
 
 COMMANDS.unlock = function()
-	Display.SetUnlocked(true)
+	Stage().SetUnlocked(true)
 	Say(L["cues unlocked. Drag them, then type /panic lock."])
 end
 
 COMMANDS.lock = function()
-	Display.SetUnlocked(false)
+	Stage().SetUnlocked(false)
 	Say(L["cues locked."])
 end
 
@@ -204,12 +210,12 @@ COMMANDS.scale = function(arg)
 		Say(L["scale is %s. Use a number from 0.5 to 2.5."]:format(ns.db.scale))
 		return
 	end
-	Display.SetScale(n)
+	Stage().SetScale(n)
 	Say(L["scale %s."]:format(n))
 end
 
 COMMANDS.reset = function()
-	Display.ResetSpots()
+	Stage().ResetSpots()
 	Say(L["cues back in their default spots."])
 end
 
@@ -320,22 +326,44 @@ COMMANDS.config = COMMANDS.options
 COMMANDS.on = function()
 	ns.db.enabled = true
 	Say(L["on."])
-	Display.Refresh()
+	Stage().Refresh()
 end
 
 COMMANDS.off = function()
 	ns.db.enabled = false
 	Say(L["off."])
-	Display.Refresh()
+	Stage().Refresh()
 end
+
+-- On a Paladin: the commands that are not about Shaman pieces.
+local PALADIN_HELP = {
+	{ "/panic options", L["opens the settings window"] },
+	{ "/panic test", L["shows every cue until you run it again"] },
+	{ "/panic unlock", L["drag the cues where you want them, /panic lock when done"] },
+	{ "/panic scale 1.2", L["makes every cue bigger (0.5 to 2.5)"] },
+	{ "/panic reset", L["puts the cues back in their default spots"] },
+	{ "/panic log", L["opens the addon log"] },
+	{ "/panic on | off", L["turns the whole addon on or off"] },
+}
+local PALADIN = {
+	options = COMMANDS.options, config = COMMANDS.options, log = COMMANDS.log, unlock = COMMANDS.unlock,
+	lock = COMMANDS.lock, scale = COMMANDS.scale, reset = COMMANDS.reset, on = COMMANDS.on, off = COMMANDS.off,
+	test = function()
+		if ns.Paladin.Test() then
+			Say(L["%s is up. The same command again closes it."]:format(L["Test"]))
+		else
+			Say(L["Preview closed."])
+		end
+	end,
+}
 
 ns.Commands = { Log = COMMANDS.log }
 
 SLASH_PANICPROTOCOL1 = "/panic"
 SLASH_PANICPROTOCOL2 = "/panicprotocol"
 SlashCmdList.PANICPROTOCOL = function(msg)
-	if ns.Asleep() then
-		Say(L["only runs on Shamans."])
+	if ns.Dormant() then
+		Say(L["only runs on Shamans and Paladins."])
 		return
 	end
 	if not ns.db or Kit.IsBlocked() then
@@ -346,12 +374,13 @@ SlashCmdList.PANICPROTOCOL = function(msg)
 	if arg == "" then
 		arg = nil
 	end
-	local fn = COMMANDS[cmd]
+	local paladin = ns.IsPaladin()
+	local fn = (paladin and PALADIN or COMMANDS)[cmd]
 	if fn then
 		fn(cmd == "label" and arg or (arg and arg:lower()))
 	else
 		Say(L["commands:"])
-		for _, line in ipairs(HELP) do
+		for _, line in ipairs(paladin and PALADIN_HELP or HELP) do
 			print("  " .. line[1] .. "  " .. line[2])
 		end
 	end

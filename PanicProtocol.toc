@@ -54,6 +54,7 @@ FoodCue.lua
 AnkhCue.lua
 TankCue.lua
 FightAlerts.lua
+Paladin.lua
 TotemPicker.lua
 StormAura.lua
 Options.lua

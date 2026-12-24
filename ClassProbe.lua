@@ -198,8 +198,53 @@ function ClassProbe.Take()
 	PanicProtocolDB.classProbe[tostring(class)] = lines
 end
 
+-- What a tank helper could read mid-fight: threat on your target, 2 seconds into a fight.
+-- The last 8 fights are kept under "<CLASS> fights".
+function ClassProbe.Fight()
+	local lines = { date("%H:%M:%S") }
+	local S = C_Secrets or {}
+	local function Line(label, fn, ...)
+		if type(fn) ~= "function" then
+			lines[#lines + 1] = label .. " = (no such function)"
+			return
+		end
+		local out = { pcall(fn, ...) }
+		for i = 2, #out do
+			out[i] = Show(out[i])
+		end
+		lines[#lines + 1] = label .. " = " .. (out[1] and table.concat(out, ", ", 2) or ("ERROR " .. Show(out[2])))
+	end
+	Line("UnitThreatSituation(player)", _G.UnitThreatSituation, "player")
+	Line("UnitThreatSituation(player,target)", _G.UnitThreatSituation, "player", "target")
+	Line("UnitDetailedThreatSituation(player,target)", _G.UnitDetailedThreatSituation, "player", "target")
+	Line("threat state secret", S.ShouldUnitThreatStateBeSecret, "player")
+	Line("threat values secret", S.ShouldUnitThreatValuesBeSecret, "player")
+	Line("UnitIsUnit(targettarget,player)", _G.UnitIsUnit, "targettarget", "player")
+	Line("UnitExists(targettarget)", _G.UnitExists, "targettarget")
+	Line("IsInGroup", _G.IsInGroup)
+	if type(PanicProtocolDB) ~= "table" then
+		return
+	end
+	PanicProtocolDB.classProbe = type(PanicProtocolDB.classProbe) == "table" and PanicProtocolDB.classProbe or {}
+	local _, class = UnitClass("player")
+	local key = tostring(class) .. " fights"
+	local list = type(PanicProtocolDB.classProbe[key]) == "table" and PanicProtocolDB.classProbe[key] or {}
+	list[#list + 1] = table.concat(lines, " | ")
+	while #list > 8 do
+		table.remove(list, 1)
+	end
+	PanicProtocolDB.classProbe[key] = list
+end
+
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_LOGIN")
-frame:SetScript("OnEvent", function()
-	C_Timer.After(3, ClassProbe.Take)
+frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+frame:SetScript("OnEvent", function(_, event)
+	if event == "PLAYER_LOGIN" then
+		C_Timer.After(3, ClassProbe.Take)
+	else
+		C_Timer.After(2, function()
+			pcall(ClassProbe.Fight)
+		end)
+	end
 end)

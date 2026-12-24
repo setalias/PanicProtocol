@@ -13,6 +13,15 @@ ns.L, ns.AddLocale = Kit.NewLocale()
 -- Settings and their first values. Missing keys are filled from here on every login.
 ns.DEFAULTS = {
 	enabled = true,
+	paladin = { -- the Paladin's pieces (Paladin.lua, 2026-12-24); each has scale and point too
+		seal = { enabled = true, timer = true, last = nil }, -- last: the seal you cast last
+		aura = { enabled = true, last = nil },
+		blessing = { enabled = true, last = nil },
+		strip = { enabled = true, glow = true, size = 36 },
+		rescue = { enabled = true, threshold = 35 }, -- Lay on Hands, Divine Protection below this percent
+		cooldowns = {}, -- spell name -> seconds, learned from the game between fights
+		durations = {}, -- spell name -> seconds a buff lasts, learned the same way
+	},
 	spec = "auto", -- auto (follows your talents), enh, resto (2026-12-12: Resto is the raid spec)
 	scale = 1,
 	minimapHide = false,
@@ -280,21 +289,35 @@ end
 
 -- -------------------------------------------------------------------- events
 
--- PanicProtocol is for Shamans only. On any other character (a bank alt, say) it stays asleep:
--- no events, no settings loaded, nothing on screen (2026-12-17: the mana cue showed 0% on a
--- Rogue). Decided once when the addon loads.
+-- PanicProtocol began as a Shaman addon, and everything registered with ns.On and ns.OnReady
+-- is the Shaman's: on any other character those stay asleep, with no events and nothing on
+-- screen (2026-12-17: the mana cue showed 0% on a Rogue). A Paladin has pieces of its own
+-- (Paladin.lua, 2026-12-24), registered with ns.OnPaladin and ns.OnPaladinReady. Pieces both
+-- classes use register with ns.OnAwake and ns.OnAwakeReady. Decided once when the addon loads.
 local asleep = false
+local class -- the character's class file name ("SHAMAN"), or nil when the game does not say
 
 -- Checks the character's class. Returns true for a Shaman (or when the game does not say).
 function ns.CheckClass()
-	local ok, _, class = pcall(UnitClass, "player")
-	asleep = ok and type(class) == "string" and class ~= "SHAMAN"
+	local ok, _, file = pcall(UnitClass, "player")
+	class = ok and type(file) == "string" and file or nil
+	asleep = class ~= nil and class ~= "SHAMAN"
 	return not asleep
 end
 
--- True on a character that is not a Shaman.
+-- True on a character that is not a Shaman: the Shaman's pieces sleep.
 function ns.Asleep()
 	return asleep
+end
+
+-- True on a Paladin.
+function ns.IsPaladin()
+	return class == "PALADIN"
+end
+
+-- True on a character PanicProtocol does nothing for (not a Shaman, not a Paladin).
+function ns.Dormant()
+	return asleep and class ~= "PALADIN"
 end
 
 local register = Kit.NewEvents(function(message)
@@ -311,31 +334,78 @@ function ns.On(event, handler)
 	end)
 end
 
+-- An event handler that runs only on a Paladin.
+function ns.OnPaladin(event, handler)
+	register(event, function(...)
+		if class ~= "PALADIN" then
+			return
+		end
+		return handler(...)
+	end)
+end
+
+-- An event handler for pieces every supported class shares (the settings window, low health).
+function ns.OnAwake(event, handler)
+	register(event, function(...)
+		if ns.Dormant() then
+			return
+		end
+		return handler(...)
+	end)
+end
+
 -- A fight is starting while the pieces are unlocked for moving: lock them first, like
 -- EllesmereUI does, so the bars are clickable for the fight (2026-12-15). Registered here,
 -- before every other file's PLAYER_REGEN_DISABLED handler, so the HUD and cues set up their
 -- click buttons already locked. Combat lockdown starts after this event, so it is the last
 -- moment secure frames can still change.
-ns.On("PLAYER_REGEN_DISABLED", function()
+ns.OnAwake("PLAYER_REGEN_DISABLED", function()
 	if ns.db and ns.db.locked == false and ns.Options and ns.Options.LockForFight then
 		ns.Options.LockForFight()
 	end
 end)
 
--- Handlers that run once the saved settings are ready.
-local readyHandlers = {}
+-- Handlers that run once the saved settings are ready: the Shaman's, the Paladin's, and the
+-- ones both share.
+local readyHandlers, paladinReady, awakeReady = {}, {}, {}
 
--- Runs fn() once settings are loaded (or now, when they already are).
+-- Runs fn() once settings are loaded, on a Shaman (or now, when they already are).
 function ns.OnReady(fn)
 	if ns.db then
-		fn()
+		if not asleep then
+			fn()
+		end
 	else
 		readyHandlers[#readyHandlers + 1] = fn
 	end
 end
 
-ns.On("ADDON_LOADED", function(_, name)
-	if name ~= ADDON or ns.db or not ns.CheckClass() then
+-- Runs fn() once settings are loaded, on a Paladin.
+function ns.OnPaladinReady(fn)
+	if ns.db then
+		if class == "PALADIN" then
+			fn()
+		end
+	else
+		paladinReady[#paladinReady + 1] = fn
+	end
+end
+
+-- Runs fn() once settings are loaded, on every supported class.
+function ns.OnAwakeReady(fn)
+	if ns.db then
+		fn()
+	else
+		awakeReady[#awakeReady + 1] = fn
+	end
+end
+
+register("ADDON_LOADED", function(_, name)
+	if name ~= ADDON or ns.db then
+		return
+	end
+	ns.CheckClass()
+	if ns.Dormant() then
 		return
 	end
 	PanicProtocolDB = type(PanicProtocolDB) == "table" and PanicProtocolDB or {}
@@ -411,13 +481,16 @@ ns.On("ADDON_LOADED", function(_, name)
 			ns.db.storm.size = 38
 		end
 	end
-	for _, fn in ipairs(readyHandlers) do
-		local ok, err = pcall(fn)
-		if not ok then
-			ns.Log("Error at load: " .. tostring(err))
+	local lists = { awakeReady, asleep and {} or readyHandlers, class == "PALADIN" and paladinReady or {} }
+	for _, list in ipairs(lists) do
+		for _, fn in ipairs(list) do
+			local ok, err = pcall(fn)
+			if not ok then
+				ns.Log("Error at load: " .. tostring(err))
+			end
 		end
 	end
-	readyHandlers = {}
+	readyHandlers, paladinReady, awakeReady = {}, {}, {}
 end)
 
 -- True while the player is in combat.
@@ -457,6 +530,19 @@ local SPELL_ID = {
 	["Blood Fury"] = 20572, ["Berserking"] = 26297, ["War Stomp"] = 20549, ["Will of the Forsaken"] = 7744,
 	["Stoneform"] = 20594, ["Escape Artist"] = 20589, ["Shadowmeld"] = 20580, ["Cannibalize"] = 20577,
 	["Perception"] = 20600,
+	-- Paladin (2026-12-24). Seal of Fury and Holy Strike are Forever's own.
+	["Seal of Righteousness"] = 21084, ["Seal of the Crusader"] = 21082, ["Seal of Fury"] = 1311649,
+	["Seal of Command"] = 20375, ["Seal of Justice"] = 20164, ["Seal of Light"] = 20165,
+	["Seal of Wisdom"] = 20166, ["Judgement"] = 20271, ["Holy Strike"] = 679, ["Hammer of Justice"] = 853,
+	["Righteous Fury"] = 25780, ["Lay on Hands"] = 633, ["Divine Protection"] = 498, ["Divine Shield"] = 642,
+	["Devotion Aura"] = 465, ["Retribution Aura"] = 7294, ["Concentration Aura"] = 19746,
+	["Shadow Resistance Aura"] = 19876, ["Frost Resistance Aura"] = 19888, ["Fire Resistance Aura"] = 19891,
+	["Sanctity Aura"] = 20218,
+	["Blessing of Might"] = 19740, ["Blessing of Wisdom"] = 19742, ["Blessing of Kings"] = 20217,
+	["Blessing of Salvation"] = 1038, ["Blessing of Sanctuary"] = 20911, ["Blessing of Light"] = 19977,
+	["Greater Blessing of Might"] = 25782, ["Greater Blessing of Wisdom"] = 25894,
+	["Greater Blessing of Kings"] = 25898, ["Greater Blessing of Salvation"] = 25895,
+	["Greater Blessing of Sanctuary"] = 25899, ["Greater Blessing of Light"] = 25890,
 }
 local toLocal, toEnglish -- built on first use, only on non-English clients
 

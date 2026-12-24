@@ -28,6 +28,23 @@ local function C(r, g, b, a)
 	return _G.CreateColor and _G.CreateColor(r, g, b, a) or { r = r, g = g, b = b, a = a }
 end
 
+-- A color curve over your health: the color with alpha 1 below x (0..1), alpha 0 at or above
+-- it. Sharp linear edges, not a Step curve: a Step curve left the red beat up after healing
+-- (2026-12-11). nil on a client without curves.
+local function Edge(x, r, g, b)
+	local CU = _G.C_CurveUtil
+	if not (CU and type(CU.CreateColorCurve) == "function") then
+		return nil
+	end
+	local c = CU.CreateColorCurve()
+	c:AddPoint(0, C(r, g, b, 1))
+	c:AddPoint(math.max(0.001, x - 0.001), C(r, g, b, 1))
+	c:AddPoint(x, C(r, g, b, 0))
+	c:AddPoint(1, C(r, g, b, 0))
+	return c
+end
+HealthCue.Edge = Edge -- (the Paladin's rescue icons use the same edge)
+
 -- Builds the game curves for the threshold (fraction 0..1).
 local function Curves(threshold)
 	local CU = _G.C_CurveUtil
@@ -35,16 +52,7 @@ local function Curves(threshold)
 		return nil
 	end
 	local out = {}
-	-- White with alpha 1 below the threshold, 0 at or above it (icon art). Sharp linear edges,
-	-- not a Step curve: a Step curve left the red beat up after healing (2026-12-11).
-	local function Edge(x, r, g, b)
-		local c = CU.CreateColorCurve()
-		c:AddPoint(0, C(r, g, b, 1))
-		c:AddPoint(math.max(0.001, x - 0.001), C(r, g, b, 1))
-		c:AddPoint(x, C(r, g, b, 0))
-		c:AddPoint(1, C(r, g, b, 0))
-		return c
-	end
+	-- White below the threshold, invisible at or above it (icon art).
 	out.show = Edge(threshold, 1, 1, 1)
 	-- Fixed colors, each with a sharp edge (a many-point color curve misbehaved in game).
 	-- Gold text only between URGENT and the threshold (the red one takes over below).
@@ -76,6 +84,7 @@ local function Eval(curve)
 	local ok, v = pcall(UnitHealthPercent, "player", true, curve)
 	return ok and v or nil
 end
+HealthCue.Eval = Eval
 
 -- Applies a color (from a curve, or plain numbers for previews) to a texture or font string.
 local function Paint(region, color, r, g, b, a)
@@ -96,6 +105,7 @@ local function Paint(region, color, r, g, b, a)
 	end
 	return a
 end
+HealthCue.Paint = Paint
 
 -- Builds the frame once.
 function HealthCue.Build()
@@ -301,6 +311,7 @@ function HealthCue.Reset()
 	HealthCue.Place()
 end
 
-ns.OnReady(function()
+-- Every supported class has it (the Paladin since 2026-12-24).
+ns.OnAwakeReady(function()
 	HealthCue.Build()
 end)
