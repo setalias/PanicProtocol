@@ -416,6 +416,44 @@ local function LayoutStrip()
 			icon.strip:Hide()
 		end
 	end
+	-- Then your racial and your on-use trinkets, like the Shaman's HUD.
+	local extras, wanted = {}, {}
+	local racial = mode == "live" and DB("strip").racial ~= false and ns.HUD.Racial() or nil
+	if racial then
+		extras[#extras + 1] = { key = racial }
+	end
+	if mode == "live" and DB("strip").trinket ~= false then
+		for _, t in ipairs(ns.HUD.Trinkets()) do
+			extras[#extras + 1] = { key = "trinket" .. t.slot, trinket = t }
+		end
+	end
+	for _, e in ipairs(extras) do
+		local icon = strip.icons[e.key]
+		if not icon then
+			icon = ns.HUD.MakeTile("PanicProtocolPaladinStrip_" .. e.key:gsub("%s", ""), size, strip.anchor)
+			icon.frame:SetFrameStrata("MEDIUM")
+			icon.frame:SetClampedToScreen(false)
+			icon.cooldown:SetReverse(false)
+			icon.cooldown:SetHideCountdownNumbers(true)
+			strip.icons[e.key] = icon
+		end
+		if e.trinket then
+			icon.trinketSlot, icon.trinketTex = e.trinket.slot, e.trinket.tex
+			icon.breaksCC = ns.HUD.BreaksCC(e.trinket.name, e.trinket.id)
+		else
+			icon.spell = e.key
+		end
+		icon.extra = true
+		icon.frame:Show()
+		wanted[e.key] = true
+		strip.order[#strip.order + 1] = e.key
+	end
+	for key, icon in pairs(strip.icons) do
+		if icon.extra and not wanted[key] then
+			icon.frame:Hide()
+			icon.strip:Hide()
+		end
+	end
 	local n = math.max(1, #strip.order)
 	strip.anchor:SetSize(n * size + (n - 1) * gap, size)
 	for i, name in ipairs(strip.order) do
@@ -440,7 +478,15 @@ local function StripClick(name)
 	hl:SetAllPoints()
 	hl:SetColorTexture(1, 0.9, 0.7, 0.12)
 	b:SetScript("OnEnter", function(self)
-		ns.ShowTip(self, name)
+		local slot = icon.trinketSlot
+		local tip = _G.GameTooltip
+		if slot and tip and ns.db.tooltips ~= false then
+			tip:SetOwner(self, "ANCHOR_RIGHT")
+			tip:SetInventoryItem("player", slot)
+			tip:Show()
+		elseif not slot then
+			ns.ShowTip(self, name)
+		end
 	end)
 	b:SetScript("OnLeave", ns.HideTip)
 	b:Hide()
@@ -472,8 +518,13 @@ local function SyncStripClicks()
 				b:ClearAllPoints()
 				b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
 				b:SetSize((f:GetWidth() or 36) * k, (f:GetHeight() or 36) * k)
-				b:SetAttribute("type", "spell")
-				b:SetAttribute("spell", ns.Loc(name))
+				if icon.trinketSlot then
+					b:SetAttribute("type", "item")
+					b:SetAttribute("item", tostring(icon.trinketSlot))
+				else
+					b:SetAttribute("type", "spell")
+					b:SetAttribute("spell", ns.Loc(name))
+				end
 			end
 			b:Show()
 		elseif strip.clicks[name] then
@@ -563,11 +614,25 @@ local function RefreshStrip(combat)
 	end
 	strip.next = nextUp
 	local times = ns.db.hud.times ~= false
+	local held -- the trinket tile to glow instead: you are stunned or feared and it frees you
 	for i, name in ipairs(strip.order) do
 		local icon = strip.icons[name]
-		icon:SetIcon(Texture(name))
+		local slot = icon.trinketSlot
+		icon:SetIcon(slot and (icon.trinketTex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02") or Texture(name))
 		local left
-		if live then
+		if slot then
+			-- A trinket: its cooldown reads in a fight. It glows only while you are held and it
+			-- frees you, and then it is the one glow.
+			ns.HUD.RefreshTile(icon)
+			local okC, start, duration = ns.Try(GetInventoryItemCooldown, "player", slot)
+			if okC and type(start) == "number" and type(duration) == "number" and not ns.IsSecret(start)
+				and not ns.IsSecret(duration) and duration > 1.5 then
+				left = start + duration - now
+			end
+			if icon.breaksCC and not left and combat and ns.HUD.CrowdControlled() then
+				held = name
+			end
+		elseif live then
 			local busy = ns.HUD.Busy(name)
 			if busy ~= icon.busy then
 				ns.HUD.RefreshTile(icon)
@@ -599,12 +664,18 @@ local function RefreshStrip(combat)
 			icon.timeShown = nil
 			icon.strip:Hide()
 		end
-		local key = ns.Keybinds.For(name) or ""
+		local key = (slot and ns.Keybinds.ForSlot and ns.Keybinds.ForSlot(slot)) or (not slot and ns.Keybinds.For(name)) or ""
 		if icon.keyShown ~= key then
 			icon.keyShown = key
 			icon.key:SetText(key)
 		end
 		icon:Glow(name == nextUp)
+	end
+	if held then
+		for _, name in ipairs(strip.order) do
+			strip.icons[name]:Glow(name == held)
+		end
+		strip.next = held
 	end
 end
 
@@ -763,6 +834,7 @@ function Paladin.Place()
 	ns.HealthCue.Place()
 	ns.ManaCue.Place()
 	ns.FoodCue.Place()
+	ns.FightAlerts.Place()
 end
 Paladin.ApplyScales = Paladin.Place
 
@@ -816,6 +888,7 @@ local function SetMode(new)
 	ns.ManaCue.SetUnlocked(new == "unlocked")
 	ns.ManaCue.Preview(new == "test" and 0.22 or nil)
 	ns.FoodCue.SetUnlocked(new == "unlocked")
+	ns.FightAlerts.SetUnlocked(new == "unlocked")
 	ns.FoodCue.Preview(new == "test" or nil)
 	local unlocked = new == "unlocked"
 	for _, p in pairs(popups) do
@@ -865,6 +938,8 @@ function Paladin.ResetSpots()
 	ns.db.health.point = nil
 	ns.db.mana.point = nil
 	ns.db.food.point = nil
+	ns.db.breakFree.point = nil
+	ns.db.newEnemy.point = nil
 	Paladin.Place()
 end
 
@@ -941,6 +1016,14 @@ end)
 
 ns.OnPaladin("PLAYER_TARGET_CHANGED", function()
 	Paladin.Refresh()
+end)
+
+-- A trinket swapped: its tile follows (between fights).
+ns.OnPaladin("PLAYER_EQUIPMENT_CHANGED", function()
+	if built and not Locked() then
+		LayoutStrip()
+		Paladin.Refresh()
+	end
 end)
 
 ns.OnPaladin("SPELLS_CHANGED", function()

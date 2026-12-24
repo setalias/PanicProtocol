@@ -854,6 +854,7 @@ local function BuildMana(page)
 	end, Percent)
 end
 
+local alertsPreview = false -- (Paladin: the Preview button's own on and off)
 local function BuildFightAlerts(page)
 	KeepLock(page:Buttons({
 		{ L["Unlock"], 100, ToggleLock },
@@ -861,7 +862,12 @@ local function BuildFightAlerts(page)
 			ns.FightAlerts.Reset()
 		end },
 		{ L["Preview"], 100, function()
-			ns.Display.Show("held")
+			if ns.IsPaladin() then
+				alertsPreview = not alertsPreview
+				ns.FightAlerts.Preview(alertsPreview and { breakFree = true, newEnemy = true } or nil)
+			else
+				ns.Display.Show("held")
+			end
 		end },
 	}))
 	page:Section(L["Break free"])
@@ -1288,6 +1294,18 @@ local function BuildStrikes(page)
 			ns.db.paladin.strip.onTarget = v and true or false
 			PaladinApply()
 		end)
+	page:Check(L["Racial"], nil, function()
+		return ns.db.paladin.strip.racial ~= false
+	end, function(v)
+		ns.db.paladin.strip.racial = v and true or false
+		PaladinApply()
+	end)
+	page:Check(L["Trinket slot"], L["Your on-use trinket. It glows while you are stunned or feared."], function()
+		return ns.db.paladin.strip.trinket ~= false
+	end, function(v)
+		ns.db.paladin.strip.trinket = v and true or false
+		PaladinApply()
+	end)
 	page:Check(L["Click to cast"], L["Click a tile to cast it. Off: the tiles only show."], function()
 		return ns.db.paladin.strip.clickable ~= false
 	end, function(v)
@@ -1344,6 +1362,8 @@ local PALADIN_PAGES = {
 	{ key = "mana", label = L["Low mana"], subtitle = L["Your mana percent when it runs low."],
 		build = BuildMana },
 	{ key = "food", label = L["Food buff"], subtitle = L["Well Fed gone? One click eats."], build = BuildFood },
+	{ key = "alerts", label = L["Fight alerts"], subtitle = L["Break free with your trinket, a new enemy joining."],
+		build = BuildFightAlerts },
 }
 
 -- ----------------------------------------------------------------- reset page

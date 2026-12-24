@@ -360,7 +360,10 @@ local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] =
 	["Nature's Swiftness"] = 180, ["Mana Tide Totem"] = 300, ["Riptide"] = 6,
 	-- Paladin (2026-12-24; Judgement and Holy Strike read on Forever, the rest classic).
 	["Judgement"] = 10, ["Holy Strike"] = 10, ["Hammer of Justice"] = 60, ["Lay on Hands"] = 1200,
-	["Divine Protection"] = 300, ["Divine Shield"] = 300, ["Consecration"] = 8, ["Exorcism"] = 15 }
+	["Divine Protection"] = 300, ["Divine Shield"] = 300, ["Consecration"] = 8, ["Exorcism"] = 15,
+	-- Racials on the Paladin's row (classic values).
+	["Will of the Forsaken"] = 120, ["Stoneform"] = 180, ["Perception"] = 180, ["Blood Fury"] = 120,
+	["Berserking"] = 180, ["War Stomp"] = 120, ["Escape Artist"] = 60 }
 local SHOCKS = { ["Earth Shock"] = true, ["Flame Shock"] = true, ["Frost Shock"] = true }
 local cdUntil = {} -- spell name -> GetTime when its cooldown ends (from your casts)
 local sceneFakes = nil -- what a settings preview faked (HUD.Preview), to take back

@@ -150,6 +150,33 @@ local function Show(f, on)
 	end
 end
 
+-- On a Shaman the HUD tells the roster who you are fighting. Elsewhere this does: your target
+-- (readable in a fight) and, through Matchup.Note, the enemy nameplates.
+local fedAt = 0
+local function Feed(combat)
+	if not (ns.Matchup and ns.Matchup.Note) then
+		return
+	end
+	local now = ns.Now()
+	if not combat and now - fedAt < 0.5 then
+		return
+	end
+	fedAt = now
+	local function Read(fn, ...)
+		local ok, v = pcall(fn, ...)
+		return ok and not ns.IsSecret(v) and v or nil
+	end
+	local target
+	if Read(UnitExists, "target") then
+		local ok, _, class = pcall(UnitClass, "target")
+		target = { exists = true, player = Read(UnitIsPlayer, "target") and true or false,
+			hostile = Read(UnitCanAttack, "player", "target") and true or false,
+			class = ok and type(class) == "string" and not ns.IsSecret(class) and class or nil,
+			guid = Read(UnitGUID, "target") }
+	end
+	ns.Matchup.Note(target, combat and true or false)
+end
+
 -- Decides what shows. Ten times a second.
 function FightAlerts.Refresh()
 	if not frames.breakFree then
@@ -168,6 +195,9 @@ function FightAlerts.Refresh()
 		return
 	end
 	local on = ns.db.enabled and ns.InCombat()
+	if ns.IsPaladin() and ns.db.enabled then
+		Feed(on)
+	end
 	if on then
 		FightAlerts.Watch()
 	end
@@ -259,16 +289,16 @@ local function Forget()
 	end
 end
 
-ns.On("PLAYER_REGEN_DISABLED", function()
+ns.OnAwake("PLAYER_REGEN_DISABLED", function()
 	Forget()
 	alert.until_ = 0
 	fightStart = ns.Now()
 end)
-ns.On("PLAYER_REGEN_ENABLED", function()
+ns.OnAwake("PLAYER_REGEN_ENABLED", function()
 	Forget()
 	alert.until_ = 0
 end)
 
-ns.OnReady(function()
+ns.OnAwakeReady(function()
 	FightAlerts.Build()
 end)

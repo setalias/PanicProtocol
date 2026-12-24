@@ -224,6 +224,50 @@ do
 	Fire("PLAYER_REGEN_ENABLED")
 end
 
+-- Racial and trinket tiles join the row; the break-free and new-enemy alerts run here too.
+do
+	local HUD, FA = ns.HUD, ns.FightAlerts
+	IDS["Will of the Forsaken"] = 7744
+	HUD.Trinkets = function() return { { slot = 13, id = 18853, tex = 133452, name = "Insignia of the Horde" } } end
+	HUD.BreaksCC = function() return true end
+	local held = false
+	HUD.CrowdControlled = function() return held end
+	_G.GetInventoryItemCooldown = function() return 0, 0, 1 end
+	P.Apply()
+	for _, icon in pairs(S.strip.icons) do
+		icon.frame.GetCenter = function() return 500, 200 end
+	end
+	local function InRow(key)
+		for _, k in ipairs(S.strip.order) do if k == key then return true end end
+		return false
+	end
+	Check("row: your racial and your trinket are tiles too", InRow("Will of the Forsaken") and InRow("trinket13"))
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	Tick()
+	Check("trinket tile: click uses the slot", S.strip.clicks["trinket13"]:GetAttribute("type") == "item"
+		and S.strip.clicks["trinket13"]:GetAttribute("item") == "13")
+	Check("not held: the trinket does not glow", S.strip.next ~= "trinket13")
+	held = true
+	Tick()
+	Check("stunned with a trinket that frees you: it is the one glow", S.strip.next == "trinket13"
+		and S.strip.icons["trinket13"].glowFrame.shown and not S.strip.icons["Judgement"].glowFrame.shown)
+	FA.Refresh()
+	Check("break-free alert shows on a Paladin", _G.PanicProtocolBreakFree ~= nil and _G.PanicProtocolBreakFree.shown)
+	held = false
+	state.now = state.now + 2
+	ns.Matchup.roster["Player-1-ROGUE"] = { class = "ROGUE", seen = state.now }
+	FA.Refresh()
+	Check("new-enemy alert shows on a Paladin", FA.Alert() == "ROGUE")
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	ns.db.paladin.strip.trinket = false
+	P.Apply()
+	Check("trinket option off: no tile", not InRow("trinket13"))
+	ns.db.paladin.strip.trinket = true
+	P.Apply()
+end
+
 -- Dying takes everything: the popups ask again once alive.
 buffs = {}
 Fire("PLAYER_DEAD")
@@ -263,7 +307,7 @@ SlashCmdList.PANICPROTOCOL("reset")
 SlashCmdList.PANICPROTOCOL("vs rogue") -- a Shaman command: only the help answers
 SlashCmdList.PANICPROTOCOL("options")
 Check("paladin settings window opens", _G.PanicProtocolSettings ~= nil)
-for _, key in ipairs({ "general", "commands", "seal", "upkeep", "strikes", "health", "mana", "food" }) do
+for _, key in ipairs({ "general", "commands", "seal", "upkeep", "strikes", "health", "mana", "food", "alerts" }) do
 	ns.Options.Open(key)
 end
 local pages = ns.Options.pages
