@@ -73,7 +73,7 @@ local up = {} -- kind -> { name, start, duration, expires } for the buff you hav
 local readOK = false -- the last look at your buffs worked
 local popups = {} -- seal, aura, blessing
 local strip = { icons = {}, order = {}, clicks = {}, up = false }
-local rescue = { art = {} }
+local rescue = { art = {}, base = {}, clicks = {} }
 
 local function Now()
 	return ns.Now and ns.Now() or GetTime()
@@ -724,14 +724,24 @@ local function RefreshRescue(combat)
 		plain = hp / hpMax
 	end
 	rescue.shown = {}
+	local faded = live and db.clickable ~= false
 	for _, name in ipairs(RESCUE) do
-		local tex = rescue.art[name]
+		local tex, base = rescue.art[name], rescue.base[name]
 		local known = Known(name) or (not live and name ~= "Divine Shield")
+		-- Each spell keeps its place for the whole fight: its click button cannot move there.
+		local x = slot * (RESCUE_SIZE + 4)
+		if show and known then
+			slot = slot + 1
+		end
 		if show and known and (not live or Ready(name)) then
 			tex:ClearAllPoints()
-			tex:SetPoint("LEFT", f, "LEFT", slot * (RESCUE_SIZE + 4), 0)
-			slot = slot + 1
+			tex:SetPoint("LEFT", f, "LEFT", x, 0)
 			tex:SetTexture(Texture(name))
+			-- Faded under it all fight, so you see where the click is before you need it.
+			base:ClearAllPoints()
+			base:SetPoint("LEFT", f, "LEFT", x, 0)
+			base:SetTexture(Texture(name))
+			base:SetShown(faded and true or false)
 			if not live then
 				tex:SetVertexColor(1, 1, 1, 1)
 			elseif plain then
@@ -745,9 +755,61 @@ local function RefreshRescue(combat)
 			rescue.shown[#rescue.shown + 1] = name
 		else
 			tex:Hide()
+			base:Hide()
 		end
 	end
 	f:SetAlpha((slot > 0 or mode == "unlocked") and 1 or 0)
+end
+
+-- The secure button over a rescue icon, made on first use. It casts on yourself.
+local function RescueClick(name)
+	local b = rescue.clicks[name]
+	if b then
+		return b
+	end
+	b = CreateFrame("Button", "PanicProtocolRescue_" .. name:gsub("%s", "") .. "Click", UIParent,
+		"SecureActionButtonTemplate")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b:SetFrameStrata("MEDIUM")
+	b:SetFrameLevel(rescue.frame:GetFrameLevel() + 20)
+	local hl = b:CreateTexture(nil, "HIGHLIGHT")
+	hl:SetAllPoints()
+	hl:SetColorTexture(1, 0.9, 0.7, 0.12)
+	b:SetScript("OnEnter", function(self)
+		ns.ShowTip(self, name)
+	end)
+	b:SetScript("OnLeave", ns.HideTip)
+	b:SetAttribute("type", "spell")
+	b:SetAttribute("unit", "player")
+	b:Hide()
+	rescue.clicks[name] = b
+	return b
+end
+
+-- Click buttons over the rescue icons: put in place when a fight starts (arm), for every rescue
+-- spell you know, and taken away when it ends. They cannot be moved or hidden in between.
+local function SyncRescueClicks(arm)
+	if Locked() then
+		return
+	end
+	local f, db = rescue.frame, DB("rescue")
+	local on = arm and mode == "live" and Allowed() and db.enabled and db.clickable ~= false
+	local x, y = f:GetLeft(), select(2, f:GetCenter())
+	local k = (f:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+	local slot = 0
+	for _, name in ipairs(RESCUE) do
+		if on and x and y and Known(name) then
+			local b = RescueClick(name)
+			b:ClearAllPoints()
+			b:SetPoint("LEFT", UIParent, "BOTTOMLEFT", (x + slot * (RESCUE_SIZE + 4)) * k, y * k)
+			b:SetSize(RESCUE_SIZE * k, RESCUE_SIZE * k)
+			b:SetAttribute("spell", ns.Loc(name))
+			b:Show()
+			slot = slot + 1
+		elseif rescue.clicks[name] then
+			rescue.clicks[name]:Hide()
+		end
+	end
 end
 
 -- ------------------------------------------------------------------- build, refresh
@@ -814,6 +876,13 @@ function Paladin.Build()
 		tex:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
 		tex:Hide()
 		rescue.art[name] = tex
+		local base = f:CreateTexture(nil, "BACKGROUND")
+		base:SetSize(RESCUE_SIZE, RESCUE_SIZE)
+		base:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+		base:SetDesaturated(true)
+		base:SetAlpha(0.35)
+		base:Hide()
+		rescue.base[name] = base
 	end
 	f:SetScript("OnDragStart", f.StartMoving)
 	f:SetScript("OnDragStop", function(self)
@@ -874,6 +943,7 @@ function Paladin.Refresh()
 		p:Sync()
 	end
 	SyncStripClicks()
+	SyncRescueClicks(false) -- (between fights: none)
 end
 
 -- The keys on your bars changed: the tiles show them on the next redraw.
@@ -1015,6 +1085,7 @@ ns.OnPaladin("PLAYER_REGEN_DISABLED", function()
 	strip.anchor.fadeIn:Stop()
 	strip.anchor:SetAlpha(1)
 	SyncStripClicks()
+	SyncRescueClicks(true)
 end)
 
 ns.OnPaladin("PLAYER_REGEN_ENABLED", function()

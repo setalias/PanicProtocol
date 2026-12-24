@@ -18,7 +18,7 @@ ns.DEFAULTS = {
 		aura = { enabled = true, last = nil },
 		blessing = { enabled = true, last = nil },
 		strip = { enabled = true, glow = true, onTarget = true, clickable = true, size = 36 },
-		rescue = { enabled = true, threshold = 35 }, -- Lay on Hands, Divine Protection below this percent
+		rescue = { enabled = true, threshold = 35, clickable = true }, -- Lay on Hands, Divine Protection below this percent
 		tooltips = true, -- the Paladin's own tooltip switch
 		food = { groupOnly = false, item = nil }, -- the food cue's Paladin side (shows alone too)
 		durations = {}, -- spell name -> seconds a buff lasts, learned the same way

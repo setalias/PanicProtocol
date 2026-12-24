@@ -1336,6 +1336,13 @@ local function BuildPaladinHealth(page)
 	BuildHealth(page)
 	page:Section(L["Rescue"])
 	PaladinPiece(page, "rescue", L["Lay on Hands and Divine Protection show beside it when your health is low and they are ready."])  -- luacheck: no max line length
+	page:Check(L["Click to cast"], L["In a fight the icons stay there, faded, so you can click them. They turn bright when your health is low."],  -- luacheck: no max line length
+		function()
+			return ns.db.paladin.rescue.clickable ~= false
+		end, function(v)
+			ns.db.paladin.rescue.clickable = v and true or false
+			PaladinApply()
+		end)
 	page:Slider(L["Show below"], nil, 10, 90, 5, function()
 		return ns.db.paladin.rescue.threshold or 35
 	end, function(v)

@@ -505,4 +505,5 @@ ns.AddLocale("frFR", {
 	["Well Fed gone? One click eats."] = "Bien nourri disparu ? Un clic pour manger.",
 	["Countdown before it ends"] = "Compte à rebours avant la fin",
 	["The icon comes back for the last 5 seconds of your seal, counting down."] = "L'icône revient pour les 5 dernières secondes de votre sceau, avec un compte à rebours.",
+	["In a fight the icons stay there, faded, so you can click them. They turn bright when your health is low."] = "En combat, les icônes restent visibles, estompées, pour pouvoir cliquer dessus. Elles s'éclairent quand votre vie est basse.",
 })

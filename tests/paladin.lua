@@ -54,6 +54,8 @@ end
 for _, icon in pairs(S.strip.icons) do
 	icon.frame.GetCenter = function() return 500, 200 end
 end
+_G.PanicProtocolRescue.GetCenter = function() return 600, 500 end
+_G.PanicProtocolRescue.GetLeft = function() return 566 end
 local function Shown(key) return S.popups[key].icon.frame.shown end
 -- A refresh, then the fade-outs it started run to their end (the stand-in client has no clock).
 local function Tick()
@@ -169,6 +171,11 @@ Check("seal cast -> glow gone", not S.popups.seal.icon.glowFrame.shown and S.str
 -- Rescue: health is secret in a fight, so the icons are there (painted by the game) when ready.
 Tick()
 Check("rescue: Lay on Hands and Divine Protection offered while ready", #S.rescue.shown == 2)
+Check("rescue: click buttons in place for the fight, cast on yourself",
+	S.rescue.clicks["Lay on Hands"] ~= nil and S.rescue.clicks["Lay on Hands"].shown
+	and S.rescue.clicks["Lay on Hands"]:GetAttribute("spell") == "Lay on Hands"
+	and S.rescue.clicks["Lay on Hands"]:GetAttribute("unit") == "player"
+	and S.rescue.clicks["Divine Protection"].shown and S.rescue.base["Lay on Hands"].shown)
 Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Lay on Hands"])
 Check("rescue: Lay on Hands used -> only Divine Protection", #S.rescue.shown == 1
 	and S.rescue.shown[1] == "Divine Protection")
@@ -185,6 +192,7 @@ Check("fight over: strikes hidden", not S.strip.up)
 Check("cooldown length learned between fights", not P.Ready("Hammer of Justice")
 	and ns.db.cooldowns["Hammer of Justice"] == 45)
 Check("fight over: rescue hidden", #S.rescue.shown == 0)
+Check("fight over: rescue clicks gone", not S.rescue.clicks["Lay on Hands"].shown)
 
 -- Food: no Well Fed between fights -> the popup, alone too, with the best food in your bags
 -- for your level and stats (nothing learned yet).
