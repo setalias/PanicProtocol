@@ -3,6 +3,7 @@
 ## 0.9.1
 
 ### Changed
+- Paladin strikes row: your seal comes first, with the seconds it has left. Dim when none is up, click to cast it. Settings > Strikes > Your seal.
 - Paladin seal countdown: one number on the icon, not two.
 - Paladin rescue: Lay on Hands and Divine Protection stay hidden until your health is low and they are ready, instead of sitting there faded for the whole fight. Click one to cast it on yourself.
 - On a Paladin the new enemy alert also shows the class of an enemy player who targets you before a fight and of the one who starts it.

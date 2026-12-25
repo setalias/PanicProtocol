@@ -418,6 +418,28 @@ local function LayoutStrip()
 	local size = DB("strip").size or 36
 	local gap = 7
 	strip.order = {}
+	-- Your seal first, with the time it has left (asked 2026-12-24: "add my seal with the
+	-- cooldown to this bar as well so I have a second overall look at it that's not in my face
+	-- but has the details"). No glow: the seal popup owns the missing-seal glow.
+	if DB("strip").seal ~= false and (Want("seal") or mode ~= "live") then
+		local icon = strip.icons.seal
+		if not icon then
+			icon = ns.HUD.MakeTile("PanicProtocolPaladinStrip_Seal", size, strip.anchor)
+			icon.frame:SetFrameStrata("MEDIUM")
+			icon.frame:SetClampedToScreen(false)
+			icon.cooldown:SetHideCountdownNumbers(true)
+			icon.sealTile = true
+			icon:SetTip(function()
+				return icon.spell
+			end)
+			strip.icons.seal = icon
+		end
+		strip.order[#strip.order + 1] = "seal"
+		icon.frame:Show()
+	elseif strip.icons.seal then
+		strip.icons.seal.frame:Hide()
+		strip.icons.seal.strip:Hide()
+	end
 	for i, name in ipairs(STRIP) do
 		local icon = strip.icons[name]
 		if Known(name) or (mode ~= "live" and i <= STRIP_PREVIEW) then
@@ -515,7 +537,7 @@ local function StripClick(name)
 			tip:SetInventoryItem("player", slot)
 			tip:Show()
 		elseif not slot then
-			ns.ShowTip(self, name)
+			ns.ShowTip(self, icon.sealTile and icon.spell or name)
 		end
 	end)
 	b:SetScript("OnLeave", ns.HideTip)
@@ -539,10 +561,12 @@ local function SyncStripClicks()
 	for name, icon in pairs(strip.icons) do
 		local f = icon.frame
 		local x, y = f:GetCenter()
-		if on and shown[name] and x and y then
+		-- The seal tile casts the seal you have up, else the one you would cast.
+		local spell = icon.sealTile and ((Up("seal") and Up("seal").name) or Want("seal")) or name
+		if on and shown[name] and x and y and spell then
 			local b = StripClick(name)
 			local k = (f:GetEffectiveScale() or 1) / uiScale
-			local sig = table.concat({ x * k, y * k, k }, " ")
+			local sig = table.concat({ x * k, y * k, k, spell }, " ")
 			if icon.clickSig ~= sig then
 				icon.clickSig = sig
 				b:ClearAllPoints()
@@ -553,7 +577,7 @@ local function SyncStripClicks()
 					b:SetAttribute("item", tostring(icon.trinketSlot))
 				else
 					b:SetAttribute("type", "spell")
-					b:SetAttribute("spell", ns.Loc(name))
+					b:SetAttribute("spell", ns.Loc(spell))
 				end
 			end
 			b:Show()
@@ -614,7 +638,9 @@ local function StripCooldowns()
 		return
 	end
 	for _, name in ipairs(strip.order) do
-		ns.HUD.RefreshTile(strip.icons[name])
+		if not strip.icons[name].sealTile then
+			ns.HUD.RefreshTile(strip.icons[name])
+		end
 	end
 end
 
@@ -648,8 +674,23 @@ local function RefreshStrip(combat)
 	for i, name in ipairs(strip.order) do
 		local icon = strip.icons[name]
 		local slot = icon.trinketSlot
-		icon:SetIcon(slot and (icon.trinketTex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02") or Texture(name))
 		local left
+		if icon.sealTile then
+			-- Your seal and the seconds it has left; dimmed while none is up.
+			local seal = live and Up("seal") or nil
+			icon.spell = (seal and seal.name) or Want("seal") or SEALS[2]
+			icon:SetIcon(Texture(icon.spell, "seal"))
+			if seal and seal.expires then
+				left = seal.expires - now
+			elseif mode == "test" then
+				left = 22
+			end
+			local none = live and not seal
+			icon.icon:SetDesaturated(none)
+			icon.frame:SetAlpha(none and 0.5 or 1)
+		else
+			icon:SetIcon(slot and (icon.trinketTex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02") or Texture(name))
+		end
 		if slot then
 			-- A trinket: its cooldown reads in a fight. It glows only while you are held and it
 			-- frees you, and then it is the one glow.
@@ -662,6 +703,9 @@ local function RefreshStrip(combat)
 			if icon.breaksCC and not left and combat and ns.HUD.CrowdControlled() then
 				held = name
 			end
+		elseif icon.sealTile then
+			-- (its time was set above)
+			icon.busy = nil
 		elseif live then
 			local busy = ns.HUD.Busy(name)
 			if busy ~= icon.busy then
@@ -694,12 +738,13 @@ local function RefreshStrip(combat)
 			icon.timeShown = nil
 			icon.strip:Hide()
 		end
-		local key = (slot and ns.Keybinds.ForSlot and ns.Keybinds.ForSlot(slot)) or (not slot and ns.Keybinds.For(name)) or ""
+		local key = (slot and ns.Keybinds.ForSlot and ns.Keybinds.ForSlot(slot))
+			or (not slot and ns.Keybinds.For(icon.sealTile and icon.spell or name)) or ""
 		if icon.keyShown ~= key then
 			icon.keyShown = key
 			icon.key:SetText(key)
 		end
-		icon:Glow(name == nextUp)
+		icon:Glow(not icon.sealTile and name == nextUp)
 	end
 	if held then
 		for _, name in ipairs(strip.order) do

@@ -17,10 +17,11 @@ ns.DEFAULTS = {
 		seal = { enabled = true, timer = false, warn = 5, last = nil }, -- timer: also while up; warn: countdown seconds
 		aura = { enabled = true, last = nil },
 		blessing = { enabled = true, last = nil },
-		strip = { enabled = true, glow = true, onTarget = true, clickable = true, size = 36 },
+		strip = { enabled = true, glow = true, onTarget = true, clickable = true, seal = true, size = 36 },
 		rescue = { enabled = true, threshold = 35, clickable = true }, -- Lay on Hands, Divine Protection below this percent
 		tooltips = true, -- the Paladin's own tooltip switch
 		food = { groupOnly = false, item = nil }, -- the food cue's Paladin side (shows alone too)
+		-- (strip.seal: your seal and its time first in the row, 2026-12-24)
 		durations = {}, -- spell name -> seconds a buff lasts, learned the same way
 	},
 	spec = "auto", -- auto (follows your talents), enh, resto (2026-12-12: Resto is the raid spec)

@@ -90,6 +90,11 @@ Check("enemy targeted, no seal -> seal popup glows", Shown("seal")
 	and S.popups.seal.spell == "Seal of Righteousness" and S.popups.seal.icon.glowFrame.shown)
 Check("enemy targeted -> strikes row up before the fight, with click buttons", S.strip.up
 	and S.strip.clicks["Judgement"] ~= nil and S.strip.clicks["Judgement"].shown)
+Check("seal tile first in the row, dim with no seal up", S.strip.order[1] == "seal"
+	and S.strip.icons.seal.spell == "Seal of Righteousness" and S.strip.icons.seal.frame.alphaSet == 0.5
+	and not S.strip.icons.seal.strip.shown)
+Check("seal tile click casts the seal you would cast", S.strip.clicks.seal ~= nil and S.strip.clicks.seal.shown
+	and S.strip.clicks.seal:GetAttribute("spell") == "Seal of Righteousness")
 ns.db.paladin.strip.onTarget = false
 Tick()
 Check("show on target off -> strikes wait for the fight", not S.strip.up)
@@ -118,6 +123,19 @@ buffs[3] = { name = "Seal of the Crusader", duration = 30, expirationTime = stat
 Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Seal of the Crusader"])
 Check("last seal remembered", ns.db.paladin.seal.last == "Seal of the Crusader")
 Check("seal counts as up for 30 s", P.Up("seal") ~= nil and P.Up("seal").name == "Seal of the Crusader")
+state.target = true
+Tick()
+Check("seal tile shows your seal and its seconds, never glowing", S.strip.icons.seal.spell == "Seal of the Crusader"
+	and S.strip.icons.seal.frame.alphaSet == 1 and S.strip.icons.seal.strip.shown
+	and S.strip.icons.seal.timeShown ~= nil and not S.strip.icons.seal.glowFrame.shown)
+ns.db.paladin.strip.seal = false
+P.Apply()
+Tick()
+Check("seal tile option off -> not in the row", S.strip.order[1] ~= "seal")
+ns.db.paladin.strip.seal = true
+P.Apply()
+state.target = false
+Tick()
 
 -- A fight: the seal shows with its time, the strikes row is up, Judgement glows.
 Fire("PLAYER_REGEN_DISABLED")

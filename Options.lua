@@ -1317,6 +1317,13 @@ local function BuildStrikes(page)
 			ns.db.paladin.strip.onTarget = v and true or false
 			PaladinApply()
 		end)
+	page:Check(L["Your seal"], L["First in the row: the seal you have up and the seconds it has left. Dim when none is up."],  -- luacheck: no max line length
+		function()
+			return ns.db.paladin.strip.seal ~= false
+		end, function(v)
+			ns.db.paladin.strip.seal = v and true or false
+			PaladinApply()
+		end)
 	page:Check(L["Racial"], nil, function()
 		return ns.db.paladin.strip.racial ~= false
 	end, function(v)

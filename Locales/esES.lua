@@ -185,6 +185,8 @@ ns.AddLocale("esES", {
 	["Between fights, a soft gold glow behind it when your mana is under this. It goes quiet while you eat or drink. 0% turns it off."] = "Entre combates, un suave brillo dorado detrás cuando tu maná está por debajo. Se calma mientras comes o bebes. 0 % lo desactiva.",
 	["Yards to your totems"] = "Metros a tus tótems",
 	["Under each standing totem: how far you are from it. Orange when you near Totemic Call's reach, red past it. The reach is learned the first time the game says you are too far. Open world only: dungeons and battlegrounds hide your position."] = "Bajo cada tótem colocado: a qué distancia estás de él. Naranja al acercarte al alcance de Llamada totémica, rojo al pasarlo. El alcance se aprende la primera vez que el juego dice que estás demasiado lejos. Solo en el mundo abierto: las mazmorras y los campos de batalla ocultan tu posición.",
+	["Your seal"] = "Tu sello",
+	["First in the row: the seal you have up and the seconds it has left. Dim when none is up."] = "Primero en la fila: el sello que tienes activo y los segundos que le quedan. Atenuado cuando no hay ninguno.",
 	["Show below"] = "Mostrar por debajo de",
 	["Show it"] = "Mostrar",
 	["Show on HUD"] = "Ver en el HUD",
