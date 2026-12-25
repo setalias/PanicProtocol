@@ -323,6 +323,8 @@ function Popup:Show(spell, glow, start, duration, count)
 		icon:SetTimer(start, duration)
 	end
 	icon:SetCount(count)
+	-- One number only: with the small count showing, the sweep's own big number is off.
+	pcall(icon.cooldown.SetHideCountdownNumbers, icon.cooldown, count ~= nil)
 	icon:Glow(glow and true or false)
 	icon:Appear()
 end
