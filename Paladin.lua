@@ -410,6 +410,37 @@ end
 
 -- ------------------------------------------------------------------- the strikes row
 
+-- Where a key sorts in the row (asked 2026-12-24: "reorg based on 1 to the left and higher
+-- numbers to the right"): the number row in keyboard order (1 to 9, then 0, - and =), other keys
+-- after it; plain keys first, then Shift, Ctrl and Alt ones. Tiles with no key go last.
+local KEY_ROW = "1234567890-="
+local function KeyRank(key)
+	if type(key) ~= "string" or key == "" then
+		return math.huge
+	end
+	local mods, base = key:match("^([SCA]*)(.+)$")
+	if not base then
+		mods, base = "", key
+	end
+	local m = 0
+	for c in mods:gmatch(".") do
+		m = m + ({ S = 1, C = 2, A = 4 })[c]
+	end
+	local at = #base == 1 and KEY_ROW:find(base, 1, true)
+	local b = at or (#KEY_ROW + 1 + (base:byte(1) or 0) + (#base - 1) * 256)
+	return m * 100000 + b
+end
+Paladin.KeyRank = KeyRank
+
+-- The key shown on a tile of the row, or "".
+local function TileKey(icon, key)
+	if icon.trinketSlot then
+		return ns.Keybinds.ForSlot and ns.Keybinds.ForSlot(icon.trinketSlot) or ""
+	end
+	local spell = icon.sealTile and ((Up("seal") and Up("seal").name) or Want("seal")) or icon.spell or key
+	return spell and ns.Keybinds.For(spell) or ""
+end
+
 -- Lays out one tile per strip spell you know (between fights).
 local function LayoutStrip()
 	if not strip.anchor or Locked() then
@@ -418,7 +449,7 @@ local function LayoutStrip()
 	local size = DB("strip").size or 36
 	local gap = 7
 	strip.order = {}
-	-- Your seal first, with the time it has left (asked 2026-12-24: "add my seal with the
+	-- Your seal, with the time it has left (asked 2026-12-24: "add my seal with the
 	-- cooldown to this bar as well so I have a second overall look at it that's not in my face
 	-- but has the details"). No glow: the seal popup owns the missing-seal glow.
 	if DB("strip").seal ~= false and (Want("seal") or mode ~= "live") then
@@ -506,6 +537,18 @@ local function LayoutStrip()
 			icon.strip:Hide()
 		end
 	end
+	-- Ordered by their keys, ties kept in the order above.
+	local place = {}
+	for i, key in ipairs(strip.order) do
+		place[key] = i
+	end
+	table.sort(strip.order, function(a, b)
+		local ra, rb = KeyRank(TileKey(strip.icons[a], a)), KeyRank(TileKey(strip.icons[b], b))
+		if ra ~= rb then
+			return ra < rb
+		end
+		return place[a] < place[b]
+	end)
 	local n = math.max(1, #strip.order)
 	strip.anchor:SetSize(n * size + (n - 1) * gap, size)
 	for i, name in ipairs(strip.order) do
@@ -684,6 +727,19 @@ local function RefreshStrip(combat)
 				left = seal.expires - now
 			elseif mode == "test" then
 				left = 22
+			end
+			-- The sweep runs down the seal's time, like a cooldown (asked 2026-12-24).
+			local sweep = (seal and seal.start and seal.duration and (seal.start .. " " .. seal.duration))
+				or (mode == "test" and "test") or nil
+			if sweep ~= icon.sweep then
+				icon.sweep = sweep
+				if seal and seal.start and seal.duration then
+					icon.cooldown:SetCooldown(seal.start, seal.duration)
+				elseif sweep == "test" then
+					icon.cooldown:SetCooldown(now - 8, 30)
+				else
+					icon.cooldown:Clear()
+				end
 			end
 			local none = live and not seal
 			icon.icon:SetDesaturated(none)
@@ -1006,6 +1062,7 @@ end
 
 -- The keys on your bars changed: the tiles show them on the next redraw.
 function Paladin.KeybindsChanged()
+	LayoutStrip() -- (the row is ordered by keys; between fights only)
 	Paladin.Refresh()
 end
 

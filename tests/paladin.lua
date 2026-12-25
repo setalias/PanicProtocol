@@ -103,6 +103,23 @@ state.target = false
 Tick()
 Check("target dropped -> strikes row and its clicks go", not S.strip.up and not S.strip.clicks["Judgement"].shown)
 
+-- The row is ordered by keys: 1 left, higher numbers right, 0 - = after 9, Shift ones after.
+do
+	local R = P.KeyRank
+	Check("key order: 1 < 2 < 9 < 0 < - < = < S1 < S2", R("1") < R("2") and R("2") < R("9") and R("9") < R("0")
+		and R("0") < R("-") and R("-") < R("=") and R("=") < R("S1") and R("S1") < R("S2"))
+	Check("key order: other keys after the number row, no key last", R("=") < R("Q") and R("Q") < R("")
+		and R("SM4") < R(nil))
+	local wasFor = ns.Keybinds.For
+	local keys = { ["Judgement"] = "3", ["Holy Strike"] = "1", ["Hammer of Justice"] = "S2", ["Seal of Righteousness"] = "2" }
+	ns.Keybinds.For = function(name) return keys[name] or "" end
+	P.KeybindsChanged()
+	local order = table.concat(S.strip.order, ",")
+	Check("row follows the keys: " .. order, order:find("^Holy Strike,seal,Judgement,Hammer of Justice") ~= nil)
+	ns.Keybinds.For = wasFor
+	P.KeybindsChanged()
+end
+
 -- Buffs up: the popups go.
 buffs = {
 	{ name = "Devotion Aura", duration = 0, expirationTime = 0, isFromPlayerOrPlayerPet = true },
@@ -125,6 +142,7 @@ Check("last seal remembered", ns.db.paladin.seal.last == "Seal of the Crusader")
 Check("seal counts as up for 30 s", P.Up("seal") ~= nil and P.Up("seal").name == "Seal of the Crusader")
 state.target = true
 Tick()
+Check("seal tile sweep runs down the seal", S.strip.icons.seal.sweep ~= nil and S.strip.icons.seal.sweep ~= "test")
 Check("seal tile shows your seal and its seconds, never glowing", S.strip.icons.seal.spell == "Seal of the Crusader"
 	and S.strip.icons.seal.frame.alphaSet == 1 and S.strip.icons.seal.strip.shown
 	and S.strip.icons.seal.timeShown ~= nil and not S.strip.icons.seal.glowFrame.shown)
