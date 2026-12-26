@@ -385,6 +385,24 @@ do
 	Tick()
 end
 
+-- A pack of 3 or more: Consecration is the one to press, when you know it and it is ready.
+do
+	local wasPack = ns.Matchup.PackCount
+	local pack = 3
+	ns.Matchup.PackCount = function() return pack end
+	Check("pack of 3 without Consecration known: the usual order", P.NextPress() ~= "Consecration")
+	IDS["Consecration"] = 26573
+	Check("pack of 3: Consecration first", P.NextPress() == "Consecration")
+	pack = 2
+	Check("two enemies: not Consecration", P.NextPress() ~= "Consecration")
+	pack = 4
+	ns.db.paladin.strip.pack = false
+	Check("option off: not Consecration", P.NextPress() ~= "Consecration")
+	ns.db.paladin.strip.pack = true
+	IDS["Consecration"] = nil
+	ns.Matchup.PackCount = wasPack
+end
+
 -- Dying takes everything: the popups ask again once alive.
 buffs = {}
 Fire("PLAYER_DEAD")

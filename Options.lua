@@ -1361,6 +1361,13 @@ local function BuildStrikes(page)
 			ns.db.paladin.strip.glow = v and true or false
 			PaladinApply()
 		end)
+	page:Check(L["Consecration on 3 or more"], L["With 3 or more enemies in the fight, Consecration glows first when it is ready."],  -- luacheck: no max line length
+		function()
+			return ns.db.paladin.strip.pack ~= false
+		end, function(v)
+			ns.db.paladin.strip.pack = v and true or false
+			PaladinApply()
+		end)
 end
 
 local function BuildPaladinHealth(page)

@@ -511,4 +511,6 @@ ns.AddLocale("frFR", {
 	["Also in a fight"] = "En combat aussi",
 	["Shows mid-fight too when it is gone, for example after a death."] = "S'affiche aussi en plein combat quand il manque, par exemple après une mort.",
 	["Which seal"] = "Quel sceau",
+	["Consecration on 3 or more"] = "Consécration à 3 ou plus",
+	["With 3 or more enemies in the fight, Consecration glows first when it is ready."] = "Avec 3 ennemis ou plus dans le combat, Consécration brille en premier quand elle est prête.",
 })

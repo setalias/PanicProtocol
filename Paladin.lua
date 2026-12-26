@@ -667,8 +667,15 @@ local function SyncStripClicks()
 	end
 end
 
--- The spell to press next: the first of PRESS that is ready (Judgement needs a seal up).
+-- The spell to press next: Consecration on a pack, else the first of PRESS that is ready
+-- (Judgement needs a seal up).
 local function NextPress()
+	-- A pack of 3 or more in the fight: Consecration first, like the Shaman's Magma Totem
+	-- (2026-12-25). It hits them all for its 8 seconds, so it only asks when it is ready.
+	if DB("strip").pack ~= false and ns.Matchup and ns.Matchup.PackCount
+		and ns.Matchup.PackCount() >= (ns.Matchup.PACK or 3) and Ready("Consecration") then
+		return "Consecration"
+	end
 	for _, name in ipairs(PRESS) do
 		if Ready(name) and (name ~= "Judgement" or Up("seal")) then
 			return name

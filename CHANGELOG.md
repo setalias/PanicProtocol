@@ -4,6 +4,7 @@
 
 ### Added
 - Paladin: every seal is supported, Seal of Command included, and any other seal you learn. New setting to pin the seal the popup and the strikes row offer: Settings > Seal > Which seal. Auto keeps using the one you cast last.
+- Paladin: with 3 or more enemies in the fight, Consecration glows first in the strikes row when it is ready. Settings > Strikes > Consecration on 3 or more.
 
 ## 0.9.1
 

@@ -511,4 +511,6 @@ ns.AddLocale("deDE", {
 	["Also in a fight"] = "Auch im Kampf",
 	["Shows mid-fight too when it is gone, for example after a death."] = "Erscheint auch mitten im Kampf, wenn es fehlt, zum Beispiel nach einem Tod.",
 	["Which seal"] = "Welches Siegel",
+	["Consecration on 3 or more"] = "Weihe bei 3 oder mehr",
+	["With 3 or more enemies in the fight, Consecration glows first when it is ready."] = "Bei 3 oder mehr Gegnern im Kampf leuchtet Weihe zuerst, wenn sie bereit ist.",
 })
