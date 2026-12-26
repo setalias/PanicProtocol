@@ -363,6 +363,28 @@ ns.db.paladin.tooltips = false
 Check("the Paladin's own switch turns them off", ns.TipsOn() == false)
 ns.db.paladin.tooltips, ns.db.tooltips = true, true
 
+-- Every seal counts: one this file does not list, and a seal picked in the settings.
+do
+	IDS["Seal of Command"], IDS["Seal of Testing"] = 20375, 99001
+	state.combat = true -- (in a fight your casts are all there is to go by)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 20375)
+	Check("Seal of Command cast -> it is your seal", P.Up("seal").name == "Seal of Command"
+		and ns.db.paladin.seal.last == "Seal of Command")
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 99001)
+	Check("a seal nobody listed counts as a seal too", P.Up("seal").name == "Seal of Testing"
+		and P.Want("seal") == "Seal of Testing")
+	local found = {}
+	for _, name in ipairs(P.Seals()) do found[name] = true end
+	Check("settings list every seal you know", found["Seal of Command"] and found["Seal of Testing"]
+		and found["Seal of Righteousness"] and not found["Seal of Light"])
+	ns.db.paladin.seal.which = "Seal of Command"
+	Check("a picked seal wins over the last cast", P.Want("seal") == "Seal of Command")
+	ns.db.paladin.seal.which = "auto"
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Seal of the Crusader"])
+	state.combat = false
+	Tick()
+end
+
 -- Dying takes everything: the popups ask again once alive.
 buffs = {}
 Fire("PLAYER_DEAD")

@@ -1269,6 +1269,18 @@ local function BuildSeal(page)
 	PaladinButtons(page, { "seal" })
 	page:Section(L["Seal"])
 	PaladinPiece(page, "seal", L["Gone while your seal is up. In a fight or with an enemy targeted and no seal up, the seal you used last pops up and glows."])  -- luacheck: no max line length
+	page:Dropdown(L["Which seal"], L["Auto uses the last one you cast."], function()
+		local list = { { "auto", L["Auto"] } }
+		for _, name in ipairs(ns.Paladin.Seals()) do
+			list[#list + 1] = { name, ns.Loc(name) }
+		end
+		return list
+	end, function()
+		return ns.db.paladin.seal.which or "auto"
+	end, function(v)
+		ns.db.paladin.seal.which = v
+		PaladinApply()
+	end)
 	page:Check(L["Countdown before it ends"], L["The icon comes back for the last 5 seconds of your seal, counting down."],
 		function()
 			return ns.db.paladin.seal.warn ~= 0

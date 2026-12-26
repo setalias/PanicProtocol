@@ -510,4 +510,5 @@ ns.AddLocale("esES", {
 	["Click an icon to cast it on yourself. The icons only show when your health is low."] = "Haz clic en un icono para lanzarlo sobre ti. Los iconos solo aparecen cuando tu salud está baja.",
 	["Also in a fight"] = "También en combate",
 	["Shows mid-fight too when it is gone, for example after a death."] = "Aparece también en pleno combate cuando falta, por ejemplo tras morir.",
+	["Which seal"] = "Qué sello",
 })

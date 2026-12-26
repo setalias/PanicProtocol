@@ -42,7 +42,9 @@ local SPOTS = {
 
 -- Our (English) spell names, in the order to offer one you have never cast.
 local SEALS = { "Seal of Command", "Seal of Righteousness", "Seal of Fury", "Seal of the Crusader",
-	"Seal of Justice", "Seal of Light", "Seal of Wisdom" }
+	"Seal of Justice", "Seal of Light", "Seal of Wisdom", "Seal of Vengeance", "Seal of Blood",
+	"Seal of the Martyr", "Seal of Corruption" }
+local SEAL_PREFIX = "^Seal of " -- any other seal this server has counts too, once you cast it
 local AURAS = { "Retribution Aura", "Devotion Aura", "Sanctity Aura", "Concentration Aura",
 	"Fire Resistance Aura", "Frost Resistance Aura", "Shadow Resistance Aura" }
 local BLESSINGS = { "Blessing of Might", "Blessing of Wisdom", "Blessing of Kings", "Blessing of Sanctuary",
@@ -64,6 +66,22 @@ for kind, list in pairs(Paladin.KINDS) do
 	for _, name in ipairs(list) do
 		KIND[name] = kind
 	end
+end
+
+-- The kind of a spell by our name. Every "Seal of ..." is a seal (asked 2026-12-25: "support
+-- all the seals"), also one this file does not list: it joins the list when first seen.
+local function KindOf(name)
+	local kind = KIND[name]
+	if not kind and type(name) == "string" and name:find(SEAL_PREFIX) then
+		KIND[name], kind = "seal", "seal"
+		SEALS[#SEALS + 1] = name
+		if ns.db then
+			local db = ns.db.paladin.seal
+			db.seen = db.seen or {}
+			db.seen[name] = true
+		end
+	end
+	return kind
 end
 
 local mode = "live" -- live, test (preview), unlocked
@@ -179,7 +197,7 @@ local function ReadAuras()
 			if name:sub(1, #GREATER) == GREATER then
 				name = name:sub(#GREATER + 1)
 			end
-			local kind = KIND[name]
+			local kind = KindOf(name)
 			-- Your own blessing is the one you keep up; another Paladin's is theirs.
 			if kind and (kind ~= "blessing" or mine == true) then
 				local lasts = type(duration) == "number" and duration > 0 and duration or nil
@@ -212,7 +230,7 @@ local function OnCast(spellID)
 	end
 	name = ns.Eng(name)
 	local now = Now()
-	local kind = KIND[name]
+	local kind = KindOf(name)
 	if kind then
 		DB(kind).last = name
 		if kind == "seal" then
@@ -232,8 +250,13 @@ end
 
 -- The spell of a kind to offer: the one you cast last, else the first you know.
 local function Want(kind)
+	-- A seal you picked in the settings wins over the one cast last.
+	local which = kind == "seal" and DB(kind).which or nil
+	if which and which ~= "auto" and KindOf(which) == kind and Known(which) then
+		return which
+	end
 	local last = DB(kind).last
-	if last and KIND[last] == kind and Known(last) then
+	if last and KindOf(last) == kind and Known(last) then
 		return last
 	end
 	for _, name in ipairs(Paladin.KINDS[kind]) do
@@ -244,6 +267,20 @@ local function Want(kind)
 	return nil
 end
 Paladin.Want = Want
+
+-- Every seal you know, in the order above (for the settings).
+function Paladin.Seals()
+	for name in pairs(ns.db.paladin.seal.seen or {}) do
+		KindOf(name) -- (seals met in an earlier session)
+	end
+	local out = {}
+	for _, name in ipairs(SEALS) do
+		if Known(name) then
+			out[#out + 1] = name
+		end
+	end
+	return out
+end
 
 -- ------------------------------------------------------------------- a click popup
 
