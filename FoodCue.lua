@@ -233,10 +233,28 @@ function FoodCue.Eating()
 	return found
 end
 
+-- True when an item can be your food: it has a use of its own, it is not a drink, and the game
+-- files it under consumables. (2026-12-25: a Sharp Claw, a reagent right-clicked just before
+-- Well Fed came on, was learned as "the food you ate".)
+function FoodCue.IsFood(id)
+	if type(id) ~= "number" or FoodCue.IsDrink(id) then
+		return false
+	end
+	local okS, spell = ns.Try(C_Item and C_Item.GetItemSpell, id)
+	if not okS or spell == nil or ns.IsSecret(spell) then
+		return false
+	end
+	local okI, classID = ns.Try(function()
+		return (select(12, C_Item.GetItemInfo(id)))
+	end)
+	return not (okI and type(classID) == "number" and classID ~= 0)
+end
+
 -- The stats a food should give for your class, best first (the game's own stat names).
 local function WantedStats()
 	if ns.IsPaladin() then
-		return { _G.SPELL_STAT1_NAME or "Strength", _G.SPELL_STAT3_NAME or "Stamina" }
+		return { _G.SPELL_STAT1_NAME or "Strength", _G.ITEM_MOD_ATTACK_POWER_SHORT or "Attack Power",
+			_G.SPELL_STAT3_NAME or "Stamina" }
 	end
 	return {}
 end
@@ -311,8 +329,8 @@ end
 function FoodCue.Item()
 	local mine = Mine()
 	local id = mine.item
-	if type(id) == "number" and FoodCue.IsDrink(id) then
-		mine.item = nil -- learned by mistake: forget it
+	if type(id) == "number" and not FoodCue.IsFood(id) then
+		mine.item = nil -- learned by mistake (a drink, a reagent): forget it
 		id = nil
 	end
 	if type(id) == "number" then
@@ -476,7 +494,7 @@ function FoodCue.Refresh()
 	elseif Allowed() then
 		local fed = FoodCue.Fed()
 		if fed == true and wasFed == false and lastUse.id and ns.Now() - lastUse.at < LEARN_WINDOW
-			and not FoodCue.IsDrink(lastUse.id) then
+			and FoodCue.IsFood(lastUse.id) then
 			Mine().item = lastUse.id -- the food you just ate
 			lastUse.id = nil
 		end
@@ -544,7 +562,7 @@ end
 -- Remembers an item you used out of combat (post-hooks only: nothing of ours runs before the
 -- game's own code).
 local function Used(id)
-	if type(id) == "number" and not ns.IsSecret(id) and not ns.InCombat() and not FoodCue.IsDrink(id) then
+	if type(id) == "number" and not ns.IsSecret(id) and not ns.InCombat() and FoodCue.IsFood(id) then
 		lastUse.id, lastUse.at = id, ns.Now()
 	end
 end

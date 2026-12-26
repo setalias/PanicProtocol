@@ -291,6 +291,19 @@ do
 	FC.Refresh()
 	Check("food: Well Fed on -> no popup", FC.want == nil)
 	Check("food: what you ate is kept for the Paladin only", ns.db.paladin.food.item == 4540 and ns.db.food.item == nil)
+	-- A reagent is never your food: not learned, and one learned by an older version is dropped.
+	local wasSpell, wasCount = C_Item.GetItemSpell, C_Item.GetItemCount
+	C_Item.GetItemSpell = function(id)
+		if id == 5635 then return nil end
+		return wasSpell(id)
+	end
+	C_Item.GetItemCount = function(id) return id == 5635 and 3 or wasCount(id) end
+	Check("food: a reagent is not food, bread is", not FC.IsFood(5635) and FC.IsFood(4540))
+	ns.db.paladin.food.item = 5635
+	FC.Forget()
+	Check("food: a reagent remembered as your food is dropped for real food", FC.Item() == 5472
+		and ns.db.paladin.food.item == nil)
+	C_Item.GetItemSpell, C_Item.GetItemCount = wasSpell, wasCount
 	Fire("PLAYER_REGEN_DISABLED")
 	Check("food: never in a fight", not _G.PanicProtocolFoodClick.shown)
 	Fire("PLAYER_REGEN_ENABLED")
