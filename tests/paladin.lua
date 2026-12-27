@@ -416,6 +416,33 @@ do
 	ns.Matchup.PackCount = wasPack
 end
 
+-- A tile you cannot cast is grey and dim: no mana, or Judgement with no seal up.
+do
+	local noMana = {}
+	C_Spell.IsSpellUsable = function(spell) return not noMana[spell], noMana[spell] or false end
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Seal of the Crusader"])
+	state.now = state.now + 20 -- (every strike is off cooldown)
+	Tick()
+	local j = S.strip.icons["Judgement"]
+	Check("seal up and mana: Judgement is bright", not P.Unusable("Judgement") and not j.off)
+	noMana["Judgement"] = true
+	Tick()
+	Check("out of mana: Judgement grey and dim, and not the one to press", P.Unusable("Judgement")
+		and j.frame.alphaSet == 0.5 and j.off == true and S.strip.next ~= "Judgement")
+	noMana["Judgement"] = nil
+	state.now = state.now + 31 -- the seal ran out
+	Tick()
+	Check("no seal up: Judgement grey and dim", P.Unusable("Judgement") and j.frame.alphaSet == 0.5
+		and j.off == true)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Seal of the Crusader"])
+	Tick()
+	Check("seal back: Judgement bright again", j.frame.alphaSet == 1 and j.off == false)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+end
+
 -- Dying takes everything: the popups ask again once alive.
 buffs = {}
 Fire("PLAYER_DEAD")

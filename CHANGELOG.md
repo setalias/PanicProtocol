@@ -5,6 +5,7 @@
 ### Added
 - Paladin: every seal is supported, Seal of Command included, and any other seal you learn. New setting to pin the seal the popup and the strikes row offer: Settings > Seal > Which seal. Auto keeps using the one you cast last.
 - Paladin: with 3 or more enemies in the fight, Consecration glows first in the strikes row when it is ready. Settings > Strikes > Consecration on 3 or more.
+- Paladin strikes row: a tile you cannot cast right now is grey and dim, for example with too little mana, and Judgement while no seal is up. Such a tile never gets the glow.
 
 ### Fixed
 - Food buff popup: only real food is remembered as your food. A reagent you right-clicked just before eating could be taken for it. On a Paladin, food that gives Attack Power now counts as a good pick.

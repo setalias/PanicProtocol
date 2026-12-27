@@ -669,15 +669,45 @@ end
 
 -- The spell to press next: Consecration on a pack, else the first of PRESS that is ready
 -- (Judgement needs a seal up).
+-- True when you cannot cast the spell right now for a reason other than its cooldown: not
+-- enough mana (the game says so, also in a fight), or Judgement with no seal up
+-- (asked 2026-12-26: "gray out my judgement when I'm out of mana or the seal isn't active").
+local function Unusable(name)
+	if name == "Judgement" and not Up("seal") then
+		return true
+	end
+	local ok, usable, noMana = ns.Try(C_Spell and C_Spell.IsSpellUsable, ns.Loc(name))
+	if not ok or ns.IsSecret(usable) or ns.IsSecret(noMana) then
+		return false -- (the game does not say: leave the tile alone)
+	end
+	return noMana == true or usable == false
+end
+Paladin.Unusable = Unusable
+
+-- Greys and dims a spell tile you cannot cast now; a tile only on cooldown keeps its own grey.
+local function Dim(icon, name)
+	local off = Unusable(name)
+	if off ~= icon.off then
+		icon.off = off
+		icon.frame:SetAlpha(off and 0.5 or 1)
+	end
+	if off then
+		icon.icon:SetDesaturated(true)
+	elseif not icon.busy then
+		icon.icon:SetDesaturated(false)
+	end
+end
+
 local function NextPress()
 	-- A pack of 3 or more in the fight: Consecration first, like the Shaman's Magma Totem
 	-- (2026-12-25). It hits them all for its 8 seconds, so it only asks when it is ready.
 	if DB("strip").pack ~= false and ns.Matchup and ns.Matchup.PackCount
-		and ns.Matchup.PackCount() >= (ns.Matchup.PACK or 3) and Ready("Consecration") then
+		and ns.Matchup.PackCount() >= (ns.Matchup.PACK or 3) and Ready("Consecration")
+		and not Unusable("Consecration") then
 		return "Consecration"
 	end
 	for _, name in ipairs(PRESS) do
-		if Ready(name) and (name ~= "Judgement" or Up("seal")) then
+		if Ready(name) and not Unusable(name) then
 			return name
 		end
 	end
@@ -725,8 +755,12 @@ local function StripCooldowns()
 		return
 	end
 	for _, name in ipairs(strip.order) do
-		if not strip.icons[name].sealTile then
-			ns.HUD.RefreshTile(strip.icons[name])
+		local icon = strip.icons[name]
+		if not icon.sealTile then
+			ns.HUD.RefreshTile(icon)
+			if not icon.trinketSlot then
+				Dim(icon, name)
+			end
 		end
 	end
 end
@@ -812,6 +846,7 @@ local function RefreshStrip(combat)
 				ns.HUD.RefreshTile(icon)
 			end
 			left = busy and ns.HUD.CooldownLeft(name) or nil
+			Dim(icon, name)
 		else -- a preview: the second one mid cooldown, to show how that looks
 			local fake = i == 2
 			if fake and not strip.fake then
@@ -825,6 +860,10 @@ local function RefreshStrip(combat)
 				left = nil
 			end
 			icon.busy = nil
+			if icon.off then
+				icon.off = nil
+				icon.frame:SetAlpha(1)
+			end
 			icon.icon:SetDesaturated(left ~= nil)
 		end
 		if times and left and left > 0 then
