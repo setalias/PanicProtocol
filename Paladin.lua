@@ -220,6 +220,41 @@ end
 Paladin.Ready = Ready
 
 -- One of your casts landed: the seal or aura it puts up. (Cooldowns start in HUD.lua.)
+-- True when a cast is one you pressed, not a proc that shares the spell's name. Seal of Command's
+-- extra hits are a spell named "Seal of Command" too: each one restarted the seal's 30 seconds
+-- here, so the tile showed time left on a seal that was gone (2026-12-26). A cast you press
+-- is in your spellbook and, for a seal, costs mana; a proc is neither.
+local ignored = {} -- spell ID -> true once its skip is in the log
+local function Pressed(spellID, kind)
+	if kind ~= "seal" then
+		return true -- (auras cost nothing by nature; only seals have look-alike procs)
+	end
+	local okC, costs = ns.Try(C_Spell.GetSpellPowerCost, spellID)
+	if okC and type(costs) == "table" and not ns.IsSecret(costs) then
+		local readable, paid = true, false
+		for _, c in ipairs(costs) do
+			local cost = type(c) == "table" and c.cost
+			if ns.IsSecret(cost) or type(cost) ~= "number" then
+				readable = false
+			elseif cost > 0 then
+				paid = true
+			end
+		end
+		if paid then
+			return true
+		elseif readable then
+			return false -- every seal costs mana: this one is a proc
+		end
+	end
+	-- The cost is hidden: go by the spellbook, and count it when that does not say either.
+	local SB = _G.C_SpellBook
+	local okK, known = ns.Try(SB and SB.IsSpellKnown, spellID)
+	if okK and type(known) == "boolean" and not ns.IsSecret(known) then
+		return known
+	end
+	return true
+end
+
 local function OnCast(spellID)
 	if spellID == nil or ns.IsSecret(spellID) or not (C_Spell and C_Spell.GetSpellName) then
 		return
@@ -231,6 +266,13 @@ local function OnCast(spellID)
 	name = ns.Eng(name)
 	local now = Now()
 	local kind = KindOf(name)
+	if kind and not Pressed(spellID, kind) then
+		if not ignored[spellID] then
+			ignored[spellID] = true
+			ns.Log("Paladin: " .. name .. " (" .. tostring(spellID) .. ") is a proc, not a cast: not counted")
+		end
+		return
+	end
 	if kind then
 		DB(kind).last = name
 		if kind == "seal" then

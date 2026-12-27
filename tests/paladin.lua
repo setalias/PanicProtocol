@@ -29,6 +29,15 @@ C_Spell.GetSpellCooldown = function(spell)
 	local cd = cooldowns[SpellID(spell)] or { startTime = 0, duration = 0 }
 	return { startTime = cd.startTime, duration = cd.duration, isActive = cd.duration > 0 }
 end
+local PROCS = { [20424] = "Seal of Command" } -- a seal's extra hit: same name, no cost
+C_Spell.GetSpellPowerCost = function(id)
+	if PROCS[id] then return {} end
+	return { { type = 0, cost = 20 } }
+end
+do
+	local wasName = C_Spell.GetSpellName
+	C_Spell.GetSpellName = function(id) return PROCS[id] or wasName(id) end
+end
 C_Secrets.ShouldAurasBeSecret = function() return state.combat end
 C_UnitAuras.GetAuraDataByIndex = function(_, i)
 	if state.combat then return { name = T.SECRET } end
@@ -383,6 +392,13 @@ do
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 20375)
 	Check("Seal of Command cast -> it is your seal", P.Up("seal").name == "Seal of Command"
 		and ns.db.paladin.seal.last == "Seal of Command")
+	local ends = P.Up("seal").expires
+	state.now = state.now + 12
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 20424)
+	Check("Seal of Command's extra hit does not restart the seal's timer", P.Up("seal").expires == ends)
+	for i = #ns.db.log, 1, -1 do
+		if ns.db.log[i]:find("is a proc", 1, true) then table.remove(ns.db.log, i) end
+	end
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 99001)
 	Check("a seal nobody listed counts as a seal too", P.Up("seal").name == "Seal of Testing"
 		and P.Want("seal") == "Seal of Testing")

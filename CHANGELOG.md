@@ -8,6 +8,7 @@
 - Paladin strikes row: a tile you cannot cast right now is grey and dim, for example with too little mana, and Judgement while no seal is up. Such a tile never gets the glow.
 
 ### Fixed
+- Paladin seal timer: the extra hits of Seal of Command and other seals no longer restart the timer. The seal tile and countdown showed time left on a seal that had already run out.
 - Food buff popup: only real food is remembered as your food. A reagent you right-clicked just before eating could be taken for it. On a Paladin, food that gives Attack Power now counts as a good pick.
 
 ## 0.9.1
