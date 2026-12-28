@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Food buff popup: it now also comes up between fights when Well Fed has 1 minute left, with a countdown on it. Click it to eat.
+
 ## 0.9.3
 
 ### Added

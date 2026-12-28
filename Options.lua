@@ -1042,7 +1042,7 @@ local function BuildFood(page)
 	else
 		page:Text(L["Restoration, between fights. Click the popup to eat the food you ate last."], 11)
 	end
-	page:Check(L["Show it"], L["Your food's icon pops up when Well Fed is gone."], function()
+	page:Check(L["Show it"], L["Your food's icon pops up when Well Fed is gone or has 1 minute left."], function()
 		return ns.db.food.enabled ~= false
 	end, function(v)
 		ns.db.food.enabled = v and true or false

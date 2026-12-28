@@ -2294,6 +2294,54 @@ do
 	buffs[1] = nil
 	FC.Refresh()
 	Check("fed again ends the dismissal: popup when it fades", FC.want == true)
+	-- The last minute of Well Fed warns, between fights only (2026-12-28).
+	local timer
+	local iconCD = _G.PanicProtocolFoodCooldown
+	local wasSet, wasClear = iconCD.SetCooldown, iconCD.Clear
+	iconCD.SetCooldown = function(_, s, d) timer = s + d end
+	iconCD.Clear = function() timer = nil end
+	local function Fed(left)
+		buffs[1] = { name = "Well Fed", spellId = 19705, expirationTime = state.now + left }
+		FC.Refresh()
+	end
+	Fed(61)
+	Check("Well Fed with 61 seconds left: no popup", FC.want == nil)
+	state.now = state.now + 2
+	FC.Refresh()
+	Check("59 seconds left: popup with a countdown, click eats", FC.want == true
+		and timer == buffs[1].expirationTime and _G.PanicProtocolFoodClick:GetAttribute("item") == "item:13931")
+	state.combat = true
+	FC.Refresh()
+	Check("a minute left in a fight: no popup", FC.want == nil)
+	state.combat = false
+	FC.Refresh()
+	Check("the fight ends with Well Fed running out: popup", FC.want == true)
+	FC.Dismiss()
+	FC.Refresh()
+	Check("right click in the last minute: stays away", FC.want == nil)
+	buffs[1] = nil
+	FC.Refresh()
+	Check("and stays away when Well Fed ends", FC.want == nil)
+	Fed(900)
+	Fed(30)
+	Check("eaten since: the next last minute warns again", FC.want == true)
+	ns.db.food.item = nil
+	FC.Used(13931)
+	Fed(900)
+	Check("eating early: popup gone, food learned", FC.want == nil and ns.db.food.item == 13931)
+	Fed(30)
+	buffs[1] = nil
+	FC.Refresh()
+	Check("ran out: popup stays, countdown gone", FC.want == true and timer == nil)
+	buffs[1] = { name = "Well Fed", spellId = 19705, expirationTime = 0 }
+	FC.Refresh()
+	Check("Well Fed without an end: no popup", FC.want == nil)
+	buffs[1] = { name = "Well Fed", spellId = 19705, expirationTime = SECRET }
+	FC.Refresh()
+	Check("Well Fed with a hidden end: no popup", FC.want == nil)
+	iconCD.SetCooldown, iconCD.Clear = wasSet, wasClear
+	buffs[1] = nil
+	FC.Refresh()
 	for i = #ns.db.log, 1, -1 do
 		if ns.db.log[i]:find("Food popup: ", 1, true) then table.remove(ns.db.log, i) end
 	end

@@ -9,6 +9,9 @@
 -- it picks one from your bags: a food that gives Well Fed, that your level may eat, with the
 -- stats a Paladin fights with (Strength, then Stamina), the highest level one first.
 --
+-- It also warns before the buff ends (asked 2026-12-28: "pop up out of combat 1 minute before
+-- it expires"): same popup, with a countdown on it, for the last WARN_LEFT seconds.
+--
 -- The food you ate is learned, not guessed: the last item you used before Well Fed came on.
 -- The click is a secure item button, set up out of combat only.
 local _, ns = ...
@@ -29,12 +32,15 @@ local STRONGER = { 14752, 14818, 14819, 27841, 25312, 27681, 32999 } -- Divine S
 local BOUNCED_QUIET = 30
 local bouncedUntil = -1
 FoodCue.STRONGER = STRONGER
+local WARN_LEFT = 60 -- seconds of Well Fed left when the popup comes up
 local LEARN_WINDOW = 45 -- seconds from using an item to Well Fed (eating takes up to 30)
 
 local icon, click
 local mode = "live" -- live, test (preview), unlocked
 local graceUntil = 0
 local wasFed = nil -- last readable answer, to learn the food when Well Fed comes on
+local wasLeft = nil -- seconds Well Fed had left at the last look, to notice it was renewed
+local endsAt = nil -- when Well Fed runs out, while the popup warns about it
 local lastUse = { id = nil, at = -100 }
 
 -- The cue runs as a Restoration Shaman and on a Paladin.
@@ -74,6 +80,7 @@ local function WellFedNames()
 end
 
 -- True when Well Fed is on you, false when it is readably not, nil when the game hides it.
+-- Second answer: when it runs out (GetTime), nil when it does not say.
 function FoodCue.Fed()
 	local UA = _G.C_UnitAuras
 	if ns.InCombat() or not (UA and type(UA.GetAuraDataByIndex) == "function") then
@@ -90,7 +97,8 @@ function FoodCue.Fed()
 		end
 		local name = aura.name
 		if not ns.IsSecret(name) and wanted[name] then
-			return true
+			local ends = ns.Num(aura.expirationTime)
+			return true, ends and ends > 0 and ends or nil
 		end
 	end
 	return false
@@ -393,7 +401,7 @@ function FoodCue.Build()
 			return
 		end
 		tip:SetOwner(self, "ANCHOR_RIGHT")
-		tip:SetText(L["Well Fed is gone"], 1, 0.82, 0)
+		tip:SetText(endsAt and L["Well Fed is running out"] or L["Well Fed is gone"], 1, 0.82, 0)
 		local id = FoodCue.Item()
 		local ok, name = ns.Try(C_Item and C_Item.GetItemNameByID, id)
 		if id and ok and type(name) == "string" then
@@ -489,27 +497,38 @@ function FoodCue.Refresh()
 		return
 	end
 	local want = false
+	endsAt = nil
 	if mode ~= "live" then
 		want = true
 	elseif Allowed() then
-		local fed = FoodCue.Fed()
-		if fed == true and wasFed == false and lastUse.id and ns.Now() - lastUse.at < LEARN_WINDOW
+		local fed, ends = FoodCue.Fed()
+		local left = ends and ends - ns.Now()
+		local ending = left ~= nil and left <= WARN_LEFT
+		-- Well Fed just came on, or was renewed before it ran out.
+		local ate = fed == true and (wasFed == false or (left and wasLeft and left > wasLeft + 5))
+		if ate and lastUse.id and ns.Now() - lastUse.at < LEARN_WINDOW
 			and FoodCue.IsFood(lastUse.id) then
 			Mine().item = lastUse.id -- the food you just ate
 			lastUse.id = nil
 		end
 		if fed ~= nil then
-			wasFed = fed
+			wasFed, wasLeft = fed, left
 		end
-		if fed == true or (FoodCue.dismissedUntil and ns.Now() >= FoodCue.dismissedUntil) then
+		if (fed == true and not ending) or (FoodCue.dismissedUntil and ns.Now() >= FoodCue.dismissedUntil) then
 			FoodCue.dismissedUntil = nil
 		end
-		want = fed == false and not FoodCue.Covered() and not FoodCue.dismissedUntil
+		want = (fed == false or ending) and not FoodCue.Covered() and not FoodCue.dismissedUntil
 			and #FoodCue.Eating() == 0
+		endsAt = want and ending and ends or nil
 	end
 	FoodCue.want = want or nil
 	if want then
 		icon:SetIcon(Art())
+		if endsAt then
+			icon:SetTimer(endsAt - WARN_LEFT, WARN_LEFT)
+		else
+			icon:ClearTimer()
+		end
 		icon:SetLabel(mode == "unlocked" and L["food"] or nil)
 		icon:Glow(mode ~= "unlocked")
 		icon:Appear()
