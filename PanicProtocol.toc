@@ -55,6 +55,7 @@ AnkhCue.lua
 TankCue.lua
 FightAlerts.lua
 Paladin.lua
+Recorder.lua
 TotemPicker.lua
 StormAura.lua
 Options.lua

@@ -507,26 +507,62 @@ Check("paladin pages, no Shaman pages", pages.seal and pages.strikes and pages.u
 ns.Options.Open("hud") -- a Shaman page saved as the last one shown: no error
 ns.Options.ApplyAll()
 
--- The recorder (dev builds only) works on a Paladin too.
+-- The fight recorder.
 do
-	local probe = ns.db.probe
-	probe.reports, probe.playerReports = {}, {}
+	local F = ns.db.fights
+	local function Clean() F.players, F.others = {}, {} end
+	Clean()
+	state.target = true
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-8", 679)
+	state.now = state.now + 1
 	state.combat = true
 	Fire("PLAYER_REGEN_DISABLED")
 	state.now = state.now + 2
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-9", 20271)
 	Fire("UNIT_COMBAT", "player", "WOUND", "CRITICAL", T.SECRET, 1)
+	state.now = state.now + 2
+	Fire("LOSS_OF_CONTROL_ADDED", "player", 1)
 	Fire("PLAYER_DEAD")
-	ns.Probe.Take("combat test")
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
-	local text = table.concat(probe.reports, "\n") .. table.concat(probe.playerReports, "\n")
-	Check("probe: a Paladin fight is recorded, casts in order", text:find("in order: +2.0s Judgement", 1, true) ~= nil)
-	Check("probe: hits on you and your death, with times", text:find('+2.0s "WOUND" "CRITICAL" school 1, +2.0s YOU DIED', 1, true)
-		~= nil or print(text))
-	Check("probe: the Paladin's own reads", text:find("glows next = ", 1, true) ~= nil
-		and text:find("Judgement: ready=", 1, true) ~= nil)
-	Check("probe: no part failed", text:find("part failed", 1, true) == nil or print(text))
+	local text = F.players[1] or F.others[1] or ""
+	Check("recorder: one fight kept", #F.players + #F.others == 1)
+	Check("recorder: the opener, a cast, a crit, control and death in order",
+		text:find("-1.0s cast Holy Strike.*+2.0s cast Judgement.*+2.0s on you: WOUND CRITICAL school 1"
+			.. ".*+4.0s YOU LOST CONTROL.*+4.0s YOU DIED.*+4.0s fight over") ~= nil or print(text))
+	Check("recorder: the Paladin's upkeep and glow, no error", text:find("seal: ", 1, true) ~= nil
+		and text:find("glows: ", 1, true) ~= nil and text:find("ERROR", 1, true) == nil or print(text))
+	-- A long fight keeps its end; the lists stay short.
+	for _ = 1, 30 do
+		state.combat = true
+		Fire("PLAYER_REGEN_DISABLED")
+		for _ = 1, 600 do Fire("UNIT_COMBAT", "player", "WOUND", "", T.SECRET, 1) end
+		state.now = state.now + 60
+		Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-9", 20271)
+		state.combat = false
+		Fire("PLAYER_REGEN_ENABLED")
+	end
+	local size = 0
+	for _, list in ipairs({ F.players, F.others }) do
+		for _, t in ipairs(list) do size = size + #t end
+	end
+	text = F.players[#F.players] or F.others[#F.others]
+	Check("recorder: lists and texts are capped", #F.players <= 10 and #F.others <= 4 and size < 120000 and #text < 8400)
+	Check("recorder: a long fight keeps its end", text:find("earlier lines left out", 1, true) ~= nil
+		and text:find("cast Judgement", 1, true) ~= nil)
+	SlashCmdList.PANICPROTOCOL("fights off")
+	Clean()
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	state.now = state.now + 9
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Check("recorder off: nothing kept", #F.players + #F.others == 0)
+	SlashCmdList.PANICPROTOCOL("fights on")
+	SlashCmdList.PANICPROTOCOL("fights")
+	SlashCmdList.PANICPROTOCOL("fights clear")
+	Check("recorder back on", F.enabled == true)
+	state.target = false
 end
 
 for i = #ns.db.log, 1, -1 do -- (an alert line is information, not an error)

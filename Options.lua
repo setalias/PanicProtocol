@@ -1429,7 +1429,7 @@ local PALADIN_PAGES = {
 -- the lock, which the Unlock buttons own.
 local function Resettable()
 	local skip = { locked = true, totemDurations = true, totemBuffs = true, totemRadius = true, traits = true,
-		matchups = true, cooldowns = true, probe = true }
+		matchups = true, cooldowns = true, probe = true, fights = true }
 	local inner = { storm = { ids = true }, picker = { face = true },
 		paladin = { durations = true } }
 	local out = {}

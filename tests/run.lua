@@ -2627,6 +2627,9 @@ do
 	local kept = #probe.playerReports
 	Check("player fight: its reports are in the player list", kept >= 2 and #probe.reports == 0
 		or print_real(kept, #probe.reports))
+	local rec = ns.db.fights.players[#ns.db.fights.players] or ""
+	Check("recorder: a Shaman's player fight, casts and upkeep, no error", rec:find("+2.0s cast ", 1, true) ~= nil
+		and rec:find("shield: ", 1, true) ~= nil and rec:find("ERROR", 1, true) == nil or print_real(rec))
 	Check("player fight: casts with their times",
 		table.concat(probe.playerReports, "\n"):find("your casts in order: +2.0s ", 1, true) ~= nil)
 	for _ = 1, 20 do Fight(false) end

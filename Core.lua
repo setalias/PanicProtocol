@@ -225,6 +225,11 @@ ns.DEFAULTS = {
 		reports = {}, -- newest last
 		playerReports = {}, -- fights with an enemy player, kept apart so monster fights never push them out
 	},
+	fights = {
+		enabled = true, -- the fight recorder (Recorder.lua): your last fights as short timelines
+		players = {}, -- with an enemy player in them, newest last
+		others = {},
+	},
 	log = {},
 }
 

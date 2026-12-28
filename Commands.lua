@@ -313,6 +313,19 @@ COMMANDS.probe = ns.Probe and function(arg)
 	end
 end
 
+-- /panic fights: the recorded fights. /panic fights off | on | clear.
+COMMANDS.fights = function(arg)
+	if arg == "clear" then
+		ns.Recorder.Clear()
+		Say("recorded fights cleared.")
+	elseif arg == "on" or arg == "off" then
+		ns.db.fights.enabled = arg == "on"
+		Say("fight recorder " .. arg .. ".")
+	else
+		window:Show(ns.TITLE .. " fights", ns.Recorder.Text())
+	end
+end
+
 COMMANDS.log = function()
 	local log = ns.db.log or {}
 	window:Show(ns.TITLE .. " " .. L["log"], #log > 0 and table.concat(log, "\n") or L["(empty)"])
@@ -346,7 +359,8 @@ local PALADIN_HELP = {
 	{ "/panic on | off", L["turns the whole addon on or off"] },
 }
 local PALADIN = {
-	options = COMMANDS.options, config = COMMANDS.options, log = COMMANDS.log, unlock = COMMANDS.unlock,
+	options = COMMANDS.options, config = COMMANDS.options, log = COMMANDS.log, fights = COMMANDS.fights,
+	unlock = COMMANDS.unlock,
 	lock = COMMANDS.lock, scale = COMMANDS.scale, reset = COMMANDS.reset, on = COMMANDS.on, off = COMMANDS.off,
 	test = function()
 		if ns.Paladin.Test() then
