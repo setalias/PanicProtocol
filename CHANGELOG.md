@@ -5,6 +5,9 @@
 ### Added
 - Food buff popup: it now also comes up between fights when Well Fed has 1 minute left, with a countdown on it. Click it to eat.
 
+### Fixed
+- Paladin blessing popup: it offers the last blessing you put on yourself. Blessing someone else no longer changes it, and another Paladin's blessing on you no longer counts as yours.
+
 ## 0.9.3
 
 ### Added

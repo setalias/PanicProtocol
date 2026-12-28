@@ -476,7 +476,7 @@ ns.AddLocale("frFR", {
 	["Aura"] = "Aura",
 	["Aura and blessing"] = "Aura et bénédiction",
 	["Between fights with no aura on, the aura you used last pops up. Click turns it on."] = "Entre les combats, sans aura active, la dernière aura utilisée apparaît. Un clic l'active.",
-	["Between fights with no blessing of yours on you, the one you used last pops up. Click blesses you."] = "Entre les combats, sans bénédiction de votre part sur vous, la dernière utilisée apparaît. Un clic vous bénit.",
+	["Between fights with no blessing of yours on you, the one you last had on yourself pops up. Click blesses you."] = "Entre les combats, sans bénédiction de votre part sur vous, la dernière que vous aviez sur vous apparaît. Un clic vous bénit.",
 	["Blessing"] = "Bénédiction",
 	["Glow the next one"] = "Faire briller la suivante",
 	["Gone after a death or login? One click each."] = "Disparues après une mort ou une connexion ? Un clic chacune.",

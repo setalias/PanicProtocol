@@ -16,7 +16,7 @@ ns.DEFAULTS = {
 	paladin = { -- the Paladin's pieces (Paladin.lua, 2026-12-24); each has scale and point too
 		seal = { enabled = true, timer = false, warn = 5, last = nil }, -- timer: also while up; warn: countdown seconds
 		aura = { enabled = true, last = nil },
-		blessing = { enabled = true, last = nil },
+		blessing = { enabled = true, own = nil }, -- own: the last one you put on yourself
 		strip = { enabled = true, glow = true, onTarget = true, clickable = true, seal = true, size = 36 },
 		rescue = { enabled = true, threshold = 35, clickable = true }, -- Lay on Hands, Divine Protection below this percent
 		tooltips = true, -- the Paladin's own tooltip switch

@@ -476,7 +476,7 @@ ns.AddLocale("deDE", {
 	["Aura"] = "Aura",
 	["Aura and blessing"] = "Aura und Segen",
 	["Between fights with no aura on, the aura you used last pops up. Click turns it on."] = "Zwischen Kämpfen ohne aktive Aura erscheint die zuletzt benutzte Aura. Ein Klick schaltet sie ein.",
-	["Between fights with no blessing of yours on you, the one you used last pops up. Click blesses you."] = "Zwischen Kämpfen ohne eigenen Segen auf dir erscheint der zuletzt benutzte. Ein Klick segnet dich.",
+	["Between fights with no blessing of yours on you, the one you last had on yourself pops up. Click blesses you."] = "Zwischen Kämpfen ohne eigenen Segen auf dir erscheint der, den du zuletzt auf dir hattest. Ein Klick segnet dich.",
 	["Blessing"] = "Segen",
 	["Glow the next one"] = "Nächste Fähigkeit leuchtet",
 	["Gone after a death or login? One click each."] = "Nach Tod oder Login weg? Je ein Klick.",

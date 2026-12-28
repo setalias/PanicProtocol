@@ -132,16 +132,43 @@ end
 -- Buffs up: the popups go.
 buffs = {
 	{ name = "Devotion Aura", duration = 0, expirationTime = 0, isFromPlayerOrPlayerPet = true },
-	{ name = "Blessing of Might", duration = 3600, expirationTime = state.now + 3000, isFromPlayerOrPlayerPet = true },
+	{ name = "Blessing of Might", duration = 3600, expirationTime = state.now + 3000, isFromPlayerOrPlayerPet = true,
+		sourceUnit = "player" },
 }
 Tick()
 Check("aura on -> no aura popup", not Shown("aura"))
 Check("your blessing on -> no blessing popup", not Shown("blessing"))
-buffs[2].isFromPlayerOrPlayerPet = nil
+buffs[2].sourceUnit = "party1" -- (isFromPlayerOrPlayerPet stays true: any player's buff has it)
 Tick()
 Check("another Paladin's blessing does not count as yours", Shown("blessing"))
-buffs[2].isFromPlayerOrPlayerPet = true
+buffs[2].sourceUnit = "player"
 Tick()
+
+-- Blessing others does not change the one offered to you (reported 2026-12-28).
+do
+	IDS["Blessing of Wisdom"] = 19742
+	local yours = buffs[2]
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Blessing of Wisdom"]) -- on a friend
+	Tick()
+	buffs[2] = nil -- yours ran out
+	Tick()
+	Check("Wisdom on a friend -> your own Might is offered", Shown("blessing")
+		and S.popups.blessing.spell == "Blessing of Might" and Attr("blessing", "spell") == "Blessing of Might")
+	buffs[2] = { name = "Blessing of Wisdom", duration = 3600, expirationTime = state.now + 3600,
+		isFromPlayerOrPlayerPet = true, sourceUnit = "party1" }
+	Tick()
+	Check("another Paladin's Wisdom on you is not remembered", S.popups.blessing.spell == "Blessing of Might")
+	buffs[2].name, buffs[2].sourceUnit = "Greater Blessing of Wisdom", "player"
+	Tick()
+	Check("your own Wisdom on you -> no popup", not Shown("blessing"))
+	buffs[2] = nil
+	Tick()
+	Check("your own Wisdom ran out -> Wisdom is offered", Shown("blessing")
+		and S.popups.blessing.spell == "Blessing of Wisdom")
+	buffs[2] = yours
+	Tick()
+	IDS["Blessing of Wisdom"] = nil
+end
 
 -- You cast Seal of the Crusader: remembered as your seal.
 buffs[3] = { name = "Seal of the Crusader", duration = 30, expirationTime = state.now + 30,

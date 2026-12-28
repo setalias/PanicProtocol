@@ -1308,7 +1308,7 @@ local function BuildUpkeep(page)
 		PaladinApply()
 	end)
 	page:Section(L["Blessing"])
-	PaladinPiece(page, "blessing", L["Between fights with no blessing of yours on you, the one you used last pops up. Click blesses you."])  -- luacheck: no max line length
+	PaladinPiece(page, "blessing", L["Between fights with no blessing of yours on you, the one you last had on yourself pops up. Click blesses you."])  -- luacheck: no max line length
 	page:Check(L["Also in a fight"], L["Shows mid-fight too when it is gone, for example after a death."], function()
 		return ns.db.paladin.blessing.inFight ~= false
 	end, function(v)

@@ -187,9 +187,8 @@ local function ReadAuras()
 		if type(aura) ~= "table" then
 			break
 		end
-		local name, duration, expires, mine = aura.name, aura.duration, aura.expirationTime,
-			aura.isFromPlayerOrPlayerPet
-		if ns.IsSecret(name) or ns.IsSecret(duration) or ns.IsSecret(expires) or ns.IsSecret(mine) then
+		local name, duration, expires = aura.name, aura.duration, aura.expirationTime
+		if ns.IsSecret(name) or ns.IsSecret(duration) or ns.IsSecret(expires) then
 			return
 		end
 		if type(name) == "string" then
@@ -198,13 +197,20 @@ local function ReadAuras()
 				name = name:sub(#GREATER + 1)
 			end
 			local kind = KindOf(name)
-			-- Your own blessing is the one you keep up; another Paladin's is theirs.
-			if kind and (kind ~= "blessing" or mine == true) then
+			-- Your own blessing is the one you keep up; another Paladin's is theirs. (The game's
+			-- isFromPlayerOrPlayerPet is true for any player's buff, so the caster decides.)
+			local caster = aura.sourceUnit
+			if kind == "blessing" and ns.IsSecret(caster) then
+				return
+			end
+			if kind and (kind ~= "blessing" or caster == "player") then
 				local lasts = type(duration) == "number" and duration > 0 and duration or nil
 				local ends = lasts and type(expires) == "number" and expires > 0 and expires or nil
 				found[kind] = { name = name, duration = lasts, expires = ends, start = ends and (ends - lasts) or nil }
 				if lasts and kind == "seal" then
 					ns.db.paladin.durations[name] = lasts
+				elseif kind == "blessing" then
+					DB("blessing").own = name -- the one to offer again: seen on you, cast by you
 				end
 			end
 		end
@@ -274,7 +280,9 @@ local function OnCast(spellID)
 		return
 	end
 	if kind then
-		DB(kind).last = name
+		if kind ~= "blessing" then
+			DB(kind).last = name -- (a blessing may be for someone else: ReadAuras notes yours)
+		end
 		if kind == "seal" then
 			local lasts = ns.db.paladin.durations[name] or SEAL_LASTS
 			up.seal = { name = name, start = now, duration = lasts, expires = now + lasts }
@@ -290,14 +298,15 @@ local function OnCast(spellID)
 	end
 end
 
--- The spell of a kind to offer: the one you cast last, else the first you know.
+-- The spell of a kind to offer: the one you cast last (for a blessing: the last one you put on
+-- yourself, blessing others does not count), else the first you know.
 local function Want(kind)
 	-- A seal you picked in the settings wins over the one cast last.
 	local which = kind == "seal" and DB(kind).which or nil
 	if which and which ~= "auto" and KindOf(which) == kind and Known(which) then
 		return which
 	end
-	local last = DB(kind).last
+	local last = DB(kind)[kind == "blessing" and "own" or "last"]
 	if last and KindOf(last) == kind and Known(last) then
 		return last
 	end
