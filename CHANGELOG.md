@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.3
+
+### Added
+- Fight recorder: your last fights are kept as short timelines, so you can look back at what happened. The last 10 with enemy players and the last 4 others: your casts, hits on you and your target, when you lost control, and what was up or ready. It stays on your computer, in the addon's saved settings. `/panic fights` shows it, `/panic fights off` stops it, `/panic fights clear` empties it.
+
 ## 0.9.2
 
 ### Added
