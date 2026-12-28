@@ -507,6 +507,28 @@ Check("paladin pages, no Shaman pages", pages.seal and pages.strikes and pages.u
 ns.Options.Open("hud") -- a Shaman page saved as the last one shown: no error
 ns.Options.ApplyAll()
 
+-- The recorder (dev builds only) works on a Paladin too.
+do
+	local probe = ns.db.probe
+	probe.reports, probe.playerReports = {}, {}
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	state.now = state.now + 2
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-9", 20271)
+	Fire("UNIT_COMBAT", "player", "WOUND", "CRITICAL", T.SECRET, 1)
+	Fire("PLAYER_DEAD")
+	ns.Probe.Take("combat test")
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	local text = table.concat(probe.reports, "\n") .. table.concat(probe.playerReports, "\n")
+	Check("probe: a Paladin fight is recorded, casts in order", text:find("in order: +2.0s Judgement", 1, true) ~= nil)
+	Check("probe: hits on you and your death, with times", text:find('+2.0s "WOUND" "CRITICAL" school 1, +2.0s YOU DIED', 1, true)
+		~= nil or print(text))
+	Check("probe: the Paladin's own reads", text:find("glows next = ", 1, true) ~= nil
+		and text:find("Judgement: ready=", 1, true) ~= nil)
+	Check("probe: no part failed", text:find("part failed", 1, true) == nil or print(text))
+end
+
 for i = #ns.db.log, 1, -1 do -- (an alert line is information, not an error)
 	if ns.db.log[i]:find("New enemy alert: ", 1, true) then table.remove(ns.db.log, i) end
 end

@@ -6,7 +6,8 @@
 --   * a snapshot out of combat, 3 seconds after login and on /panic probe now
 --   * in each fight: 1.5 s after combat starts and every 6 s after (at most 4 per fight)
 --   * an event tally for each fight (which events fired and whether their data was readable),
---     with your casts in order and when each one landed
+--     with your casts in order and when each one landed, and what hit you
+-- It runs on both classes; a Paladin's snapshots read the Paladin's pieces.
 -- A fight with an enemy player in it moves to its own list (db.probe.playerReports) when it ends,
 -- so the monster fights after it never push it out (2026-12-23).
 
@@ -524,6 +525,32 @@ local function HealerFacts(lines)
 	lines[#lines + 1] = "  group units read = " .. seen
 end
 
+-- The Paladin's side (2026-12-28: the recorder used to sleep on a Paladin): what is up, what
+-- is ready, what can be cast and reached, and the tile that glows.
+local function PaladinFacts(lines)
+	lines[#lines + 1] = "[paladin]"
+	local P = ns.Paladin
+	for _, kind in ipairs({ "seal", "aura", "blessing" }) do
+		local b = P.Up(kind)
+		lines[#lines + 1] = "  " .. kind .. " = " .. (b and D(b.name) or "none")
+			.. (b and b.expires and string.format(" %.0fs left", b.expires - ns.Now()) or "")
+	end
+	for _, list in ipairs({ P.STRIP, P.RESCUE }) do
+		for _, name in ipairs(list) do
+			if P.Known(name) then
+				local ok, near = pcall(C_Spell and C_Spell.IsSpellInRange or error, ns.Loc(name), "target")
+				lines[#lines + 1] = "  " .. name .. ": ready=" .. D(P.Ready(name)) .. " unusable="
+					.. D(P.Unusable(name)) .. " inRange=" .. (ok and D(near) or "ERR")
+			end
+		end
+	end
+	lines[#lines + 1] = "  glows next = " .. D(P.NextPress())
+	Call(lines, "UnitName(target)", UnitName, "target")
+	Call(lines, "UnitLevel(target)", _G.UnitLevel, "target")
+	Call(lines, "UnitLevel(player)", _G.UnitLevel, "player")
+	Call(lines, "IsSpellUsable(Holy Light)", C_Spell and C_Spell.IsSpellUsable, ns.Loc("Holy Light"))
+end
+
 -- One full snapshot as text lines.
 function Probe.Snapshot(why)
 	local lines = {}
@@ -531,6 +558,9 @@ function Probe.Snapshot(why)
 		.. (ns.InCombat() and "  (IN COMBAT)" or "  (out of combat)") .. "  v" .. ns.Kit.Version(ns.ADDON)
 	local parts = { Client, SpellFacts, PlayerAuras, TargetAuras, Totems, CooldownManager, HudFacts, HealerFacts,
 		TrackingFacts, Decisions }
+	if ns.IsPaladin() then
+		parts = { Client, PlayerAuras, TargetAuras, HudFacts, PaladinFacts }
+	end
 	for _, part in ipairs(parts) do
 		local ok, err = pcall(part, lines)
 		if not ok then
@@ -677,6 +707,7 @@ local TALLY_EVENTS = {
 	"PLAYER_TARGET_CHANGED",
 	"UNIT_HEALTH",
 	"LOSS_OF_CONTROL_ADDED",
+	"PLAYER_DEAD",
 	"SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
 	"UNIT_COMBAT", -- (immune targets: does "IMMUNE" reach addons? 2026-12-11, Magma Elemental)
 	"UNIT_COMBAT immune", -- (not an event: the UNIT_COMBAT lines on the target that said IMMUNE)
@@ -696,6 +727,15 @@ local TALLY_EVENTS = {
 -- Your finished casts this fight by spell ID, and the casts that were cut off (by cast GUID).
 local casts, cutCasts
 local timeline -- the same casts in order: "+3.2s Stormstrike"
+local hits -- hits on you, control and your death, in order: "+4.1s WOUND CRITICAL school 1"
+local MAX_HITS = 120
+
+-- Adds a line to the hits with the time into the fight.
+local function Hit(fightStart, text)
+	if hits and #hits < MAX_HITS then
+		hits[#hits + 1] = string.format("+%.1fs ", ns.Now() - fightStart) .. text
+	end
+end
 
 -- Turns the event tally into lines.
 local function TallyLines(fightStart)
@@ -721,6 +761,7 @@ local function TallyLines(fightStart)
 	lines[#lines + 1] = "  your casts: " .. (#parts > 0 and table.concat(parts, ", ") or "none")
 	lines[#lines + 1] = "  your casts in order: "
 		.. (timeline and #timeline > 0 and table.concat(timeline, ", ") or "none")
+	lines[#lines + 1] = "  on you in order: " .. (hits and #hits > 0 and table.concat(hits, ", ") or "none")
 	local cut = 0
 	for _ in pairs(cutCasts or {}) do
 		cut = cut + 1
@@ -744,7 +785,7 @@ end
 
 local fightStart, fightShots, ticker, speedTicker
 
-ns.OnReady(function()
+ns.OnAwakeReady(function()
 	local f = CreateFrame("Frame")
 	for _, event in ipairs(TALLY_EVENTS) do
 		if not event:find(" ") then
@@ -773,8 +814,13 @@ ns.OnReady(function()
 			local loc = _G.C_LossOfControl
 			if loc and type(loc.GetActiveLossOfControlData) == "function" then
 				local ok, d = pcall(loc.GetActiveLossOfControlData, 1)
-				Note("loss of control type", ok and type(d) == "table" and ("locType=" .. D(d.locType)) or D(d))
+				local kind = ok and type(d) == "table" and ("locType=" .. D(d.locType)) or D(d)
+				Note("loss of control type", kind)
+				Hit(fightStart, "CONTROL " .. kind)
 			end
+		elseif event == "PLAYER_DEAD" then
+			Note(event)
+			Hit(fightStart, "YOU DIED")
 		elseif event == "PLAYER_TARGET_CHANGED" then
 			Note(event, Args(...))
 			if type(UnitCreatureType) == "function" then
@@ -783,7 +829,7 @@ ns.OnReady(function()
 				Note("target creature type", D(ok and kind or nil) .. " (" .. D(okName and name or nil) .. ")")
 			end
 		elseif event == "UNIT_COMBAT" then
-			local unit, action = ...
+			local unit, action, extra, _, school = ...
 			if type(unit) == "string" and not ns.IsSecret(unit) and unit:find("^party%d$") then
 				Note("UNIT_COMBAT party", Args(...)) -- (fire / frost hits on the group: school readable?)
 			end
@@ -791,6 +837,7 @@ ns.OnReady(function()
 				Note(event, Args(...))
 				if unit == "player" then
 					Note("UNIT_COMBAT player", Args(...))
+					Hit(fightStart, D(action) .. " " .. D(extra) .. " school " .. D(school))
 				end
 				if not ns.IsSecret(action) and action == "IMMUNE" then
 					Note("UNIT_COMBAT immune", Args(...))
@@ -834,7 +881,7 @@ ns.OnReady(function()
 	end)
 end)
 
-ns.On("PLAYER_LOGIN", function()
+ns.OnAwake("PLAYER_LOGIN", function()
 	if C_Timer and ns.db and ns.db.probe.enabled then
 		C_Timer.After(3, function()
 			Probe.Take("login")
@@ -842,12 +889,12 @@ ns.On("PLAYER_LOGIN", function()
 	end
 end)
 
-ns.On("PLAYER_REGEN_DISABLED", function()
+ns.OnAwake("PLAYER_REGEN_DISABLED", function()
 	if not (ns.db and ns.db.probe.enabled) or not C_Timer then
 		return
 	end
 	tally = {}
-	casts, cutCasts, timeline = {}, {}, {}
+	casts, cutCasts, timeline, hits = {}, {}, {}, {}
 	fightTexts, playerFight = {}, nil
 	fightStart = ns.Now()
 	fightShots = 0
@@ -910,7 +957,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 	end)
 end)
 
-ns.On("PLAYER_REGEN_ENABLED", function()
+ns.OnAwake("PLAYER_REGEN_ENABLED", function()
 	if ticker then
 		ticker:Cancel()
 		ticker = nil
