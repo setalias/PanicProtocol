@@ -947,10 +947,9 @@ Paladin.Unusable = Unusable
 local OFF_ALPHA = { target = 0.15, mana = 1, other = 0.25 }
 local function Dim(icon, name)
 	local off = WhyNot(name)
-	if off ~= icon.off then
-		icon.off = off
-		icon.frame:SetAlpha(off and OFF_ALPHA[off] or 1)
-	end
+	icon.off = off
+	-- (set every time: a cooldown redraw puts the tile back to fully visible)
+	icon.frame:SetAlpha(off and OFF_ALPHA[off] or 1)
 	if off == "mana" then
 		icon.icon:SetVertexColor(0.5, 0.5, 1)
 	else
@@ -1099,9 +1098,10 @@ local function RefreshStrip(combat)
 					icon.cooldown:Clear()
 				end
 			end
-			local none = live and not seal
-			icon.icon:SetDesaturated(none)
-			icon.frame:SetAlpha(none and 0.5 or 1)
+			-- Full colour with none up too: you can cast it (2026-12-29: "the seal of command can
+			-- be used though, it's the judgement that needs to be 25%").
+			icon.icon:SetDesaturated(false)
+			icon.frame:SetAlpha(1)
 		elseif icon.judgedTile then
 			-- Your Judgement effect on the target and the seconds it has left; gone otherwise.
 			local j = live and judged and now < judged.expires and judged or nil

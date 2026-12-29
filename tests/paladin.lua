@@ -99,8 +99,8 @@ Check("enemy targeted, no seal -> seal popup glows", Shown("seal")
 	and S.popups.seal.spell == "Seal of Righteousness" and S.popups.seal.icon.glowFrame.shown)
 Check("enemy targeted -> strikes row up before the fight, with click buttons", S.strip.up
 	and S.strip.clicks["Judgement"] ~= nil and S.strip.clicks["Judgement"].shown)
-Check("seal tile first in the row, dim with no seal up", S.strip.order[1] == "seal"
-	and S.strip.icons.seal.spell == "Seal of Righteousness" and S.strip.icons.seal.frame.alphaSet == 0.5
+Check("seal tile first in the row, full colour with no seal up", S.strip.order[1] == "seal"
+	and S.strip.icons.seal.spell == "Seal of Righteousness" and S.strip.icons.seal.frame.alphaSet == 1
 	and not S.strip.icons.seal.strip.shown)
 Check("seal tile click casts the seal you would cast", S.strip.clicks.seal ~= nil and S.strip.clicks.seal.shown
 	and S.strip.clicks.seal:GetAttribute("spell") == "Seal of Righteousness")
@@ -479,6 +479,8 @@ do
 	Tick()
 	Check("no seal up: Judgement faded to a quarter", P.Unusable("Judgement") and j.frame.alphaSet == 0.25
 		and j.off == "other")
+	Fire("SPELL_UPDATE_COOLDOWN")
+	Check("no seal up: still faded after a cooldown redraw", j.frame.alphaSet == 0.25)
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Seal of the Crusader"])
 	Tick()
 	Check("seal back: Judgement bright again", j.frame.alphaSet == 1 and j.off == nil)
