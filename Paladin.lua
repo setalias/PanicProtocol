@@ -941,10 +941,10 @@ end
 Paladin.Unusable = Unusable
 
 -- Greys and dims a spell tile you cannot cast now; a tile only on cooldown keeps its own grey.
--- Three looks that cannot be mixed up (asked 2026-12-29: "what does all the gray communicate"):
--- on cooldown is grey with its number; no mana is the game's blue; the wrong kind of target is
--- nearly gone; anything else (Judgement with no seal) is grey and half faded.
-local OFF_ALPHA = { target = 0.15, mana = 1, other = 0.5 }
+-- Looks that cannot be mixed up (set 2026-12-29: "on cooldown: normal with number; ready:
+-- normal; not enough mana: blue tint; wrong target: nearly invisible; judgement with no seal
+-- up: 25% opacity"). No grey anywhere: a cooldown is its number and its sweep.
+local OFF_ALPHA = { target = 0.15, mana = 1, other = 0.25 }
 local function Dim(icon, name)
 	local off = WhyNot(name)
 	if off ~= icon.off then
@@ -953,17 +953,10 @@ local function Dim(icon, name)
 	end
 	if off == "mana" then
 		icon.icon:SetVertexColor(0.5, 0.5, 1)
-		if not icon.busy then
-			icon.icon:SetDesaturated(false)
-		end
-		return
+	else
+		icon.icon:SetVertexColor(1, 1, 1)
 	end
-	icon.icon:SetVertexColor(1, 1, 1)
-	if off then
-		icon.icon:SetDesaturated(true)
-	elseif not icon.busy then
-		icon.icon:SetDesaturated(false)
-	end
+	icon.icon:SetDesaturated(false)
 end
 
 local function NextPress()
@@ -1042,7 +1035,9 @@ local function StripCooldowns()
 		local icon = strip.icons[name]
 		if not (icon.sealTile or icon.judgedTile) then
 			ns.HUD.RefreshTile(icon)
-			if not icon.trinketSlot then
+			if icon.trinketSlot then
+				icon.icon:SetDesaturated(false)
+			else
 				Dim(icon, name)
 			end
 		end
@@ -1132,6 +1127,7 @@ local function RefreshStrip(combat)
 			-- A trinket: its cooldown reads in a fight. It glows only while you are held and it
 			-- frees you, and then it is the one glow.
 			ns.HUD.RefreshTile(icon)
+			icon.icon:SetDesaturated(false)
 			local okC, start, duration = ns.Try(GetInventoryItemCooldown, "player", slot)
 			if okC and type(start) == "number" and type(duration) == "number" and not ns.IsSecret(start)
 				and not ns.IsSecret(duration) and duration > 1.5 then
@@ -1168,7 +1164,7 @@ local function RefreshStrip(combat)
 				icon.icon:SetVertexColor(1, 1, 1)
 				icon.frame:SetAlpha(1)
 			end
-			icon.icon:SetDesaturated(left ~= nil)
+			icon.icon:SetDesaturated(false)
 		end
 		if times and left and left > 0 then
 			local text = ns.HUD.Clock(left)

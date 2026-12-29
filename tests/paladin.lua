@@ -477,7 +477,7 @@ do
 	noMana["Judgement"] = nil
 	state.now = state.now + 31 -- the seal ran out
 	Tick()
-	Check("no seal up: Judgement grey and dim", P.Unusable("Judgement") and j.frame.alphaSet == 0.5
+	Check("no seal up: Judgement faded to a quarter", P.Unusable("Judgement") and j.frame.alphaSet == 0.25
 		and j.off == "other")
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Seal of the Crusader"])
 	Tick()
