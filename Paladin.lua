@@ -918,28 +918,47 @@ end
 -- True when you cannot cast the spell right now for a reason other than its cooldown: not
 -- enough mana (the game says so, also in a fight), or Judgement with no seal up
 -- (asked 2026-12-26: "gray out my judgement when I'm out of mana or the seal isn't active").
-local function Unusable(name)
-	if name == "Judgement" and not Up("seal") then
-		return true
-	end
+-- Why you cannot cast it: "target" (it does not work on this kind of creature), "mana", or
+-- "other" (Judgement with no seal up, anything else the game refuses). nil: you can.
+local function WhyNot(name)
 	if TargetFits(name) == false then
-		return true -- (Exorcism on a beast, Repentance on a dragon)
+		return "target" -- (Exorcism on a beast, Repentance on a dragon)
+	end
+	if name == "Judgement" and not Up("seal") then
+		return "other"
 	end
 	local ok, usable, noMana = ns.Try(C_Spell and C_Spell.IsSpellUsable, ns.Loc(name))
 	if not ok or ns.IsSecret(usable) or ns.IsSecret(noMana) then
-		return false -- (the game does not say: leave the tile alone)
+		return nil -- (the game does not say: leave the tile alone)
 	end
-	return noMana == true or usable == false
+	return (noMana == true and "mana") or (usable == false and "other") or nil
+end
+Paladin.WhyNot = WhyNot
+
+local function Unusable(name)
+	return WhyNot(name) ~= nil
 end
 Paladin.Unusable = Unusable
 
 -- Greys and dims a spell tile you cannot cast now; a tile only on cooldown keeps its own grey.
+-- Three looks that cannot be mixed up (asked 2026-12-29: "what does all the gray communicate"):
+-- on cooldown is grey with its number; no mana is the game's blue; the wrong kind of target is
+-- nearly gone; anything else (Judgement with no seal) is grey and half faded.
+local OFF_ALPHA = { target = 0.15, mana = 1, other = 0.5 }
 local function Dim(icon, name)
-	local off = Unusable(name)
+	local off = WhyNot(name)
 	if off ~= icon.off then
 		icon.off = off
-		icon.frame:SetAlpha(off and 0.5 or 1)
+		icon.frame:SetAlpha(off and OFF_ALPHA[off] or 1)
 	end
+	if off == "mana" then
+		icon.icon:SetVertexColor(0.5, 0.5, 1)
+		if not icon.busy then
+			icon.icon:SetDesaturated(false)
+		end
+		return
+	end
+	icon.icon:SetVertexColor(1, 1, 1)
 	if off then
 		icon.icon:SetDesaturated(true)
 	elseif not icon.busy then
@@ -1146,6 +1165,7 @@ local function RefreshStrip(combat)
 			icon.busy = nil
 			if icon.off then
 				icon.off = nil
+				icon.icon:SetVertexColor(1, 1, 1)
 				icon.frame:SetAlpha(1)
 			end
 			icon.icon:SetDesaturated(left ~= nil)

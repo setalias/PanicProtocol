@@ -11,6 +11,7 @@
 - Paladin: alone with another aura on, your solo aura is offered (Retribution Aura until you choose one alone).
 
 ### Changed
+- Paladin: tiles you cannot use look different by reason. On cooldown is grey with its number, not enough mana is blue, and a spell that does not work on your target is nearly invisible.
 - Paladin: the Consecration cue stays quiet when casting it would leave too little mana for your seal and a Judgement.
 
 ## 0.9.6

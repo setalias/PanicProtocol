@@ -472,16 +472,16 @@ do
 	Check("seal up and mana: Judgement is bright", not P.Unusable("Judgement") and not j.off)
 	noMana["Judgement"] = true
 	Tick()
-	Check("out of mana: Judgement grey and dim, and not the one to press", P.Unusable("Judgement")
-		and j.frame.alphaSet == 0.5 and j.off == true and S.strip.next ~= "Judgement")
+	Check("out of mana: Judgement blue, not faded, and not the one to press", P.Unusable("Judgement")
+		and j.frame.alphaSet == 1 and j.off == "mana" and S.strip.next ~= "Judgement")
 	noMana["Judgement"] = nil
 	state.now = state.now + 31 -- the seal ran out
 	Tick()
 	Check("no seal up: Judgement grey and dim", P.Unusable("Judgement") and j.frame.alphaSet == 0.5
-		and j.off == true)
+		and j.off == "other")
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", IDS["Seal of the Crusader"])
 	Tick()
-	Check("seal back: Judgement bright again", j.frame.alphaSet == 1 and j.off == false)
+	Check("seal back: Judgement bright again", j.frame.alphaSet == 1 and j.off == nil)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 end
@@ -686,7 +686,10 @@ do
 	state.combat = true
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-s1", 20375)
 	Check("kinds: Exorcism does not fit a beast", P.TargetFits("Exorcism") == false and P.Unusable("Exorcism"))
-	Check("kinds: Repentance does not fit a beast", P.Unusable("Repentance") == true)
+	Check("kinds: Repentance does not fit a beast", P.WhyNot("Repentance") == "target")
+	Tick()
+	Check("wrong target: the tile is nearly gone", S.strip.icons["Exorcism"] == nil
+		or S.strip.icons["Exorcism"].frame.alphaSet == 0.15)
 	Check("kinds: Judgement fits anything", P.TargetFits("Judgement") == nil)
 	Check("no cast going on: nothing to stop", P.StopPress() == nil)
 	Fire("UNIT_SPELLCAST_START", "target")
