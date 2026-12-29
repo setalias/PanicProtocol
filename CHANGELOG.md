@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Paladin: when your target starts a cast, Hammer of Justice glows. Repentance is in the row too and takes over on humanoids.
+- Paladin: Exorcism, Turn Undead and Repentance are dim on targets they do not work on. Exorcism joins the glow order on Undead and Demons.
+- Paladin: a Purify popup while a poison or a disease is on you. Click cleanses you.
+- Paladin: Blessing of Freedom in the row, click casts it on yourself. Blessing of Protection joins the rescue buttons.
+- Paladin: the effect your Judgement left on the target shows at the end of the row with about how long it has.
+- Paladin: alone with another aura on, your solo aura is offered (Retribution Aura until you choose one alone).
+
+### Changed
+- Paladin: the Consecration cue stays quiet when casting it would leave too little mana for your seal and a Judgement.
+
 ## 0.9.6
 
 ### Added

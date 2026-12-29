@@ -19,6 +19,7 @@ ns.DEFAULTS = {
 		blessing = { enabled = true, own = nil }, -- own: the last one you put on yourself
 		strip = { enabled = true, glow = true, onTarget = true, clickable = true, seal = true, size = 36 },
 		rescue = { enabled = true, threshold = 35, clickable = true }, -- Lay on Hands, Divine Protection below this percent
+		purify = { enabled = true }, -- a click popup while a poison or a disease is on you
 		tooltips = true, -- the Paladin's own tooltip switch
 		food = { groupOnly = false, item = nil }, -- the food cue's Paladin side (shows alone too)
 		-- (strip.seal: your seal and its time first in the row, 2026-12-24)
@@ -553,6 +554,8 @@ local SPELL_ID = {
 	["Seal of Righteousness"] = 21084, ["Seal of the Crusader"] = 21082, ["Seal of Fury"] = 1311649,
 	["Seal of Command"] = 20375, ["Seal of Justice"] = 20164, ["Seal of Light"] = 20165,
 	["Seal of Wisdom"] = 20166, ["Judgement"] = 20271, ["Holy Strike"] = 679, ["Hammer of Justice"] = 853,
+	["Repentance"] = 20066, ["Turn Undead"] = 2878, ["Blessing of Freedom"] = 1044,
+	["Blessing of Protection"] = 1022, ["Purify"] = 1152,
 	["Righteous Fury"] = 25780, ["Lay on Hands"] = 633, ["Divine Protection"] = 498, ["Divine Shield"] = 642,
 	["Devotion Aura"] = 465, ["Retribution Aura"] = 7294, ["Concentration Aura"] = 19746,
 	["Shadow Resistance Aura"] = 19876, ["Frost Resistance Aura"] = 19888, ["Fire Resistance Aura"] = 19891,

@@ -72,6 +72,8 @@ local function Cost(id)
 	return costs[id]
 end
 
+ManaCue.Cost = Cost
+
 -- You finished a cast: count its cost.
 function ManaCue.Spent(id)
 	local cost = Cost(id)

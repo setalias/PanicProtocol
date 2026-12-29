@@ -38,6 +38,7 @@ local SPOTS = {
 	blessing = { "CENTER", "CENTER", 0, 200 },
 	strip = { "CENTER", "CENTER", 0, -140 },
 	rescue = { "CENTER", "CENTER", 56, 102 },
+	purify = { "CENTER", "CENTER", -48, 150 },
 }
 
 -- Our (English) spell names, in the order to offer one you have never cast.
@@ -50,10 +51,30 @@ local AURAS = { "Retribution Aura", "Devotion Aura", "Sanctity Aura", "Concentra
 local BLESSINGS = { "Blessing of Might", "Blessing of Wisdom", "Blessing of Kings", "Blessing of Sanctuary",
 	"Blessing of Salvation", "Blessing of Light" }
 local GREATER = "Greater " -- a Greater Blessing counts as its plain one
-local STRIP = { "Judgement", "Holy Strike", "Hammer of Justice", "Consecration", "Exorcism" }
+local STRIP = { "Judgement", "Holy Strike", "Hammer of Justice", "Repentance", "Consecration", "Exorcism",
+	"Turn Undead", "Blessing of Freedom" }
+local SELF_CAST = { ["Blessing of Freedom"] = true } -- tiles whose click casts on yourself
 local STRIP_PREVIEW = 3 -- the first ones show in a preview even before you know them
-local PRESS = { "Judgement", "Holy Strike" } -- the ones that glow when ready, in this order
-local RESCUE = { "Lay on Hands", "Divine Protection", "Divine Shield" }
+local PRESS = { "Judgement", "Holy Strike", "Exorcism" } -- the ones that glow when ready, in this order
+local RESCUE = { "Lay on Hands", "Divine Protection", "Blessing of Protection", "Divine Shield" }
+local RESCUE_PREVIEW = { ["Lay on Hands"] = true, ["Divine Protection"] = true }
+-- Spells that only work on some kinds of creature (asked 2026-12-29: "light up only on Undead and
+-- Demons"). The game gives the kind in the client's language, so each has its four spellings.
+local CREATURE = {
+	undead = { "Undead", "Untoter", "Mort-vivant", "No-muerto", "No muerto" },
+	demon = { "Demon", "Dämon", "Démon", "Demonio" },
+	humanoid = { "Humanoid", "Humanoïde", "Humanoide" },
+}
+local ONLY_ON = { ["Exorcism"] = { "undead", "demon" }, ["Turn Undead"] = { "undead" },
+	["Repentance"] = { "humanoid" } }
+local STOPS = { "Hammer of Justice", "Repentance" } -- what stops a cast, in this order
+local CAST_WINDOW = 3.5 -- seconds a cast of your target counts as going on (its end can be missed)
+-- Seals whose Judgement leaves an effect on the enemy, and how long it stays (classic values:
+-- UNVERIFIED on Forever, where the tooltips were cut short in the probe).
+local JUDGE_LASTS = { ["Seal of the Crusader"] = 10, ["Seal of Light"] = 10, ["Seal of Wisdom"] = 10,
+	["Seal of Justice"] = 10 }
+local SACRED_ARBITER = 1311087 -- the talent: Holy Strike refreshes your Judgement effects
+local SOLO_AURA = "Retribution Aura"
 -- Icons for the preview when you do not know the spell yet (the classic client's files).
 local FALLBACK_ICON = { seal = 132325, aura = 135893, blessing = 135906, ["Judgement"] = 135959,
 	["Holy Strike"] = 626003, ["Hammer of Justice"] = 135963, ["Lay on Hands"] = 135928,
@@ -91,6 +112,9 @@ local up = {} -- kind -> { name, start, duration, expires } for the buff you hav
 local readOK = false -- the last look at your buffs worked
 local popups = {} -- seal, aura, blessing
 local strip = { icons = {}, order = {}, clicks = {}, up = false }
+local castTill = 0 -- your target is casting until then
+local judged -- { name, start, duration, expires }: your Judgement effect on the target (an estimate)
+local mana = { at = 0 } -- est, max: your mana, read between fights and worked out in them
 local rescue = { art = {}, base = {}, clicks = {} }
 
 local function Now()
@@ -154,6 +178,102 @@ local function HostileTarget()
 	local okC, kind = ns.Try(_G.UnitCreatureType, "target")
 	return okE and exists == true and okA and attack == true and not (okD and dead == true)
 		and not (okC and kind == "Critter")
+end
+
+-- True when your target is one of the kinds the spell works on, false when it is not, nil when
+-- the spell works on anything or the game does not say.
+local function TargetFits(name)
+	local kinds = ONLY_ON[name]
+	if not kinds then
+		return nil
+	end
+	local okE, exists = ns.Try(UnitExists, "target")
+	if not (okE and exists == true) then
+		return false
+	end
+	local okC, kind = ns.Try(_G.UnitCreatureType, "target")
+	if not okC or type(kind) ~= "string" or ns.IsSecret(kind) then
+		return nil
+	end
+	for _, k in ipairs(kinds) do
+		for _, word in ipairs(CREATURE[k]) do
+			if kind == word then
+				return true
+			end
+		end
+	end
+	return false
+end
+Paladin.TargetFits = TargetFits
+
+-- True when you are in no group.
+local function Solo()
+	local ok, grouped = ns.Try(_G.IsInGroup)
+	return not (ok and grouped == true)
+end
+
+-- A plain number or nil.
+local function Num(v)
+	return type(v) == "number" and not ns.IsSecret(v) and v or nil
+end
+
+-- Your mana: the real number between fights, in a fight the last real one plus what comes back
+-- minus what your casts cost. An estimate: it does not see a potion or mana from a Judgement.
+local function ManaTick()
+	local now = Now()
+	local okP, mp = ns.Try(UnitPower, "player", 0)
+	local okM, mpMax = ns.Try(UnitPowerMax, "player", 0)
+	if okP and okM and Num(mp) and Num(mpMax) and mpMax > 0 then
+		mana.est, mana.max, mana.at = mp, mpMax, now
+		return
+	end
+	if mana.est then
+		local okR, base, casting = ns.Try(_G.GetPowerRegen)
+		local rate = okR and (Num(casting) or Num(base)) or 0
+		mana.est = math.max(0, math.min(mana.max, mana.est + rate * (now - mana.at)))
+	end
+	mana.at = now
+end
+
+-- What a spell costs, by our name, or nil.
+local function CostOf(name)
+	local info = name and ns.Spells.Info(name)
+	local id = info and info.spellID
+	return id and ns.ManaCue.Cost and ns.ManaCue.Cost(id) or nil
+end
+
+-- True when casting the spell would leave too little for your seal and a Judgement (asked
+-- 2026-12-29: Consecration "stays quiet when you're low on mana"). False when unknown.
+local function LeavesEmpty(name)
+	local cost = CostOf(name)
+	if not (mana.est and cost) then
+		return false
+	end
+	local keep = (CostOf("Judgement") or 0) + (CostOf(Paladin.Want("seal")) or 0)
+	return mana.est - cost < keep
+end
+Paladin.LeavesEmpty = LeavesEmpty
+
+-- A poison or a disease on you (Purify takes both). Buffs and debuffs are hidden in most fights:
+-- then this says nothing and the popup waits for the fight to end.
+local function Ailing()
+	local A = C_UnitAuras
+	if not (A and type(A.GetAuraDataByIndex) == "function") then
+		return false
+	end
+	for i = 1, 16 do
+		local ok, aura = pcall(A.GetAuraDataByIndex, "player", i, "HARMFUL")
+		if not ok or type(aura) ~= "table" then
+			break
+		end
+		local okK, kind = pcall(function()
+			return aura.dispelName
+		end)
+		if okK and not ns.IsSecret(kind) and (kind == "Poison" or kind == "Disease") then
+			return true
+		end
+	end
+	return false
 end
 
 -- ------------------------------------------------------------------- what you have up
@@ -272,6 +392,24 @@ local function OnCast(spellID)
 	name = ns.Eng(name)
 	local now = Now()
 	local kind = KindOf(name)
+	local cost = ns.ManaCue.Cost and ns.ManaCue.Cost(spellID)
+	if mana.est and cost and ns.InCombat() then
+		mana.est = math.max(0, mana.est - cost)
+	end
+	if name == "Hammer of Justice" or name == "Repentance" then
+		castTill = 0 -- (stopped)
+	elseif name == "Judgement" then
+		-- The effect your seal leaves on the enemy, timed from this cast.
+		local seal = Up("seal")
+		local lasts = seal and JUDGE_LASTS[seal.name]
+		judged = lasts and { name = seal.name, start = now, duration = lasts, expires = now + lasts } or nil
+	elseif name == "Holy Strike" and judged and now < judged.expires then
+		local SB = _G.C_SpellBook
+		local okK, known = ns.Try(SB and SB.IsSpellKnown, SACRED_ARBITER)
+		if okK and known == true then
+			judged.start, judged.expires = now, now + judged.duration
+		end
+	end
 	if kind and not Pressed(spellID, kind) then
 		if not ignored[spellID] then
 			ignored[spellID] = true
@@ -288,6 +426,9 @@ local function OnCast(spellID)
 			up.seal = { name = name, start = now, duration = lasts, expires = now + lasts }
 		elseif kind == "aura" then
 			up.aura = { name = name }
+			if Solo() then
+				DB("aura").soloPick = name -- the aura you choose when alone
+			end
 		elseif kind == "blessing" and ns.InCombat() and not Up("blessing") then
 			-- In a fight with none on you: taken as cast on yourself (the popup's click does
 			-- that). The next look at your buffs after the fight corrects it.
@@ -476,6 +617,18 @@ local function RefreshSeal(combat)
 	end
 end
 
+-- The aura to offer when you are alone with another one up (asked 2026-12-29: you logged in
+-- with Concentration Aura on while solo): the one you last chose alone, else Retribution Aura.
+function Paladin.SoloAura()
+	local db, have = DB("aura"), Up("aura")
+	if mode ~= "live" or not (Allowed() and db.enabled and db.solo ~= false and readOK and have and Solo()) then
+		return nil
+	end
+	local pick = db.soloPick
+	local want = pick and KindOf(pick) == "aura" and Known(pick) and pick or SOLO_AURA
+	return Known(want) and have.name ~= want and want or nil
+end
+
 -- Aura or blessing: a click popup between fights when you have none.
 local function RefreshUpkeep(kind, combat)
 	local p, db = popups[kind], DB(kind)
@@ -490,6 +643,25 @@ local function RefreshUpkeep(kind, combat)
 	elseif missing and db.inFight ~= false and p.armed then
 		-- In a fight too (asked 2026-12-24): buffs are hidden there, so this goes by what was on
 		-- you when the fight began, your casts and a death. No glow: the seal and strikes own it.
+		p:Show(p.armed, false)
+	elseif kind == "aura" and not combat and Paladin.SoloAura() then
+		p:Show(Paladin.SoloAura(), false) -- (a nudge: no glow)
+	else
+		p:Hide()
+	end
+end
+
+-- Purify: a click popup while a poison or a disease is on you (asked 2026-12-29).
+local function RefreshPurify(combat)
+	local p, db = popups.purify, DB("purify")
+	if mode ~= "live" then
+		p:Show("Purify", mode == "test")
+		return
+	end
+	local ailing = Allowed() and db.enabled and Known("Purify") and Ailing()
+	if ailing and not combat then
+		p:Show("Purify", true)
+	elseif ailing and p.armed then
 		p:Show(p.armed, false)
 	else
 		p:Hide()
@@ -637,7 +809,28 @@ local function LayoutStrip()
 		end
 		return place[a] < place[b]
 	end)
-	local n = math.max(1, #strip.order)
+	-- Last, and only seen while it runs: your Judgement effect on the target.
+	if DB("strip").judged ~= false then
+		local icon = strip.icons.judged
+		if not icon then
+			icon = ns.HUD.MakeTile("PanicProtocolPaladinStrip_Judged", size, strip.anchor)
+			icon.frame:SetFrameStrata("MEDIUM")
+			icon.frame:SetClampedToScreen(false)
+			icon.cooldown:SetHideCountdownNumbers(true)
+			icon.judgedTile = true
+			icon.spell = "Judgement"
+			icon:SetTip(function()
+				return "Judgement"
+			end)
+			strip.icons.judged = icon
+		end
+		strip.order[#strip.order + 1] = "judged"
+		icon.frame:Show()
+	elseif strip.icons.judged then
+		strip.icons.judged.frame:Hide()
+		strip.icons.judged.strip:Hide()
+	end
+	local n = math.max(1, #strip.order - (strip.icons.judged and DB("strip").judged ~= false and 1 or 0))
 	strip.anchor:SetSize(n * size + (n - 1) * gap, size)
 	for i, name in ipairs(strip.order) do
 		local f = strip.icons[name].frame
@@ -668,7 +861,7 @@ local function StripClick(name)
 			tip:SetInventoryItem("player", slot)
 			tip:Show()
 		elseif not slot then
-			ns.ShowTip(self, icon.sealTile and icon.spell or name)
+			ns.ShowTip(self, (icon.sealTile or icon.judgedTile) and icon.spell or name)
 		end
 	end)
 	b:SetScript("OnLeave", ns.HideTip)
@@ -693,7 +886,8 @@ local function SyncStripClicks()
 		local f = icon.frame
 		local x, y = f:GetCenter()
 		-- The seal tile casts the seal you have up, else the one you would cast.
-		local spell = icon.sealTile and ((Up("seal") and Up("seal").name) or Want("seal")) or name
+		local spell = icon.sealTile and ((Up("seal") and Up("seal").name) or Want("seal"))
+			or (icon.judgedTile and "Judgement") or name
 		if on and shown[name] and x and y and spell then
 			local b = StripClick(name)
 			local k = (f:GetEffectiveScale() or 1) / uiScale
@@ -709,6 +903,7 @@ local function SyncStripClicks()
 				else
 					b:SetAttribute("type", "spell")
 					b:SetAttribute("spell", ns.Loc(spell))
+					b:SetAttribute("unit", SELF_CAST[name] and "player" or nil)
 				end
 			end
 			b:Show()
@@ -726,6 +921,9 @@ end
 local function Unusable(name)
 	if name == "Judgement" and not Up("seal") then
 		return true
+	end
+	if TargetFits(name) == false then
+		return true -- (Exorcism on a beast, Repentance on a dragon)
 	end
 	local ok, usable, noMana = ns.Try(C_Spell and C_Spell.IsSpellUsable, ns.Loc(name))
 	if not ok or ns.IsSecret(usable) or ns.IsSecret(noMana) then
@@ -754,17 +952,33 @@ local function NextPress()
 	-- (2026-12-25). It hits them all for its 8 seconds, so it only asks when it is ready.
 	if DB("strip").pack ~= false and ns.Matchup and ns.Matchup.PackCount
 		and ns.Matchup.PackCount() >= (ns.Matchup.PACK or 3) and Ready("Consecration")
-		and not Unusable("Consecration") then
+		and not Unusable("Consecration") and not LeavesEmpty("Consecration") then
 		return "Consecration"
 	end
 	for _, name in ipairs(PRESS) do
-		if Ready(name) and not Unusable(name) then
+		-- (a spell for some kinds of creature only glows when the game says the target is one)
+		if Ready(name) and not Unusable(name) and (not ONLY_ON[name] or TargetFits(name) == true) then
 			return name
 		end
 	end
 	return nil
 end
 Paladin.NextPress = NextPress
+
+-- Your target is casting: the spell to stop it with, or nil (asked 2026-12-29). Hammer of
+-- Justice first, Repentance on a humanoid when the hammer is not ready.
+local function StopPress()
+	if DB("strip").stop == false or Now() >= castTill or not HostileTarget() then
+		return nil
+	end
+	for _, name in ipairs(STOPS) do
+		if Ready(name) and not Unusable(name) and (not ONLY_ON[name] or TargetFits(name) == true) then
+			return name
+		end
+	end
+	return nil
+end
+Paladin.StopPress = StopPress
 
 -- Should the row be up? In every fight, and when you target a living enemy (the default for
 -- every button row, 2026-12-24: "buttons come up when I target enemy").
@@ -807,7 +1021,7 @@ local function StripCooldowns()
 	end
 	for _, name in ipairs(strip.order) do
 		local icon = strip.icons[name]
-		if not icon.sealTile then
+		if not (icon.sealTile or icon.judgedTile) then
 			ns.HUD.RefreshTile(icon)
 			if not icon.trinketSlot then
 				Dim(icon, name)
@@ -836,7 +1050,8 @@ local function RefreshStrip(combat)
 	local nextUp
 	if live then
 		-- One glow at a time: a missing seal comes first.
-		nextUp = db.glow ~= false and not Paladin.sealMissing and NextPress() or nil
+		-- A cast to stop comes before everything.
+		nextUp = StopPress() or (db.glow ~= false and not Paladin.sealMissing and NextPress()) or nil
 	elseif mode == "test" then
 		nextUp = STRIP[1]
 	end
@@ -873,6 +1088,24 @@ local function RefreshStrip(combat)
 			local none = live and not seal
 			icon.icon:SetDesaturated(none)
 			icon.frame:SetAlpha(none and 0.5 or 1)
+		elseif icon.judgedTile then
+			-- Your Judgement effect on the target and the seconds it has left; gone otherwise.
+			local j = live and judged and now < judged.expires and judged or nil
+			if mode == "test" then
+				j = { name = Want("seal") or SEALS[2], start = now - 4, duration = 10, expires = now + 6 }
+			end
+			icon:SetIcon(Texture(j and j.name or "Judgement", "seal"))
+			left = j and (j.expires - now) or nil
+			local sweep = j and (j.start .. " " .. j.duration) or nil
+			if sweep ~= icon.sweep then
+				icon.sweep = sweep
+				if j then
+					icon.cooldown:SetCooldown(j.start, j.duration)
+				else
+					icon.cooldown:Clear()
+				end
+			end
+			icon.frame:SetAlpha(j and 1 or 0)
 		else
 			icon:SetIcon(slot and (icon.trinketTex or "Interface\\Icons\\INV_Jewelry_TrinketPVP_02") or Texture(name))
 		end
@@ -888,7 +1121,7 @@ local function RefreshStrip(combat)
 			if icon.breaksCC and not left and combat and ns.HUD.CrowdControlled() then
 				held = name
 			end
-		elseif icon.sealTile then
+		elseif icon.sealTile or icon.judgedTile then
 			-- (its time was set above)
 			icon.busy = nil
 		elseif live then
@@ -929,12 +1162,12 @@ local function RefreshStrip(combat)
 			icon.strip:Hide()
 		end
 		local key = (slot and ns.Keybinds.ForSlot and ns.Keybinds.ForSlot(slot))
-			or (not slot and ns.Keybinds.For(icon.sealTile and icon.spell or name)) or ""
+			or (not slot and not icon.judgedTile and ns.Keybinds.For(icon.sealTile and icon.spell or name)) or ""
 		if icon.keyShown ~= key then
 			icon.keyShown = key
 			icon.key:SetText(key)
 		end
-		icon:Glow(not icon.sealTile and name == nextUp)
+		icon:Glow(not icon.sealTile and not icon.judgedTile and name == nextUp)
 	end
 	if held then
 		for _, name in ipairs(strip.order) do
@@ -976,7 +1209,7 @@ local function RefreshRescue(combat)
 	local faded = false
 	for _, name in ipairs(RESCUE) do
 		local tex, base = rescue.art[name], rescue.base[name]
-		local known = Known(name) or (not live and name ~= "Divine Shield")
+		local known = Known(name) or (not live and RESCUE_PREVIEW[name])
 		-- Each spell keeps its place for the whole fight: its click button cannot move there.
 		local x = slot * (RESCUE_SIZE + 4)
 		if show and known then
@@ -1072,6 +1305,7 @@ function Paladin.Build()
 	NewPopup("seal", L["seal"])
 	NewPopup("aura", L["aura"])
 	NewPopup("blessing", L["blessing"], "player")
+	NewPopup("purify", L["purify"], "player")
 
 	local anchor = CreateFrame("Frame", "PanicProtocolPaladinStrip", UIParent)
 	anchor:SetFrameStrata("MEDIUM")
@@ -1183,9 +1417,11 @@ function Paladin.Refresh()
 	if not combat then
 		ReadAuras()
 	end
+	ManaTick()
 	RefreshSeal(combat)
 	RefreshUpkeep("aura", combat)
 	RefreshUpkeep("blessing", combat)
+	RefreshPurify(combat)
 	RefreshStrip(combat)
 	RefreshRescue(combat)
 	for _, p in pairs(popups) do
@@ -1292,7 +1528,8 @@ end
 
 -- For tests: what is showing.
 function Paladin.State()
-	return { mode = mode, up = up, popups = popups, strip = strip, rescue = rescue, readOK = readOK }
+	return { mode = mode, up = up, popups = popups, strip = strip, rescue = rescue, readOK = readOK,
+		mana = mana, judged = judged }
 end
 
 -- ------------------------------------------------------------------- events
@@ -1339,6 +1576,12 @@ ns.OnPaladin("PLAYER_REGEN_DISABLED", function()
 	end
 	local want = ns.db.enabled and DB("seal").enabled and Want("seal")
 	popups.seal:Sync(want or nil)
+	-- Purify: ready to click for the whole fight, shown only when the game lets a poison be seen.
+	if not Ailing() then
+		popups.purify.icon:HideNow()
+		popups.purify.spell = nil
+	end
+	popups.purify:Sync(ns.db.enabled and DB("purify").enabled and Known("Purify") and "Purify" or nil)
 	-- The strikes row is up for the whole fight: show it now so its click buttons can be placed.
 	RefreshStrip(true)
 	strip.anchor.fadeIn:Stop()
@@ -1363,8 +1606,25 @@ ns.OnPaladin("PLAYER_DEAD", function()
 end)
 
 ns.OnPaladin("PLAYER_TARGET_CHANGED", function()
+	castTill, judged = 0, nil
 	Paladin.Refresh()
 end)
+
+-- Your target starts or ends a cast: the window for the stop cue. (Which spell it is stays
+-- hidden in a fight; that it is casting does not.)
+local function TargetCast(open)
+	return function(_, unit)
+		if unit == "target" and not ns.IsSecret(unit) then
+			castTill = open and (Now() + CAST_WINDOW) or 0
+			Paladin.Refresh()
+		end
+	end
+end
+ns.OnPaladin("UNIT_SPELLCAST_START", TargetCast(true))
+ns.OnPaladin("UNIT_SPELLCAST_CHANNEL_START", TargetCast(true))
+ns.OnPaladin("UNIT_SPELLCAST_STOP", TargetCast(false))
+ns.OnPaladin("UNIT_SPELLCAST_CHANNEL_STOP", TargetCast(false))
+ns.OnPaladin("UNIT_SPELLCAST_INTERRUPTED", TargetCast(false))
 
 -- A trinket swapped: its tile follows (between fights).
 ns.OnPaladin("PLAYER_EQUIPMENT_CHANGED", function()

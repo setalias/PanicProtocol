@@ -361,6 +361,7 @@ local CD_DEFAULT = { ["Earth Shock"] = 6, ["Flame Shock"] = 6, ["Frost Shock"] =
 	-- Paladin (2026-12-24; Judgement and Holy Strike read on Forever, the rest classic).
 	["Judgement"] = 10, ["Holy Strike"] = 10, ["Hammer of Justice"] = 60, ["Lay on Hands"] = 1200,
 	["Divine Protection"] = 300, ["Divine Shield"] = 300, ["Consecration"] = 8, ["Exorcism"] = 15,
+	["Repentance"] = 60, ["Turn Undead"] = 30, ["Blessing of Freedom"] = 20, ["Blessing of Protection"] = 300,
 	-- Racials on the Paladin's row (classic values).
 	["Will of the Forsaken"] = 120, ["Stoneform"] = 180, ["Perception"] = 180, ["Blood Fury"] = 120,
 	["Berserking"] = 180, ["War Stomp"] = 120, ["Escape Artist"] = 60 }

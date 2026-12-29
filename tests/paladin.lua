@@ -666,6 +666,151 @@ do
 	state.target = false
 end
 
+-- The 2026-12-29 round: stop cue, creature kinds, Purify, mana for Consecration, the judged
+-- effect, the solo aura.
+do
+	ns.db.locked = true
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	local kind = "Beast"
+	local wasCount = ns.Matchup.PackCount
+	ns.Matchup.PackCount = function() return 0 end
+	UnitCreatureType = function() return kind end
+	local was = { exists = UnitExists, usable = C_Spell.IsSpellUsable, power = UnitPower, max = UnitPowerMax }
+	UnitExists = function() return true end
+	C_Spell.IsSpellUsable = function() return true, false end
+	IDS["Repentance"], IDS["Exorcism"], IDS["Turn Undead"] = 20066, 879, 2878
+	IDS["Blessing of Freedom"], IDS["Purify"], IDS["Blessing of Protection"] = 1044, 1152, 1022
+	IDS["Seal of Command"], IDS["Consecration"], IDS["Retribution Aura"] = 20375, 26573, 7294
+	state.target = true
+	state.combat = true
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-s1", 20375)
+	Check("kinds: Exorcism does not fit a beast", P.TargetFits("Exorcism") == false and P.Unusable("Exorcism"))
+	Check("kinds: Repentance does not fit a beast", P.Unusable("Repentance") == true)
+	Check("kinds: Judgement fits anything", P.TargetFits("Judgement") == nil)
+	Check("no cast going on: nothing to stop", P.StopPress() == nil)
+	Fire("UNIT_SPELLCAST_START", "target")
+	Check("target casts: Hammer of Justice", P.StopPress() == "Hammer of Justice")
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-h1", 853)
+	Check("after the hammer: the cast is stopped", P.StopPress() == nil)
+	Fire("UNIT_SPELLCAST_START", "target")
+	Check("hammer cooling, a beast: no Repentance", P.StopPress() == nil)
+	kind = "Humanoid"
+	Check("hammer cooling, a humanoid: Repentance", P.StopPress() == "Repentance")
+	ns.db.paladin.strip.stop = false
+	Check("stop cue off", P.StopPress() == nil)
+	ns.db.paladin.strip.stop = true
+	Fire("UNIT_SPELLCAST_STOP", "target")
+	Check("the cast ended: nothing to stop", P.StopPress() == nil)
+	state.now = state.now + 61
+	kind = "Undead"
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-j1", 20271)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-hs1", 679)
+	Check("undead, Judgement and Holy Strike cooling: Exorcism glows", P.NextPress() == "Exorcism")
+	Check("Seal of Command leaves no judged effect", P.State().judged == nil)
+	kind = "Démon"
+	Check("kinds: the French demon counts", P.TargetFits("Exorcism") == true)
+	kind = T.SECRET
+	Check("kind hidden: Exorcism neither dim nor glowing", P.Unusable("Exorcism") == false
+		and P.NextPress() ~= "Exorcism")
+	-- The judged effect: from a Judgement with Seal of the Crusader, gone on a new target.
+	state.now = state.now + 20
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-s2", 21082)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-j2", 20271)
+	local j = P.State().judged
+	Check("judged: Seal of the Crusader for 10 s", j and j.name == "Seal of the Crusader" and j.duration == 10)
+	Tick()
+	local tile = S.strip.icons.judged
+	Check("judged: its tile shows", tile ~= nil and tile.frame.alphaSet == 1)
+	state.now = state.now + 11
+	Tick()
+	Check("judged: gone when it ran out", tile.frame.alphaSet == 0)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-j3", 20271)
+	Fire("PLAYER_TARGET_CHANGED")
+	Check("judged: forgotten on a new target", P.State().judged == nil)
+	-- The row has the new tiles, and Freedom's click is for you.
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Fire("SPELLS_CHANGED")
+	for _, icon in pairs(S.strip.icons) do
+		icon.frame.GetCenter = function() return 500, 200 end
+	end
+	Tick()
+	Check("row: Repentance, Turn Undead and Blessing of Freedom", S.strip.icons["Repentance"] ~= nil
+		and S.strip.icons["Turn Undead"] ~= nil and S.strip.icons["Blessing of Freedom"] ~= nil)
+	local fb = S.strip.clicks["Blessing of Freedom"]
+	Check("Blessing of Freedom click casts on you", fb ~= nil and fb:GetAttribute("unit") == "player")
+	-- Mana for Consecration: plenty, then too little for the seal and a Judgement after it.
+	local wasPack, wasCost = wasCount, C_Spell.GetSpellPowerCost
+	ns.Matchup.PackCount = function() return 3 end
+	C_Spell.GetSpellPowerCost = function(id)
+		return { { type = 0, cost = id == 26573 and 235 or 50 } }
+	end
+	local mp = 1000
+	UnitPower = function() return mp end
+	UnitPowerMax = function() return 1000 end
+	state.now = state.now + 30
+	Tick()
+	Check("mana: read between fights", P.State().mana.est == 1000)
+	Check("pack and plenty of mana: Consecration", P.NextPress() == "Consecration")
+	mp = 300
+	Tick()
+	Check("pack but 300 mana: Consecration stays quiet", P.LeavesEmpty("Consecration") == true
+		and P.NextPress() ~= "Consecration")
+	mp = 1000
+	Tick()
+	UnitPower = function() return T.SECRET end
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-c1", 26573)
+	Check("mana in a fight: the cast's cost comes off", P.State().mana.est == 765)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	UnitPower, UnitPowerMax = was.power, was.max
+	ns.Matchup.PackCount, C_Spell.GetSpellPowerCost = wasPack, wasCost
+	-- Purify: up while a poison is on you, gone without one.
+	local pur = S.popups.purify
+	Check("purify: its popup exists", pur ~= nil and _G.PanicProtocolPaladin_purifyClick ~= nil)
+	local keep = buffs
+	buffs = { { name = "Devotion Aura", duration = 0, expirationTime = 0 },
+		{ name = "Blessing of Might", duration = 600, expirationTime = state.now + 500, sourceUnit = "player" } }
+	Tick()
+	Check("purify: hidden with nothing on you", not pur.icon:IsShown())
+	buffs[3] = { name = "Deadly Poison", dispelName = "Poison", duration = 12, expirationTime = state.now + 12 }
+	Tick()
+	Check("purify: up with a poison on you", pur.icon:IsShown() and pur.spell == "Purify"
+		and pur.click:GetAttribute("unit") == "player")
+	buffs[3] = nil
+	Tick()
+	Check("purify: gone when it is", pur.spell == nil)
+	-- The solo aura: alone with Devotion on, Retribution is offered; choosing one alone ends it.
+	local aura = S.popups.aura
+	ns.db.paladin.aura.soloPick = nil
+	Tick()
+	Check("solo aura: Retribution offered", P.SoloAura() == "Retribution Aura" and aura.spell == "Retribution Aura")
+	IsInGroup = function() return true end
+	Tick()
+	Check("solo aura: not in a group", P.SoloAura() == nil and aura.spell == nil)
+	IsInGroup = function() return false end
+	ns.db.paladin.aura.soloPick = "Devotion Aura"
+	Tick()
+	Check("solo aura: the one you chose alone is fine", P.SoloAura() == nil)
+	ns.db.paladin.aura.soloPick = nil
+	ns.db.paladin.aura.solo = false
+	Check("solo aura: option off", P.SoloAura() == nil)
+	ns.db.paladin.aura.solo = true
+	buffs = keep
+	for _, n in ipairs({ "Repentance", "Exorcism", "Turn Undead", "Blessing of Freedom", "Purify",
+		"Blessing of Protection", "Seal of Command", "Consecration", "Retribution Aura" }) do
+		IDS[n] = nil
+	end
+	UnitExists, C_Spell.IsSpellUsable = was.exists, was.usable
+	UnitCreatureType = nil
+	state.target = false
+	Fire("SPELLS_CHANGED")
+	Tick()
+end
+
 for i = #ns.db.log, 1, -1 do -- (an alert line is information, not an error)
 	if ns.db.log[i]:find("New enemy alert: ", 1, true) then table.remove(ns.db.log, i) end
 end

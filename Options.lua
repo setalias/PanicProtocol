@@ -1330,8 +1330,13 @@ local function BuildSeal(page)
 		end)
 end
 
+local function BuildPurify(page)
+	page:Section(L["Purify"])
+	PaladinPiece(page, "purify", L["Pops up while a poison or a disease is on you. Click cleanses you. In a fight only where the game shows it."])  -- luacheck: no max line length
+end
+
 local function BuildUpkeep(page)
-	PaladinButtons(page, { "aura", "blessing" })
+	PaladinButtons(page, { "aura", "blessing", "purify" })
 	page:Section(L["Aura"])
 	PaladinPiece(page, "aura", L["Between fights with no aura on, the aura you used last pops up. Click turns it on."])
 	page:Check(L["Also in a fight"], L["Shows mid-fight too when it is gone, for example after a death."], function()
@@ -1340,6 +1345,13 @@ local function BuildUpkeep(page)
 		ns.db.paladin.aura.inFight = v and true or false
 		PaladinApply()
 	end)
+	page:Check(L["When you are alone"], L["Alone with another aura on, the one you last chose alone pops up (Retribution Aura until you choose)."],  -- luacheck: no max line length
+		function()
+			return ns.db.paladin.aura.solo ~= false
+		end, function(v)
+			ns.db.paladin.aura.solo = v and true or false
+			PaladinApply()
+		end)
 	page:Section(L["Blessing"])
 	PaladinPiece(page, "blessing", L["Between fights with no blessing of yours on you, the one you last had on yourself pops up. Click blesses you."])  -- luacheck: no max line length
 	page:Check(L["Also in a fight"], L["Shows mid-fight too when it is gone, for example after a death."], function()
@@ -1348,6 +1360,7 @@ local function BuildUpkeep(page)
 		ns.db.paladin.blessing.inFight = v and true or false
 		PaladinApply()
 	end)
+	BuildPurify(page)
 end
 
 local function BuildStrikes(page)
@@ -1392,6 +1405,20 @@ local function BuildStrikes(page)
 			return ns.db.paladin.strip.glow ~= false
 		end, function(v)
 			ns.db.paladin.strip.glow = v and true or false
+			PaladinApply()
+		end)
+	page:Check(L["Stop a cast"], L["When your target starts a cast, Hammer of Justice glows. Repentance takes over on humanoids when the hammer is not ready."],  -- luacheck: no max line length
+		function()
+			return ns.db.paladin.strip.stop ~= false
+		end, function(v)
+			ns.db.paladin.strip.stop = v and true or false
+			PaladinApply()
+		end)
+	page:Check(L["Judgement on the target"], L["At the end of the row while it runs: the effect your Judgement left on the enemy and about how long it has."],  -- luacheck: no max line length
+		function()
+			return ns.db.paladin.strip.judged ~= false
+		end, function(v)
+			ns.db.paladin.strip.judged = v and true or false
 			PaladinApply()
 		end)
 	page:Check(L["Consecration on 3 or more"], L["With 3 or more enemies in the fight, Consecration glows first when it is ready."],  -- luacheck: no max line length
