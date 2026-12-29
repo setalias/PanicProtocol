@@ -2442,6 +2442,59 @@ do
 	ns.Matchup.Dungeon = wasDungeon
 end
 
+-- Healer in Blackmaw Hold (map 2974): Tremor before any fight, then what each boss needs.
+do
+	local wasDungeon, wasSpec, wasTarget = ns.Matchup.Dungeon, ns.Spec.Setting(), state.target
+	local M, map = ns.Matchup, 2974
+	M.Dungeon = function() return map end
+	state.target = nil
+	for _, n in ipairs({ "Tremor Totem", "Fire Resistance Totem", "Mana Spring Totem", "Windfury Totem",
+		"Grace of Air Totem", "Strength of Earth Totem", "Searing Totem" }) do
+		IDS[n] = IDS[n] or (81000 + #n)
+		state.known[n] = true
+	end
+	ns.Spec.Set("resto")
+	M.ResetAilments()
+	local function Now()
+		local p, key = M.Current()
+		return table.concat(M.Advice(key, nil, p), ",")
+	end
+	local function Is(what, tremor, fire)
+		local list = Now()
+		Check("Blackmaw Hold, " .. what, (list:find("Tremor", 1, true) ~= nil) == tremor
+			and (list:find("Strength of Earth", 1, true) ~= nil) == not tremor
+			and (list:find("Fire Resistance", 1, true) ~= nil) == fire
+			and (list:find("Mana Spring", 1, true) ~= nil) == not fire
+			and select(2, list:gsub(",", "")) == 3 or print_real(list))
+	end
+	Is("trash: Tremor", true, false)
+	for id, want in pairs({ [3315] = "T", [3316] = "T", [3322] = "", [3323] = "", [3327] = "", [3334] = "T", [3336] = "f" }) do
+		Fire("ENCOUNTER_START", id, "Boss", 1, 5)
+		Is("boss " .. id, want == "T", want == "f")
+		Fire("ENCOUNTER_END", id, "Boss", 1, 5, 1)
+	end
+	Is("after a boss: Tremor again", true, false)
+	Fire("ENCOUNTER_START", SECRET)
+	Is("a hidden boss ID changes nothing", true, false)
+	M.SetCovered("Tremor Totem", true)
+	Is("Tremor kept up by someone else", false, false)
+	M.ClearCovered()
+	ns.db.hud.mobData = false
+	Is("monster data off", false, false)
+	ns.db.hud.mobData = true
+	map = 289
+	Is("another dungeon is left alone", false, false)
+	Check("Withermaw is known to fear", ns.MOB_DATA[247195]:find("T") ~= nil)
+	state.known["Tremor Totem"], state.known["Fire Resistance Totem"] = nil, nil
+	ns.Spec.Set(wasSpec)
+	M.Dungeon, state.target = wasDungeon, wasTarget
+	for i = #ns.db.log, 1, -1 do
+		if ns.db.log[i]:find("Spec: ", 1, true) or ns.db.log[i]:find("Boss fight ", 1, true) then
+			table.remove(ns.db.log, i)
+		end
+	end
+end
+
 -- Tank focus popup: as Resto in a group, your remembered tank in the party but not your focus.
 do
 	local wasExists, wasName, wasSpec = UnitExists, UnitName, ns.Spec.Setting()

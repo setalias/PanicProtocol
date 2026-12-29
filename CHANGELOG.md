@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- Blackmaw Hold, as a healer: Tremor Totem is one of your four from the door on, because the trash there fears too. On bosses that do not fear, Strength of Earth takes its place, and the Unbound Spirit asks for Fire Resistance Totem.
+- Blackmaw Hold's bosses, rares and trash are in the monster list.
+
 ### Fixed
 - Menu rows no longer flicker under the mouse.
 

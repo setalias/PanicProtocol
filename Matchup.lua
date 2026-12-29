@@ -1430,6 +1430,114 @@ function Matchup.ResetAilments()
 	ailAt = -100
 end
 
+-- -------------------------------------------------------------------- Blackmaw Hold
+-- Forever's own dungeons are not in the classic list. Names, creature IDs and ranks were checked
+-- against the Forever creature data, what they do comes from written dungeon guides (2026-12-29),
+-- UNVERIFIED in a fight. Same letters as MobData.lua.
+local BLACKMAW = 2974
+for id, letters in pairs({
+	[247195] = "TE", -- Withermaw: Intimidating Roar, 8 s group fear
+	[247206] = "CE", -- Impaan the Imprisoner
+	[247198] = "E", -- Bonesnout the Unbroken: stuns, no fear
+	[247231] = "CEf", -- Unbound Spirit: Fire Nova, Fireball
+	[247996] = "CEn", -- Clawbert: Lightning Bolt
+	[247207] = "E", -- Blackmaw Behemoth: stuns, no fear
+	[247209] = "CEn", -- Elder Shaman Bloodmane: Chain Lightning
+	[247234] = "TCE", -- Varrox Bleakhoof: Fear, Shadow Bolt Volley
+	[250027] = "PE", -- Blackmaw Headhunter: Poisoned Shot
+	[247237] = "E", -- Blackmaw Berserker
+	[255394] = "TE", -- Blackmaw Champion: Terrifying Roar
+	[247248] = "TCE", -- Legashi Summoner: Fear
+	[268864] = "DCE", -- Legashi Plaguebringer: its swarmers carry Dark Plague
+	[268865] = "D", -- Festering Swarmer
+	[258329] = "DE", -- Bloated Grizzly: Corpse Explosion
+	[269104] = "CE", -- Moontouched Wanderer
+	[250034] = "PE", -- Tunnelweb Matriarch
+	[247412] = "CE", -- Mopes
+	[269111] = "CEn", -- Gortek the Apprentice: Lightning Bolt
+}) do
+	if ns.MOB_DATA then
+		ns.MOB_DATA[id] = ns.MOB_DATA[id] or letters
+	end
+end
+if ns.DUNGEON_DATA then
+	ns.DUNGEON_DATA[BLACKMAW] = ns.DUNGEON_DATA[BLACKMAW] or "T"
+end
+
+-- A healer's totems for a dungeon, by map ID. The game hides which monster you fight in there, so
+-- the monster list alone never answers a fear; and Tremor has to stand before the fear lands.
+-- always: from the door on, trash included. boss: in place of always while that boss fight runs
+-- (encounter ID). An empty list: your party's own four.
+local HEALER_DUNGEON = {
+	[BLACKMAW] = {
+		always = { "Tremor Totem" }, -- Champions and Summoners fear, and so do two bosses
+		boss = {
+			[3315] = { "Tremor Totem" }, -- Withermaw
+			[3316] = { "Tremor Totem" }, -- Impaan the Imprisoner (one guide lists a group fear)
+			[3322] = {}, -- Bonesnout the Unbroken
+			[3323] = {}, -- Blackmaw Behemoth and Clawbert
+			[3327] = {}, -- Elder Shaman Bloodmane
+			[3334] = { "Tremor Totem" }, -- Varrox Bleakhoof
+			[3336] = { "Fire Resistance Totem" }, -- Unbound Spirit: Fire Nova on the whole group
+		},
+	},
+}
+local encounter -- the boss fight running now (encounter ID), or nil
+
+-- The healer strip p with this dungeon's totems first, each in place of the one of its element.
+function Matchup.WithDungeon(p, known)
+	local map = Matchup.Dungeon()
+	local plan = map and HEALER_DUNGEON[map]
+	if not (p and plan) or (ns.db and ns.db.hud.mobData == false) then
+		return p
+	end
+	known = known or Matchup.Known
+	local totems, taken = {}, {}
+	for _, name in ipairs(encounter and plan.boss[encounter] or plan.always) do
+		-- No stand-ins: a totem you lack, or someone else keeps up, leaves your party's in place.
+		if known(name) and not Matchup.IsCovered(name) then
+			taken[TOTEM_ELEMENT[name]] = true
+			totems[#totems + 1] = name
+		end
+	end
+	if #totems == 0 then
+		return p
+	end
+	for _, pick in ipairs(p.totems or {}) do
+		local name = pick and Matchup.Pick(pick, known)
+		local element = name and TOTEM_ELEMENT[name]
+		if element and not taken[element] then
+			taken[element] = true
+			totems[#totems + 1] = name
+		end
+	end
+	local out = setmetatable({}, { __index = p })
+	out.totems = totems
+	return out
+end
+
+local function SetEncounter(id)
+	if id == encounter then
+		return
+	end
+	encounter = id
+	if ns.HUD and ns.HUD.Relayout then
+		ns.HUD.Relayout() -- (clickable tiles hold their spots in a fight; the glow still follows)
+	end
+end
+ns.On("ENCOUNTER_START", function(_, id)
+	if type(id) == "number" and not ns.IsSecret(id) then
+		ns.Log("Boss fight " .. id .. " started")
+		SetEncounter(id)
+	end
+end)
+ns.On("ENCOUNTER_END", function()
+	SetEncounter(nil)
+end)
+ns.On("PLAYER_ENTERING_WORLD", function()
+	SetEncounter(nil)
+end)
+
 -- A healer's strip with the cleansing totems for what is on your group put first.
 function Matchup.WithCleansing(p, ail, known)
 	if not (p and ail) then
@@ -1544,6 +1652,9 @@ function Matchup.Current()
 			heal = Matchup.HealerTotems(heal, enemy, enemyKey)
 		elseif player then
 			heal = Matchup.HealerTotems(heal, Matchup.Profile(player), player)
+		end
+		if not player then
+			heal = Matchup.WithDungeon(heal)
 		end
 		Matchup.LogHealerSource(foe, heal, player)
 		heal = Matchup.WithCleansing(heal, Matchup.Ailments())
