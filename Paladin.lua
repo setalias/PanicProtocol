@@ -1169,6 +1169,7 @@ function Paladin.Place()
 	ns.HealthCue.Place()
 	ns.ManaCue.Place()
 	ns.FoodCue.Place()
+	ns.SleepCue.Place()
 	ns.FightAlerts.Place()
 end
 Paladin.ApplyScales = Paladin.Place
@@ -1225,8 +1226,10 @@ local function SetMode(new)
 	ns.ManaCue.SetUnlocked(new == "unlocked")
 	ns.ManaCue.Preview(new == "test" and 0.22 or nil)
 	ns.FoodCue.SetUnlocked(new == "unlocked")
+	ns.SleepCue.SetUnlocked(new == "unlocked")
 	ns.FightAlerts.SetUnlocked(new == "unlocked")
 	ns.FoodCue.Preview(new == "test" or nil)
+	ns.SleepCue.Preview(new == "test" or nil)
 	local unlocked = new == "unlocked"
 	for _, p in pairs(popups) do
 		p:SetUnlocked(unlocked)
@@ -1275,6 +1278,7 @@ function Paladin.ResetSpots()
 	ns.db.health.point = nil
 	ns.db.mana.point = nil
 	ns.db.food.point = nil
+	ns.db.sleep.point = nil
 	ns.db.breakFree.point = nil
 	ns.db.newEnemy.point = nil
 	Paladin.Place()

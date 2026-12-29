@@ -1068,6 +1068,39 @@ local function BuildFood(page)
 	end, Percent)
 end
 
+-- The Paladin's sleeping bag popup (asked 2026-12-29).
+local function BuildSleep(page)
+	KeepLock(page:Buttons({
+		{ L["Unlock"], 100, ToggleLock },
+		{ L["Reset spot"], 100, function()
+			ns.SleepCue.Reset()
+		end },
+		{ L["Preview"], 100, function()
+			ns.SleepCue.Preview(not ns.SleepCue.Preview())
+		end },
+	}))
+	page:Section(L["Sleeping bag"])
+	page:Text(L["Between fights, while you carry the bag and still level. Click the popup to use the bag."], 11)
+	page:Check(L["Show it"], L["Pops up when the sleeping bag's buff has 5 minutes left, and when it is gone."], function()
+		return ns.db.sleep.enabled ~= false
+	end, function(v)
+		ns.db.sleep.enabled = v and true or false
+		ns.SleepCue.Refresh()
+	end)
+	page:Check(L["In cities and inns too"], nil, function()
+		return ns.db.sleep.resting == true
+	end, function(v)
+		ns.db.sleep.resting = v and true or false
+		ns.SleepCue.Refresh()
+	end)
+	page:Slider(L["Size"], nil, 0.5, 2.5, 0.05, function()
+		return ns.db.sleep.scale or 1
+	end, function(v)
+		ns.db.sleep.scale = Round(v)
+		ns.SleepCue.Place()
+	end, Percent)
+end
+
 local function BuildStorm(page)
 	page:Section(L["Stormstrike"])
 	page:Toggle("enabled", L["Stormstrike cue"], L["Shows while Stormstrike is on your target, so you shock next."],
@@ -1418,6 +1451,8 @@ local PALADIN_PAGES = {
 	{ key = "mana", label = L["Low mana"], subtitle = L["Your mana percent when it runs low."],
 		build = BuildMana },
 	{ key = "food", label = L["Food buff"], subtitle = L["Well Fed gone? One click eats."], build = BuildFood },
+	{ key = "sleep", label = L["Sleeping bag"], subtitle = L["Its experience buff running out or gone."],
+		build = BuildSleep },
 	{ key = "alerts", label = L["Fight alerts"], subtitle = L["Break free with your trinket, a new enemy joining."],
 		build = BuildFightAlerts },
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Paladin: a popup for the sleeping bag's experience buff, between fights. It comes up with a countdown when the buff has 5 minutes left, and glows once the buff is gone. Click it to use the bag, right click to dismiss. Settings > Sleeping bag.
+
 ## 0.9.4
 
 ### Added

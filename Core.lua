@@ -109,6 +109,12 @@ ns.DEFAULTS = {
 		scale = 1,
 		point = nil, -- default: right of the tracking popup
 	},
+	sleep = {
+		enabled = true, -- Paladin: the sleeping bag's buff has 5 minutes left, or is gone (2026-12-29)
+		resting = false, -- also in cities and inns
+		scale = 1,
+		point = nil, -- default: right of the food popup
+	},
 	tank = {
 		enabled = true, -- Restoration in a group: your focus is gone, one click focuses your tank (2026-12-19)
 		scale = 1,

@@ -51,6 +51,7 @@ ManaCue.lua
 TrackingCue.lua
 HerbRing.lua
 FoodCue.lua
+SleepCue.lua
 AnkhCue.lua
 TankCue.lua
 FightAlerts.lua

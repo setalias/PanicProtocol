@@ -486,6 +486,80 @@ do
 	Fire("PLAYER_REGEN_ENABLED")
 end
 
+-- The sleeping bag's buff: a warning 5 minutes before it ends and once it is gone (2026-12-29).
+do
+	local SC = ns.SleepCue
+	local frame, button = _G.PanicProtocolSleep, _G.PanicProtocolSleepClick
+	frame.GetCenter = function() return 596, 600 end
+	local wasCount, wasBuffs, wasLevel, wasResting = C_Item.GetItemCount, buffs, _G.UnitLevel, _G.IsResting
+	local bags, level, resting = 1, 34, false
+	C_Item.GetItemCount = function(id) return id == 211527 and bags or 0 end
+	_G.UnitLevel = function() return level end
+	_G.IsResting = function() return resting end
+	state.combat = false
+	state.now = state.now + 10
+	local function Rested(left)
+		buffs = { { name = "Well-Rested", spellId = 429959, expirationTime = state.now + left } }
+		SC.Refresh()
+	end
+	Rested(7200)
+	Check("sleeping bag: buff fresh -> no popup", SC.want == nil and not button.shown)
+	Rested(301)
+	Check("sleeping bag: just over 5 minutes left -> no popup", SC.want == nil)
+	Rested(299)
+	Check("sleeping bag: under 5 minutes -> popup, click uses the bag", SC.want == "ending" and frame.shown
+		and button.shown and button:GetAttribute("item") == "item:211527")
+	state.combat = true
+	Fire("PLAYER_REGEN_DISABLED")
+	SC.Refresh()
+	Check("sleeping bag: never in a fight", SC.want == nil and not button.shown)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Check("sleeping bag: back after the fight", SC.want == "ending")
+	SC.Dismiss()
+	Check("sleeping bag: right click sends the countdown away", SC.want == nil)
+	buffs = {}
+	SC.Refresh()
+	Check("sleeping bag: gone -> warns again", SC.want == "gone" and button.shown)
+	SC.Dismiss()
+	state.now = state.now + 3600
+	SC.Refresh()
+	Check("sleeping bag: gone and dismissed -> stays away", SC.want == nil)
+	Rested(7200)
+	buffs = {}
+	SC.Refresh()
+	Check("sleeping bag: renewed since -> warns again", SC.want == "gone")
+	buffs = { { name = "Resting", spellId = 1331671, expirationTime = 0 } }
+	SC.Refresh()
+	Check("sleeping bag: lying on it -> quiet", SC.want == nil)
+	buffs = {}
+	resting = true
+	SC.Refresh()
+	Check("sleeping bag: quiet in an inn", SC.want == nil)
+	ns.db.sleep.resting = true
+	SC.Refresh()
+	Check("sleeping bag: in an inn when asked", SC.want == "gone")
+	ns.db.sleep.resting, resting = false, false
+	bags = 0
+	SC.Refresh()
+	Check("sleeping bag: none in the bags -> quiet", SC.want == nil)
+	bags, level = 1, 60
+	SC.Refresh()
+	Check("sleeping bag: level 60 -> quiet", SC.want == nil)
+	level = 34
+	buffs = { { name = T.SECRET, spellId = T.SECRET } }
+	SC.Refresh()
+	Check("sleeping bag: hidden buffs -> no false alarm", SC.want == nil)
+	ns.db.sleep.enabled = false
+	buffs = {}
+	SC.Refresh()
+	Check("sleeping bag: off -> quiet", SC.want == nil)
+	ns.db.sleep.enabled = true
+	Check("sleeping bag: preview, and back", SC.Preview(true) == true and frame.shown and SC.Preview(nil) == false)
+	C_Item.GetItemCount, buffs, _G.UnitLevel, _G.IsResting = wasCount, wasBuffs, wasLevel, wasResting
+	SC.Refresh()
+end
+
 -- Dying takes everything: the popups ask again once alive.
 buffs = {}
 Fire("PLAYER_DEAD")
@@ -525,7 +599,7 @@ SlashCmdList.PANICPROTOCOL("reset")
 SlashCmdList.PANICPROTOCOL("vs rogue") -- a Shaman command: only the help answers
 SlashCmdList.PANICPROTOCOL("options")
 Check("paladin settings window opens", _G.PanicProtocolSettings ~= nil)
-for _, key in ipairs({ "general", "commands", "seal", "upkeep", "strikes", "health", "mana", "food", "alerts" }) do
+for _, key in ipairs({ "general", "commands", "seal", "upkeep", "strikes", "health", "mana", "food", "sleep", "alerts" }) do
 	ns.Options.Open(key)
 end
 local pages = ns.Options.pages
