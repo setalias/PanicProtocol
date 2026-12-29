@@ -4,7 +4,8 @@
 
 ### Added
 - Blackmaw Hold, as a healer: Tremor Totem is one of your four from the door on, because the trash there fears too. On bosses that do not fear, Strength of Earth takes its place, and the Unbound Spirit asks for Fire Resistance Totem.
-- Blackmaw Hold's bosses, rares and trash are in the monster list.
+- The Shaper's Terrace, as a healer: Tremor Totem from the door on, and on each boss the resistance or cleansing totem that answers it (Frost Resistance on Snowtalon, Poison Cleansing on Venomridge and Vitrix, and so on).
+- The bosses and notable monsters of both dungeons are in the monster list.
 
 ### Fixed
 - Menu rows no longer flicker under the mouse.

@@ -1430,11 +1430,11 @@ function Matchup.ResetAilments()
 	ailAt = -100
 end
 
--- -------------------------------------------------------------------- Blackmaw Hold
+-- -------------------------------------------------------------------- Forever's own dungeons
 -- Forever's own dungeons are not in the classic list. Names, creature IDs and ranks were checked
 -- against the Forever creature data, what they do comes from written dungeon guides (2026-12-29),
 -- UNVERIFIED in a fight. Same letters as MobData.lua.
-local BLACKMAW = 2974
+local BLACKMAW, SHAPERS = 2974, 3001
 for id, letters in pairs({
 	[247195] = "TE", -- Withermaw: Intimidating Roar, 8 s group fear
 	[247206] = "CE", -- Impaan the Imprisoner
@@ -1455,6 +1455,22 @@ for id, letters in pairs({
 	[250034] = "PE", -- Tunnelweb Matriarch
 	[247412] = "CE", -- Mopes
 	[269111] = "CEn", -- Gortek the Apprentice: Lightning Bolt
+	-- The Shaper's Terrace
+	[253201] = "TE", -- Titanosaur: Terrifying Roar
+	[262297] = "Er", -- Snowtalon: Frost Nova, Howling Blast
+	[261974] = "Ef", -- Cinder: Radiating Heat
+	[261813] = "PEn", -- Venomridge: Poison Bolt Volley
+	[262081] = "En", -- Bolt: Chain Lightning
+	[261812] = "En", -- Thunderhoof: Shock, Chain Lightning, Lightning Cloud
+	[272561] = "PEn", -- Vitrix: Poison Shock, Leech Poison
+	[253218] = "Er", -- Izha'Rel: Frost Shock
+	[261811] = "Ef", -- Tor'Rel: Fiery Talons
+	[262127] = "E", -- Direhorn Matriarch
+	[261809] = "E", -- Nanaya: fire, frost or nature, by the crystals she takes
+	[261749] = "TE", [261752] = "TE", -- Devilsaur: Terrifying Roar
+	[261750] = "TE", -- Tyranosaur: Terrifying Roar
+	[261779] = "HCEf", -- Tar Walker: Burning Tar, Renew
+	[261773] = "DE", -- Tar Lurker: Black Sludge
 }) do
 	if ns.MOB_DATA then
 		ns.MOB_DATA[id] = ns.MOB_DATA[id] or letters
@@ -1462,6 +1478,7 @@ for id, letters in pairs({
 end
 if ns.DUNGEON_DATA then
 	ns.DUNGEON_DATA[BLACKMAW] = ns.DUNGEON_DATA[BLACKMAW] or "T"
+	ns.DUNGEON_DATA[SHAPERS] = ns.DUNGEON_DATA[SHAPERS] or "T"
 end
 
 -- A healer's totems for a dungeon, by map ID. The game hides which monster you fight in there, so
@@ -1479,6 +1496,22 @@ local HEALER_DUNGEON = {
 			[3327] = {}, -- Elder Shaman Bloodmane
 			[3334] = { "Tremor Totem" }, -- Varrox Bleakhoof
 			[3336] = { "Fire Resistance Totem" }, -- Unbound Spirit: Fire Nova on the whole group
+		},
+	},
+	-- Frost Resistance takes the fire slot, Fire Resistance the water slot, Nature the air slot.
+	[SHAPERS] = {
+		always = { "Tremor Totem" }, -- Devilsaurs and Tyranosaurs fear
+		boss = {
+			[3498] = { "Tremor Totem" }, -- Titanosaur
+			[3499] = { "Fire Resistance Totem", "Frost Resistance Totem" }, -- Izha'Rel and Tor'Rel
+			[3500] = { "Nature Resistance Totem" }, -- Thunderhoof
+			[3501] = { "Poison Cleansing Totem", "Nature Resistance Totem" }, -- Venomridge
+			[3502] = {}, -- Nanaya: her school changes, the hits on your group decide
+			[3503] = { "Fire Resistance Totem" }, -- Cinder
+			[3505] = { "Nature Resistance Totem" }, -- Bolt
+			[3507] = {}, -- Direhorn Matriarch
+			[3597] = { "Frost Resistance Totem" }, -- Snowtalon
+			[3600] = { "Poison Cleansing Totem", "Nature Resistance Totem" }, -- Vitrix
 		},
 	},
 }

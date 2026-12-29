@@ -2484,6 +2484,29 @@ do
 	ns.db.hud.mobData = true
 	map = 289
 	Is("another dungeon is left alone", false, false)
+	-- The Shaper's Terrace: every boss's own four, one per element.
+	map = 3001
+	for _, n in ipairs({ "Frost Resistance Totem", "Nature Resistance Totem", "Poison Cleansing Totem" }) do
+		IDS[n] = IDS[n] or (82000 + #n)
+		state.known[n] = true
+	end
+	Is("Shaper's Terrace trash: Tremor", true, false)
+	for id, want in pairs({
+		[3498] = { "Tremor" }, [3499] = { "Fire Resistance", "Frost Resistance", "Strength of Earth" },
+		[3500] = { "Nature Resistance", "Mana Spring" }, [3501] = { "Poison Cleansing", "Nature Resistance" },
+		[3502] = { "Strength of Earth", "Mana Spring" }, [3503] = { "Fire Resistance", "Searing" },
+		[3505] = { "Nature Resistance", "Mana Spring" }, [3507] = { "Strength of Earth", "Mana Spring" },
+		[3597] = { "Frost Resistance", "Mana Spring" }, [3600] = { "Poison Cleansing", "Nature Resistance" },
+	}) do
+		Fire("ENCOUNTER_START", id)
+		local list = Now()
+		local good = select(2, list:gsub(",", "")) == 3 and (id == 3498 or not list:find("Tremor", 1, true))
+		for _, name in ipairs(want) do
+			good = good and list:find(name, 1, true) ~= nil
+		end
+		Check("Shaper's Terrace boss " .. id, good or print_real(list))
+		Fire("ENCOUNTER_END", id)
+	end
 	Check("Withermaw is known to fear", ns.MOB_DATA[247195]:find("T") ~= nil)
 	state.known["Tremor Totem"], state.known["Fire Resistance Totem"] = nil, nil
 	ns.Spec.Set(wasSpec)
