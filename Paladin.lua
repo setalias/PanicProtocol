@@ -1630,6 +1630,41 @@ local function SwapArt()
 end
 
 -- Dresses a game-drawn slot: the seal to press, the echo's stack number, its 15 seconds.
+-- A bar the game fills by an aura's stacks, empty under 3 and whole at 3, with the given
+-- texture as its fill. True when the game took it.
+local function StackBar(button, texture, r, g, b, a)
+	local bar = CreateFrame("StatusBar", nil, button)
+	bar:SetAllPoints(button)
+	bar:SetStatusBarTexture(texture)
+	if r then
+		bar:SetStatusBarColor(r, g, b, a)
+	end
+	bar:SetMinMaxValues(2, 3)
+	bar:SetValue(2)
+	local ok = type(button.SetApplicationBar) == "function"
+		and pcall(button.SetApplicationBar, button, bar, { minApplications = 2, maxApplications = 3 })
+	if not ok then
+		bar:Hide()
+	end
+	return ok and true or false
+end
+
+-- The glow of the swap out: a slot of its own for the same echo, so the game shows it at the
+-- third stack too and we only fade it away once you have swapped.
+local function DressGlow(button)
+	local holder = twist.holders[1]
+	button:ClearAllPoints()
+	button:SetAllPoints(holder.glowGame)
+	pcall(button.SetMouseClickEnabled, button, false)
+	pcall(button.EnableMouseMotion, button, false)
+	local theirs = button:CreateTexture(nil, "BACKGROUND")
+	theirs:SetSize(1, 1)
+	theirs:SetPoint("CENTER")
+	theirs:SetAlpha(0)
+	pcall(button.SetIcon, button, theirs)
+	StackBar(button, "Interface\\AddOns\\" .. ns.ADDON .. "\\media\\glow.tga", 1, 0.82, 0.43, 0.5)
+end
+
 local function DressEcho(i)
 	return function(button)
 		local holder, size = twist.holders[i], TWIST.size
@@ -1645,6 +1680,18 @@ local function DressEcho(i)
 		-- the echo's own icon into the texture it is given (seen 2026-12-29: the way back showed
 		-- Seal of Righteousness, the echo's icon), so it gets a hidden one and ours stays.
 		icon:SetTexture(i == 1 and SwapArt() or Texture(TWIST[i].press, "seal"))
+		-- The swap out is shown by your real stacks (asked 2026-12-30: "can't you read the buff
+		-- stack on me instead"). We may not read them in a fight, but the game fills a bar by
+		-- them: a bar from 2 to 3 stacks whose fill is the icon is empty until the third stack
+		-- and whole at it. Our swing count, which also counted misses, is only the fallback.
+		local real = false
+		if i == 1 then
+			real = StackBar(button, SwapArt())
+			twist.real = real
+			if real then
+				icon:Hide()
+			end
+		end
 		local theirs = button:CreateTexture(nil, "BACKGROUND")
 		theirs:SetSize(1, 1)
 		theirs:SetPoint("CENTER")
@@ -1657,7 +1704,11 @@ local function DressEcho(i)
 		cd:SetReverse(true)
 		cd:SetSwipeColor(0, 0, 0, 0.45)
 		pcall(cd.SetHideCountdownNumbers, cd, true) -- one number: the stacks
-		pcall(button.SetDurationCooldown, button, cd)
+		if real then
+			cd:Hide() -- (a sweep over an icon that is not there yet would show as a dark square)
+		else
+			pcall(button.SetDurationCooldown, button, cd)
+		end
 		local texts = CreateFrame("Frame", nil, button)
 		texts:SetAllPoints(button)
 		texts:SetFrameLevel(cd:GetFrameLevel() + 2)
@@ -1667,7 +1718,7 @@ local function DressEcho(i)
 		count:SetTextColor(1, 0.86, 0.35)
 		count:SetAlpha(0) -- (asked 2026-12-29: "no need for a number"; the game still gets its text)
 		pcall(button.SetApplicationCount, button, count)
-		if i == 1 then
+		if i == 1 and not real then
 			-- The swap's glow sits on the game-drawn button itself, so it can never be there
 			-- before the icon is (reported 2026-12-30: "often the halo glow will show up before
 			-- the swap aura button does"). RefreshTwist turns it on at 3 and off on the swap.
@@ -1702,6 +1753,11 @@ local function BuildEchoes()
 		return
 	end
 	twist.sig = sig
+	twist.real = false
+	if twist.glowContainer then
+		twist.glowContainer:Hide()
+		twist.glowContainer = nil
+	end
 	for i, holder in ipairs(twist.holders) do
 		if twist.containers[i] then
 			twist.containers[i]:Hide()
@@ -1723,6 +1779,22 @@ local function BuildEchoes()
 				})
 				if okS then
 					twist.containers[i] = c
+					if i == 1 and twist.real then
+						local okG, g = pcall(CreateFrame, "AuraContainer", nil, holder.glowGame, "CustomAuraContainerTemplate")
+						if okG and type(g) == "table" and type(g.AddAuraSlot) == "function" then
+							g:SetPoint("TOPLEFT", holder.glowGame, "TOPLEFT")
+							g:SetUnit("player")
+							if pcall(g.AddAuraSlot, g, "echoGlow", "HELPFUL|PLAYER", {
+								candidateFilters = { includeSpellIDs = { [TWIST[1].echo] = true } },
+								initializeFrame = DressGlow,
+							}) then
+								twist.glowContainer = g
+							end
+						end
+					end
+					if i == 1 then
+						Trace("seal swap shown by " .. (twist.real and "your real stacks" or "a count of your swings"))
+					end
 				else
 					ns.Log("Seal swap slot failed: " .. tostring(err))
 				end
@@ -1743,6 +1815,7 @@ local function RefreshTwist()
 	for i, holder in ipairs(twist.holders) do
 		if not Locked() then
 			holder.game:SetShown(on)
+			holder.glowGame:SetShown(on and i == 1)
 		end
 		holder.preview:SetShown(not live and i == 1)
 		holder.preview:SetTexture(SwapArt())
@@ -1759,6 +1832,12 @@ local function RefreshTwist()
 		local show = Ripe(i)
 		if i == 2 then
 			show = not (seal and seal.name == TWIST[2].press)
+		elseif twist.real then
+			show = true -- (the game shows the icon at the third stack and takes it away when spent)
+		end
+		if i == 1 then
+			-- The glow goes once you have swapped; the button stays till the stacks are spent.
+			holder.glowGame:SetAlpha((seal and seal.name == TWIST[1].press) and 0 or 1)
 		end
 		-- Half see-through, glow and all (asked 2026-12-30: "make the swap seal icons 50%
 		-- opacity"); plain while you move it.
@@ -1919,6 +1998,9 @@ function Paladin.Build()
 		holder.ring:SetAlpha(0.5)
 		holder.ring:Hide()
 		holder.glows = {}
+		holder.glowGame = CreateFrame("Frame", nil, holder)
+		holder.glowGame:SetPoint("CENTER")
+		holder.glowGame:SetSize(TWIST.size * 1.7, TWIST.size * 1.7)
 		twist.holders[i] = holder
 	end
 	tw:SetScript("OnDragStart", tw.StartMoving)

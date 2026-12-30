@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- Paladin: the seal swap button follows your real echo stacks, so it no longer comes up early after a miss.
+
 ### Fixed
 - The new enemy alert shows the enemy's class icon again. It showed the same icon for every class.
 

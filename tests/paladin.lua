@@ -869,7 +869,9 @@ do
 			f.SetUnit = function(self, unit) self.unit = unit end
 			f.AddAuraSlot = function(self, key, filter, opts)
 				slots[#slots + 1] = { key = key, filter = filter, ids = opts.candidateFilters.includeSpellIDs, unit = self.unit }
-				opts.initializeFrame(wasCreate("Frame"))
+				local button = wasCreate("Frame")
+				button.SetApplicationBar = function(_, bar, o) slots[#slots].bar, slots[#slots].range = bar, o end
+				opts.initializeFrame(button)
 			end
 		end
 		return f
@@ -882,8 +884,12 @@ do
 	Tick()
 	Check("swap: on with both seals", P.Twisting() == true)
 	Check("swap: the reminder offers Seal of Command, not the last one cast", P.Want("seal") == "Seal of Command")
-	Check("swap: two game-drawn slots on your buffs", #slots == 2 and slots[1].ids[1311703] and slots[2].ids[1311704]
+	Check("swap: two game-drawn slots on your buffs", #slots == 3 and slots[1].ids[1311703] and slots[3].ids[1311704]
 		and slots[1].filter == "HELPFUL|PLAYER" and slots[1].unit == "player")
+	Check("swap: the icon and its glow are bars the game fills at the third real stack", slots[1].bar ~= nil
+		and slots[1].range.minApplications == 2 and slots[1].range.maxApplications == 3
+		and slots[2].key == "echoGlow" and slots[2].ids[1311703] and slots[2].range.maxApplications == 3
+		and slots[3].bar == nil)
 	local tw = P.State().twist
 	_G.PanicProtocolPaladinTwist.GetCenter = function() return 700, 500 end
 	state.target = true
@@ -896,18 +902,18 @@ do
 	Fire("PLAYER_SWING")
 	Fire("PLAYER_SWING")
 	Tick()
-	Check("swap: two echoes, not yet", P.SwapNow(1) == false and tw.holders[1].alphaSet == 0)
+	Check("swap: the game decides when the icon shows, ours only stays out of the way",
+		tw.holders[1].alphaSet == 0.5 and tw.holders[1].glowGame.alphaSet == 1)
 	Fire("PLAYER_SWING")
 	Tick()
 	Check("swap: three echoes of Command: swap to Righteousness glows", P.SwapNow(1) == true
-		and tw.holders[1].alphaSet == 0.5 and tw.holders[1].glows[1].shown and not tw.holders[1].ring.shown)
+		and tw.holders[1].alphaSet == 0.5 and tw.holders[1].glowGame.alphaSet == 1 and not tw.holders[1].ring.shown)
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t2", 21084)
 	Tick()
 	Check("swap: swapped, the glow goes and the button stays", P.SwapNow(1) == false
-		and not tw.holders[1].glows[1].shown and tw.holders[1].alphaSet == 0.5)
+		and tw.holders[1].glowGame.alphaSet == 0 and tw.holders[1].alphaSet == 0.5)
 	Fire("PLAYER_SWING")
 	Tick()
-	Check("swap: the hit spent the stacks, the button goes", tw.holders[1].alphaSet == 0)
 	Check("swap: stacks spent, Righteousness up: the way back to Command shows", P.SwapNow(2) == true
 		and tw.holders[2].alphaSet == 0.5)
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t3", 20375)
