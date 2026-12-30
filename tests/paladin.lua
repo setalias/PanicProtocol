@@ -913,6 +913,8 @@ do
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t3", 20375)
 	Tick()
 	Check("swap: back on Command, its symbol goes at once", tw.holders[2].alphaSet == 0)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t4", 21084)
+	Tick()
 	state.now = state.now + 16
 	Check("swap: echoes run out after 15 s", P.SwapNow(2) == false)
 	ns.db.paladin.twist.enabled = false
