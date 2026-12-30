@@ -79,12 +79,13 @@ local SOLO_AURA = "Retribution Aura"
 -- Seal swapping with the Unsealed Wrath talent (asked 2026-12-29: "I need a switch reminder since
 -- there's so much stack management"). Your hits with a seal up store up to 3 echoes of it for
 -- 15 seconds; a hit with the other seal up spends them. With a slow weapon: build 3 with the
--- main seal, swap to the other, swap back as soon as it has 1. The echoes are buffs, hidden from
+-- main seal, swap to the other, build 3 there, swap back (the guide swaps back at 1; asked
+-- 2026-12-29: "no build up, only at 3 stacks"). The echoes are buffs, hidden from
 -- addons in a fight, so the game itself draws them here (an aura container, like the Shaman's
 -- Stormstrike cue): each slot shows while its echo is up, with the game's own stack number.
 local TWIST = { talent = 1310735, size = 36, gap = 8, lasts = 15,
 	{ echo = 1311703, has = "Seal of Command", press = "Seal of Righteousness", at = 3 },
-	{ echo = 1311704, has = "Seal of Righteousness", press = "Seal of Command", at = 1 } }
+	{ echo = 1311704, has = "Seal of Righteousness", press = "Seal of Command", at = 3 } }
 -- Icons for the preview when you do not know the spell yet (the classic client's files).
 local FALLBACK_ICON = { seal = 132325, aura = 135893, blessing = 135906, ["Judgement"] = 135959,
 	["Holy Strike"] = 626003, ["Hammer of Justice"] = 135963, ["Lay on Hands"] = 135928,
@@ -1477,6 +1478,7 @@ local function DressEcho(i)
 		count:SetFont("Fonts\\FRIZQT__.TTF", math.floor(size * 0.4), "THICKOUTLINE")
 		count:SetPoint("CENTER", button, "BOTTOMRIGHT", -size * 0.08, size * 0.12)
 		count:SetTextColor(1, 0.86, 0.35)
+		count:SetAlpha(0) -- (asked 2026-12-29: "no need for a number"; the game still gets its text)
 		pcall(button.SetApplicationCount, button, count)
 		if i == 2 then
 			-- The swap back shows on the seal popup's own spot and always glows: one echo is enough.
@@ -1496,7 +1498,7 @@ local function BuildEchoes()
 		return
 	end
 	local want = Twisting()
-	local sig = want and ("2" .. tostring(SwapArt()) .. tostring(Texture(TWIST[2].press, "seal"))) or "off"
+	local sig = want and ("3" .. tostring(SwapArt()) .. tostring(Texture(TWIST[2].press, "seal"))) or "off"
 	if twist.sig == sig then
 		return
 	end
@@ -1552,7 +1554,8 @@ local function RefreshTwist()
 		-- The swap icon is not there while you build: it comes up at 3 with its glow and goes
 		-- when you swap (2026-12-29: "I don't want to slowly fade the logo in, let's just show
 		-- it at 3 with the glow").
-		holder:SetAlpha((not on or i == 2 or now) and 1 or 0)
+		-- The same on the way back ("no build up, only at 3 stacks").
+		holder:SetAlpha((not on or now) and 1 or 0)
 		holder.ring:SetShown(i == 1 and (now or mode == "test") and true or false)
 	end
 end
