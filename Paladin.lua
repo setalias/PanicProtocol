@@ -79,13 +79,14 @@ local SOLO_AURA = "Retribution Aura"
 -- Seal swapping with the Unsealed Wrath talent (asked 2026-12-29: "I need a switch reminder since
 -- there's so much stack management"). Your hits with a seal up store up to 3 echoes of it for
 -- 15 seconds; a hit with the other seal up spends them. With a slow weapon: build 3 with the
--- main seal, swap to the other, build 3 there, swap back (the guide swaps back at 1; asked
--- 2026-12-29: "no build up, only at 3 stacks"). The echoes are buffs, hidden from
+-- main seal ("no build up, only at 3 stacks"), swap to the other, and once that hit has spent
+-- them swap back (2026-12-29: "after stack drop swap to command symbol": with Righteousness up
+-- no seal is missing, so nothing else would say so). The echoes are buffs, hidden from
 -- addons in a fight, so the game itself draws them here (an aura container, like the Shaman's
 -- Stormstrike cue): each slot shows while its echo is up, with the game's own stack number.
 local TWIST = { talent = 1310735, size = 36, gap = 8, lasts = 15,
 	{ echo = 1311703, has = "Seal of Command", press = "Seal of Righteousness", at = 3 },
-	{ echo = 1311704, has = "Seal of Righteousness", press = "Seal of Command", at = 3 } }
+	{ echo = 1311704, has = "Seal of Righteousness", press = "Seal of Command", at = 1 } }
 -- Icons for the preview when you do not know the spell yet (the classic client's files).
 local FALLBACK_ICON = { seal = 132325, aura = 135893, blessing = 135906, ["Judgement"] = 135959,
 	["Holy Strike"] = 626003, ["Hammer of Justice"] = 135963, ["Lay on Hands"] = 135928,

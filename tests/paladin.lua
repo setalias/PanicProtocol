@@ -870,11 +870,8 @@ do
 	Fire("PLAYER_SWING")
 	Tick()
 	Check("swap: the hit spent the stacks, the button goes", tw.holders[1].alphaSet == 0)
-	Check("swap: one echo of Righteousness: nothing yet", P.SwapNow(2) == false and tw.holders[2].alphaSet == 0)
-	Fire("PLAYER_SWING")
-	Fire("PLAYER_SWING")
-	Tick()
-	Check("swap: three echoes of Righteousness: time to go back", P.SwapNow(2) == true and tw.holders[2].alphaSet == 1)
+	Check("swap: stacks spent, Righteousness up: the way back to Command shows", P.SwapNow(2) == true
+		and tw.holders[2].alphaSet == 1)
 	state.now = state.now + 16
 	Check("swap: echoes run out after 15 s", P.SwapNow(2) == false)
 	ns.db.paladin.twist.enabled = false
