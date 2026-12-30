@@ -777,6 +777,92 @@ local function KeyRank(key)
 end
 Paladin.KeyRank = KeyRank
 
+-- The row's order is yours and fixed (asked 2026-12-29: "in the menu we can set what goes where
+-- and that's where it stays"). Until then it followed the keys on your bars, and the seal tile
+-- moved with whichever seal was up when the row was last laid out. The first order is the key
+-- order at that moment, kept from then on.
+local ROW_IDS = { "seal" }
+for _, name in ipairs(STRIP) do
+	ROW_IDS[#ROW_IDS + 1] = name
+end
+for _, id in ipairs({ "racial", "trinket13", "trinket14" }) do
+	ROW_IDS[#ROW_IDS + 1] = id
+end
+Paladin.ROW_IDS = ROW_IDS
+local orderReadyAt = math.huge -- (keys on your bars are read a moment after login)
+
+-- Every tile of the row in its place: your saved order, then any tile it does not name yet.
+function Paladin.RowOrder()
+	local valid, seen, out = {}, {}, {}
+	for _, id in ipairs(ROW_IDS) do
+		valid[id] = true
+	end
+	for _, id in ipairs(DB("strip").order or {}) do
+		if valid[id] and not seen[id] then
+			seen[id] = true
+			out[#out + 1] = id
+		end
+	end
+	for _, id in ipairs(ROW_IDS) do
+		if not seen[id] then
+			out[#out + 1] = id
+		end
+	end
+	return out
+end
+
+local function RowHidden(id)
+	local hide = DB("strip").hide
+	return hide and hide[id] == true or false
+end
+
+-- A tile's place in the row (1 is the left end), or "off" when you hid it.
+function Paladin.RowPlace(id)
+	if RowHidden(id) then
+		return "off"
+	end
+	local n = 0
+	for _, other in ipairs(Paladin.RowOrder()) do
+		if not RowHidden(other) then
+			n = n + 1
+		end
+		if other == id then
+			return n
+		end
+	end
+	return nil
+end
+
+-- Puts a tile at a place (a number, counted over the tiles not hidden) or hides it ("off").
+function Paladin.SetRowPlace(id, place)
+	local db = DB("strip")
+	db.hide = db.hide or {}
+	if place == "off" then
+		db.hide[id] = true
+		return
+	end
+	db.hide[id] = nil
+	local order, kept = Paladin.RowOrder(), {}
+	for _, other in ipairs(order) do
+		if other ~= id then
+			kept[#kept + 1] = other
+		end
+	end
+	-- Count places over the shown tiles only, so "3" is the third tile you see.
+	local at, n = #kept + 1, 0
+	for i, other in ipairs(kept) do
+		if not RowHidden(other) then
+			n = n + 1
+			if n == place then
+				at = i
+				break
+			end
+		end
+	end
+	table.insert(kept, at, id)
+	db.order = kept
+end
+
 -- The key shown on a tile of the row, or "".
 local function TileKey(icon, key)
 	if icon.trinketSlot then
@@ -797,7 +883,7 @@ local function LayoutStrip()
 	-- Your seal, with the time it has left (asked 2026-12-24: "add my seal with the
 	-- cooldown to this bar as well so I have a second overall look at it that's not in my face
 	-- but has the details"). No glow: the seal popup owns the missing-seal glow.
-	if DB("strip").seal ~= false and (Want("seal") or mode ~= "live") then
+	if DB("strip").seal ~= false and not RowHidden("seal") and (Want("seal") or mode ~= "live") then
 		local icon = strip.icons.seal
 		if not icon then
 			icon = ns.HUD.MakeTile("PanicProtocolPaladinStrip_Seal", size, strip.anchor)
@@ -818,7 +904,7 @@ local function LayoutStrip()
 	end
 	for i, name in ipairs(STRIP) do
 		local icon = strip.icons[name]
-		if Known(name) or (mode ~= "live" and i <= STRIP_PREVIEW) then
+		if (Known(name) or (mode ~= "live" and i <= STRIP_PREVIEW)) and not RowHidden(name) then
 			if not icon then
 				icon = ns.HUD.MakeTile("PanicProtocolPaladinStrip_" .. name:gsub("%s", ""), size, strip.anchor)
 				icon.frame:SetFrameStrata("MEDIUM")
@@ -841,13 +927,15 @@ local function LayoutStrip()
 	end
 	-- Then your racial and your on-use trinkets, like the Shaman's HUD.
 	local extras, wanted = {}, {}
-	local racial = mode == "live" and DB("strip").racial ~= false and ns.HUD.Racial() or nil
+	local racial = mode == "live" and DB("strip").racial ~= false and not RowHidden("racial") and ns.HUD.Racial() or nil
 	if racial then
 		extras[#extras + 1] = { key = racial }
 	end
 	if mode == "live" and DB("strip").trinket ~= false then
 		for _, t in ipairs(ns.HUD.Trinkets()) do
-			extras[#extras + 1] = { key = "trinket" .. t.slot, trinket = t }
+			if not RowHidden("trinket" .. t.slot) then
+				extras[#extras + 1] = { key = "trinket" .. t.slot, trinket = t }
+			end
 		end
 	end
 	for _, e in ipairs(extras) do
@@ -882,18 +970,45 @@ local function LayoutStrip()
 			icon.strip:Hide()
 		end
 	end
-	-- Ordered by their keys, ties kept in the order above.
 	local place = {}
 	for i, key in ipairs(strip.order) do
 		place[key] = i
 	end
-	table.sort(strip.order, function(a, b)
-		local ra, rb = KeyRank(TileKey(strip.icons[a], a)), KeyRank(TileKey(strip.icons[b], b))
-		if ra ~= rb then
-			return ra < rb
+	local function ID(key)
+		return key == racial and "racial" or key
+	end
+	local db = DB("strip")
+	if not db.order then
+		-- No order of yours yet: by their keys, ties kept in the order above...
+		table.sort(strip.order, function(a, b)
+			local ra, rb = KeyRank(TileKey(strip.icons[a], a)), KeyRank(TileKey(strip.icons[b], b))
+			if ra ~= rb then
+				return ra < rb
+			end
+			return place[a] < place[b]
+		end)
+		-- ...and that becomes your order, once the keys on your bars can be trusted.
+		if mode == "live" and Now() >= orderReadyAt then
+			local order = {}
+			for _, key in ipairs(strip.order) do
+				order[#order + 1] = ID(key)
+			end
+			db.order = order
+			db.order = Paladin.RowOrder()
 		end
-		return place[a] < place[b]
-	end)
+	else
+		local rank = {}
+		for i, id in ipairs(Paladin.RowOrder()) do
+			rank[id] = i
+		end
+		table.sort(strip.order, function(a, b)
+			local ra, rb = rank[ID(a)] or math.huge, rank[ID(b)] or math.huge
+			if ra ~= rb then
+				return ra < rb
+			end
+			return place[a] < place[b]
+		end)
+	end
 	-- Last, and only seen while it runs: your Judgement effect on the target.
 	if DB("strip").judged ~= false then
 		local icon = strip.icons.judged
@@ -1766,6 +1881,9 @@ function Paladin.Refresh()
 		ReadAuras()
 	end
 	ManaTick()
+	if not DB("strip").order and mode == "live" and Now() >= orderReadyAt and not Locked() then
+		LayoutStrip() -- (keeps the order from here on)
+	end
 	RefreshSeal(combat)
 	RefreshUpkeep("aura", combat)
 	RefreshUpkeep("blessing", combat)
@@ -1961,10 +2079,14 @@ ns.OnPaladin("TRAIT_CONFIG_UPDATED", function()
 end)
 
 ns.OnPaladin("PLAYER_REGEN_ENABLED", function()
+	LayoutStrip() -- (a change to the row made mid-fight lands now)
 	Paladin.Refresh()
 end)
 
 ns.OnPaladin("PLAYER_ENTERING_WORLD", function()
+	if orderReadyAt == math.huge then
+		orderReadyAt = Now() + 5
+	end
 	graceUntil = Now() + GRACE
 	Paladin.Refresh()
 end)

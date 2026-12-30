@@ -122,10 +122,34 @@ do
 	local wasFor = ns.Keybinds.For
 	local keys = { ["Judgement"] = "3", ["Holy Strike"] = "1", ["Hammer of Justice"] = "S2", ["Seal of Righteousness"] = "2" }
 	ns.Keybinds.For = function(name) return keys[name] or "" end
+	local kept = ns.db.paladin.strip.order
+	ns.db.paladin.strip.order = nil -- (no order of yours yet)
 	P.KeybindsChanged()
 	local order = table.concat(S.strip.order, ",")
-	Check("row follows the keys: " .. order, order:find("^Holy Strike,seal,Judgement,Hammer of Justice") ~= nil)
+	Check("first order follows the keys: " .. order, order:find("^Holy Strike,seal,Judgement,Hammer of Justice") ~= nil)
+	state.now = state.now + 6
+	Tick()
+	local saved = ns.db.paladin.strip.order
+	Check("and is kept as yours", type(saved) == "table" and saved[1] == "Holy Strike" and saved[2] == "seal")
+	-- From then on the keys do not move it, nor does the seal that is up.
+	keys["Holy Strike"], keys["Seal of Righteousness"] = "9", "8"
+	P.KeybindsChanged()
+	Check("fixed: new keys do not move the row", table.concat(S.strip.order, ","):find("^Holy Strike,seal,Judgement") ~= nil)
+	-- Your own order from the menu.
+	P.SetRowPlace("Judgement", 1)
+	P.Apply()
+	Check("menu: Judgement to place 1", S.strip.order[1] == "Judgement" and P.RowPlace("Judgement") == 1
+		and P.RowPlace("Holy Strike") == 2 and P.RowPlace("seal") == 3)
+	P.SetRowPlace("Holy Strike", "off")
+	P.Apply()
+	Check("menu: hidden tile leaves the row", P.RowPlace("Holy Strike") == "off" and S.strip.order[2] == "seal"
+		and not table.concat(S.strip.order, ","):find("Holy Strike"))
+	P.SetRowPlace("Holy Strike", 2)
+	P.Apply()
+	Check("menu: back at place 2", S.strip.order[2] == "Holy Strike" and P.RowPlace("seal") == 3)
+	Check("order names every tile once", #P.RowOrder() == #P.ROW_IDS)
 	ns.Keybinds.For = wasFor
+	ns.db.paladin.strip.order = kept
 	P.KeybindsChanged()
 end
 

@@ -1365,6 +1365,34 @@ local function BuildUpkeep(page)
 	BuildPurify(page)
 end
 
+-- The row's order: one dropdown per tile, its place from the left or hidden.
+local function BuildRowOrder(page)
+	local P = ns.Paladin
+	page:Section(L["Order"])
+	local names = { seal = L["Your seal"], racial = L["Racial"], trinket13 = L["Trinket slot"] .. " 1",
+		trinket14 = L["Trinket slot"] .. " 2" }
+	for n, id in ipairs(P.ROW_IDS) do
+		page:Dropdown(names[id] or ns.Loc(id), n == 1 and L["Each tile's place in the row, from the left. It stays where you put it. Tiles you do not have are skipped."] or nil, function()  -- luacheck: no max line length
+			local list, shown = { { "off", L["Hidden"] } }, 0
+			for _, other in ipairs(P.ROW_IDS) do
+				if P.RowPlace(other) ~= "off" or other == id then
+					shown = shown + 1
+				end
+			end
+			for i = 1, shown do
+				list[#list + 1] = { tostring(i), tostring(i) }
+			end
+			return list
+		end, function()
+			return tostring(P.RowPlace(id))
+		end, function(v)
+			P.SetRowPlace(id, tonumber(v) or "off")
+			PaladinApply()
+			page:Refresh()
+		end)
+	end
+end
+
 local function BuildStrikes(page)
 	PaladinButtons(page, { "strip" })
 	page:Section(L["Strikes"])
@@ -1430,6 +1458,7 @@ local function BuildStrikes(page)
 			ns.db.paladin.strip.pack = v and true or false
 			PaladinApply()
 		end)
+	BuildRowOrder(page)
 end
 
 local function BuildPaladinHealth(page)
