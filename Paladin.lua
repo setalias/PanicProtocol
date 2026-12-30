@@ -84,7 +84,7 @@ local SOLO_AURA = "Retribution Aura"
 -- no seal is missing, so nothing else would say so). The echoes are buffs, hidden from
 -- addons in a fight, so the game itself draws them here (an aura container, like the Shaman's
 -- Stormstrike cue): each slot shows while its echo is up, with the game's own stack number.
-local TWIST = { talent = 1310735, size = 36, gap = 8, lasts = 15,
+local TWIST = { talent = 1310735, size = 36, gap = 8, lasts = 15, alpha = 0.5,
 	{ echo = 1311703, has = "Seal of Command", press = "Seal of Righteousness", at = 3 },
 	{ echo = 1311704, has = "Seal of Righteousness", press = "Seal of Command", at = 1 } }
 -- Icons for the preview when you do not know the spell yet (the classic client's files).
@@ -1748,7 +1748,10 @@ local function RefreshTwist()
 		if i == 2 then
 			show = not (seal and seal.name == TWIST[2].press)
 		end
-		holder:SetAlpha((not on or show) and 1 or 0)
+		-- Half see-through, glow and all (asked 2026-12-30: "make the swap seal icons 50%
+		-- opacity"); plain while you move it.
+		local alpha = mode == "unlocked" and 1 or TWIST.alpha
+		holder:SetAlpha((not on or show) and alpha or 0)
 		holder.ring:SetShown(i == 1 and (now or mode == "test") and true or false)
 	end
 end
