@@ -1732,7 +1732,15 @@ local function RefreshTwist()
 		-- it at 3 with the glow").
 		-- The same on the way back ("no build up, only at 3 stacks"). Then (2026-12-29): "once I
 		-- swap remove glow, leave button; once stacks drop remove button".
-		holder:SetAlpha((not on or Ripe(i)) and 1 or 0)
+		-- The way back needs no count: the game shows its slot while an echo of the other seal
+		-- is up, and it is wanted exactly while your main seal is not. Once you cast the main
+		-- seal it goes (2026-12-29: "the command seal isn't disappearing after I swap to it").
+		local seal = Up("seal")
+		local show = Ripe(i)
+		if i == 2 then
+			show = not (seal and seal.name == TWIST[2].press)
+		end
+		holder:SetAlpha((not on or show) and 1 or 0)
 		holder.ring:SetShown(i == 1 and (now or mode == "test") and true or false)
 	end
 end

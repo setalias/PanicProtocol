@@ -910,6 +910,9 @@ do
 	Check("swap: the hit spent the stacks, the button goes", tw.holders[1].alphaSet == 0)
 	Check("swap: stacks spent, Righteousness up: the way back to Command shows", P.SwapNow(2) == true
 		and tw.holders[2].alphaSet == 1)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t3", 20375)
+	Tick()
+	Check("swap: back on Command, its symbol goes at once", tw.holders[2].alphaSet == 0)
 	state.now = state.now + 16
 	Check("swap: echoes run out after 15 s", P.SwapNow(2) == false)
 	ns.db.paladin.twist.enabled = false
