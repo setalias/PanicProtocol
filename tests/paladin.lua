@@ -870,6 +870,11 @@ do
 			f.AddAuraSlot = function(self, key, filter, opts)
 				slots[#slots + 1] = { key = key, filter = filter, ids = opts.candidateFilters.includeSpellIDs, unit = self.unit }
 				local button = wasCreate("Frame")
+				local made = button.CreateTexture
+				button.CreateTexture = function(...)
+					slots[#slots].textures = (slots[#slots].textures or 0) + 1
+					return made(...)
+				end
 				button.SetApplicationBar = function(_, bar, o) slots[#slots].bar, slots[#slots].range = bar, o end
 				opts.initializeFrame(button)
 			end
@@ -890,6 +895,8 @@ do
 		and slots[1].range.minApplications == 2 and slots[1].range.maxApplications == 3
 		and slots[2].key == "echoGlow" and slots[2].ids[1311703] and slots[2].range.maxApplications == 3
 		and slots[3].bar == nil)
+	Check("swap: no glow of its own on the swap out's button (it showed before the icon)",
+		slots[1].textures == 2 and slots[3].textures == 3)
 	local tw = P.State().twist
 	_G.PanicProtocolPaladinTwist.GetCenter = function() return 700, 500 end
 	state.target = true

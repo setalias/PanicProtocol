@@ -1730,7 +1730,7 @@ local function DressEcho(i)
 			glow:SetAlpha(0.5)
 			glow:Hide()
 			holder.glows[#holder.glows + 1] = glow
-		else
+		elseif i == 2 then
 			-- The swap back always glows while its seal is not up yet: one echo is enough.
 			local bloom = button:CreateTexture(nil, "BACKGROUND")
 			bloom:SetTexture("Interface\\AddOns\\" .. ns.ADDON .. "\\media\\glow.tga")
