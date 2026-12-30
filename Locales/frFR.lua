@@ -506,7 +506,7 @@ ns.AddLocale("frFR", {
 	["At the end of the row while it runs: the effect your Judgement left on the enemy and about how long it has."] = "Au bout de la rangée tant qu'il dure : l'effet de votre Jugement sur l'ennemi et à peu près le temps qu'il lui reste.",
 	["seal swap"] = "changement de sceau",
 	["Seal swapping"] = "Changement de sceau",
-	["With Unsealed Wrath: the seal to swap to shows beside your seal at 3 echo stacks, glowing. Click swaps. The swap back shows on your seal popup. The missing-seal reminder then always offers Seal of Command."] = "Avec Courroux descellé : le sceau vers lequel changer s'affiche à côté de votre sceau à 3 charges d'écho, en brillant. Un clic change de sceau. Le retour s'affiche sur votre icône de sceau. Le rappel de sceau manquant propose alors toujours Sceau d'autorité.",
+	["With Unsealed Wrath: the seal to swap to shows beside your seal at 3 echo stacks, glowing. Once the stacks are spent it turns into your main seal. Left click swaps out, right click swaps back. The missing-seal reminder then always offers Seal of Command."] = "Avec Courroux descellé : le sceau vers lequel changer s'affiche à côté de votre sceau à 3 charges d'écho, en brillant. Une fois les charges dépensées, il devient votre sceau principal. Clic gauche pour changer, clic droit pour revenir. Le rappel de sceau manquant propose alors toujours Sceau d'autorité.",
 	["rescue"] = "sauvetage",
 	["seal"] = "sceau",
 	["shows every cue until you run it again"] = "affiche tous les signaux jusqu'à la prochaine exécution",

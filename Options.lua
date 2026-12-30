@@ -1329,7 +1329,7 @@ local function BuildSeal(page)
 			PaladinApply()
 		end)
 	page:Section(L["Seal swapping"])
-	PaladinPiece(page, "twist", L["With Unsealed Wrath: the seal to swap to shows beside your seal at 3 echo stacks, glowing. Click swaps. The swap back shows on your seal popup. The missing-seal reminder then always offers Seal of Command."])  -- luacheck: no max line length
+	PaladinPiece(page, "twist", L["With Unsealed Wrath: the seal to swap to shows beside your seal at 3 echo stacks, glowing. Once the stacks are spent it turns into your main seal. Left click swaps out, right click swaps back. The missing-seal reminder then always offers Seal of Command."])  -- luacheck: no max line length
 end
 
 local function BuildPurify(page)

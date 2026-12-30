@@ -506,7 +506,7 @@ ns.AddLocale("esES", {
 	["At the end of the row while it runs: the effect your Judgement left on the enemy and about how long it has."] = "Al final de la fila mientras dura: el efecto que tu Sentencia dejó en el enemigo y más o menos cuánto le queda.",
 	["seal swap"] = "cambio de sello",
 	["Seal swapping"] = "Cambio de sello",
-	["With Unsealed Wrath: the seal to swap to shows beside your seal at 3 echo stacks, glowing. Click swaps. The swap back shows on your seal popup. The missing-seal reminder then always offers Seal of Command."] = "Con Cólera desatada: el sello al que cambiar aparece junto a tu sello con 3 acumulaciones de eco, brillando. Un clic cambia. La vuelta aparece en tu aviso de sello. El aviso de sello ausente ofrece entonces siempre Sello de orden.",
+	["With Unsealed Wrath: the seal to swap to shows beside your seal at 3 echo stacks, glowing. Once the stacks are spent it turns into your main seal. Left click swaps out, right click swaps back. The missing-seal reminder then always offers Seal of Command."] = "Con Cólera desatada: el sello al que cambiar aparece junto a tu sello con 3 acumulaciones de eco, brillando. Cuando se gastan las acumulaciones, pasa a ser tu sello principal. Clic izquierdo cambia, clic derecho vuelve. El aviso de sello ausente ofrece entonces siempre Sello de orden.",
 	["rescue"] = "rescate",
 	["seal"] = "sello",
 	["shows every cue until you run it again"] = "muestra todos los avisos hasta que lo ejecutes otra vez",

@@ -8,7 +8,7 @@
 - Paladin: a Purify popup while a poison or a disease is on you. Click cleanses you.
 - Paladin: Blessing of Freedom in the row, click casts it on yourself. Blessing of Protection joins the rescue buttons.
 - Paladin: the effect your Judgement left on the target shows at the end of the row with about how long it has.
-- Paladin: seal swapping with Unsealed Wrath. At 3 echo stacks a glowing swap icon comes up beside your seal, and a click swaps. The swap back to your main seal shows on the seal popup. The missing-seal reminder offers Seal of Command while you swap, not the last seal cast.
+- Paladin: seal swapping with Unsealed Wrath. At 3 echo stacks a glowing swap icon comes up beside your seal, and once the stacks are spent it turns into your main seal for the swap back. Left click swaps out, right click swaps back. The missing-seal reminder offers Seal of Command while you swap, not the last seal cast.
 - Paladin: alone with another aura on, your solo aura is offered (Retribution Aura until you choose one alone).
 
 ### Changed

@@ -851,9 +851,8 @@ do
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	local c1 = _G.PanicProtocolPaladinTwistClick
-	Check("swap: its click armed for the fight, the seal popup holds the way back", c1 ~= nil and c1.shown
-		and c1:GetAttribute("spell") == "Seal of Righteousness"
-		and S.popups.seal.click:GetAttribute("spell") == "Seal of Command")
+	Check("swap: its click armed for the fight, left out and right back", c1 ~= nil and c1.shown
+		and c1:GetAttribute("spell1") == "Seal of Righteousness" and c1:GetAttribute("spell2") == "Seal of Command")
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t1", 20375)
 	Fire("PLAYER_SWING")
 	Fire("PLAYER_SWING")

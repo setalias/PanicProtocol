@@ -1453,8 +1453,7 @@ end
 -- Dresses a game-drawn slot: the seal to press, the echo's stack number, its 15 seconds.
 local function DressEcho(i)
 	return function(button)
-		local holder = twist.holders[i]
-		local size = i == 2 and SIZE or TWIST.size
+		local holder, size = twist.holders[i], TWIST.size
 		button:ClearAllPoints()
 		button:SetAllPoints(holder)
 		pcall(button.SetMouseClickEnabled, button, false)
@@ -1490,7 +1489,7 @@ local function DressEcho(i)
 		count:SetAlpha(0) -- (asked 2026-12-29: "no need for a number"; the game still gets its text)
 		pcall(button.SetApplicationCount, button, count)
 		if i == 2 then
-			-- The swap back shows on the seal popup's own spot and always glows: one echo is enough.
+			-- The swap back always glows while its seal is not up yet: one echo is enough.
 			local bloom = button:CreateTexture(nil, "BACKGROUND")
 			bloom:SetTexture("Interface\\AddOns\\" .. ns.ADDON .. "\\media\\glow.tga")
 			bloom:SetVertexColor(1, 0.82, 0.43)
@@ -1507,7 +1506,7 @@ local function BuildEchoes()
 		return
 	end
 	local want = Twisting()
-	local sig = want and ("3" .. tostring(SwapArt()) .. tostring(Texture(TWIST[2].press, "seal"))) or "off"
+	local sig = want and ("4" .. tostring(SwapArt()) .. tostring(Texture(TWIST[2].press, "seal"))) or "off"
 	if twist.sig == sig then
 		return
 	end
@@ -1555,9 +1554,6 @@ local function RefreshTwist()
 			holder.game:SetShown(on)
 		end
 		holder.preview:SetShown(not live and i == 1)
-		if i == 2 and not Locked() then
-			holder:SetScale(Scale("seal"))
-		end
 		holder.preview:SetTexture(SwapArt())
 		local now = on and SwapNow(i)
 		-- The swap icon is not there while you build: it comes up at 3 with its glow and goes
@@ -1570,10 +1566,10 @@ local function RefreshTwist()
 	end
 end
 
--- The click button over the swap icon: in place for a whole fight, like the rescue ones. It
--- casts the seal to swap to. The swap back needs none: it shows on the seal popup's spot, whose
--- own click holds your main seal all fight (asked 2026-12-29: "rely on the seal of command icon
--- we already have so long as it's set to go priority and not last").
+-- The click button over the swap piece: in place for a whole fight, like the rescue ones. Both
+-- symbols share the piece's one spot (asked 2026-12-29: "have it where the swap button was...
+-- want the flexibility and modularity"), and a button cannot change its spell mid-fight, so
+-- left click is the seal to swap to and right click the main one, like the Shaman's shield popup.
 local function SyncTwistClicks(arm)
 	if Locked() or not twist.frame then
 		return
@@ -1588,17 +1584,19 @@ local function SyncTwistClicks(arm)
 			b:RegisterForClicks("AnyUp", "AnyDown")
 			b:SetFrameStrata("HIGH")
 			b:SetScript("OnEnter", function(self)
-				ns.ShowTip(self, TWIST[1].press)
+				ns.ShowTip(self, Ripe(2) and TWIST[2].press or TWIST[1].press)
 			end)
 			b:SetScript("OnLeave", ns.HideTip)
-			b:SetAttribute("type", "spell")
+			b:SetAttribute("type1", "spell")
+			b:SetAttribute("type2", "spell")
 			twist.clicks[1] = b
 		end
 		local k = (f:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
 		b:ClearAllPoints()
 		b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
 		b:SetSize(TWIST.size * k, TWIST.size * k)
-		b:SetAttribute("spell", ns.Loc(TWIST[1].press))
+		b:SetAttribute("spell1", ns.Loc(TWIST[1].press))
+		b:SetAttribute("spell2", ns.Loc(TWIST[2].press))
 		b:Show()
 	elseif b then
 		b:Hide()
@@ -1696,17 +1694,10 @@ function Paladin.Build()
 	tw.label:SetPoint("BOTTOM", tw, "TOP", 0, 4)
 	tw.label:SetTextColor(1, 0.82, 0)
 	for i = 1, 2 do
-		-- The first sits on the swap piece; the second on the seal popup's spot (not its child:
-		-- the popup is hidden most of the time).
-		local holder = CreateFrame("Frame", nil, i == 1 and tw or UIParent)
-		if i == 1 then
-			holder:SetSize(TWIST.size, TWIST.size)
-			holder:SetPoint("CENTER", tw, "CENTER")
-		else
-			holder:SetSize(SIZE, SIZE)
-			holder:SetFrameStrata("HIGH")
-			holder:SetPoint("CENTER", popups.seal.icon.frame, "CENTER")
-		end
+		-- Both on the piece's one spot: only one of them shows at a time.
+		local holder = CreateFrame("Frame", nil, tw)
+		holder:SetSize(TWIST.size, TWIST.size)
+		holder:SetPoint("CENTER", tw, "CENTER")
 		holder.game = CreateFrame("Frame", nil, holder)
 		holder.game:SetAllPoints(holder)
 		holder.preview = holder:CreateTexture(nil, "ARTWORK")
