@@ -1667,7 +1667,19 @@ local function DressEcho(i)
 		count:SetTextColor(1, 0.86, 0.35)
 		count:SetAlpha(0) -- (asked 2026-12-29: "no need for a number"; the game still gets its text)
 		pcall(button.SetApplicationCount, button, count)
-		if i == 2 then
+		if i == 1 then
+			-- The swap's glow sits on the game-drawn button itself, so it can never be there
+			-- before the icon is (reported 2026-12-30: "often the halo glow will show up before
+			-- the swap aura button does"). RefreshTwist turns it on at 3 and off on the swap.
+			local glow = button:CreateTexture(nil, "BACKGROUND")
+			glow:SetTexture("Interface\\AddOns\\" .. ns.ADDON .. "\\media\\glow.tga")
+			glow:SetVertexColor(1, 0.82, 0.43)
+			glow:SetPoint("CENTER")
+			glow:SetSize(size * 1.7, size * 1.7)
+			glow:SetAlpha(0.5)
+			glow:Hide()
+			holder.glows[#holder.glows + 1] = glow
+		else
 			-- The swap back always glows while its seal is not up yet: one echo is enough.
 			local bloom = button:CreateTexture(nil, "BACKGROUND")
 			bloom:SetTexture("Interface\\AddOns\\" .. ns.ADDON .. "\\media\\glow.tga")
@@ -1752,7 +1764,12 @@ local function RefreshTwist()
 		-- opacity"); plain while you move it.
 		local alpha = mode == "unlocked" and 1 or TWIST.alpha
 		holder:SetAlpha((not on or show) and alpha or 0)
-		holder.ring:SetShown(i == 1 and (now or mode == "test") and true or false)
+		-- (The ring of our own is only for the preview: in a fight the glow rides on the game's
+		-- button, see DressEcho.)
+		holder.ring:SetShown(i == 1 and mode == "test")
+		for _, glow in ipairs(holder.glows) do
+			glow:SetShown(now and true or false)
+		end
 	end
 end
 
@@ -1901,6 +1918,7 @@ function Paladin.Build()
 		holder.ring:SetSize(TWIST.size * 1.7, TWIST.size * 1.7)
 		holder.ring:SetAlpha(0.5)
 		holder.ring:Hide()
+		holder.glows = {}
 		twist.holders[i] = holder
 	end
 	tw:SetScript("OnDragStart", tw.StartMoving)

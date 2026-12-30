@@ -900,11 +900,11 @@ do
 	Fire("PLAYER_SWING")
 	Tick()
 	Check("swap: three echoes of Command: swap to Righteousness glows", P.SwapNow(1) == true
-		and tw.holders[1].alphaSet == 0.5 and tw.holders[1].ring.shown)
+		and tw.holders[1].alphaSet == 0.5 and tw.holders[1].glows[1].shown and not tw.holders[1].ring.shown)
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t2", 21084)
 	Tick()
 	Check("swap: swapped, the glow goes and the button stays", P.SwapNow(1) == false
-		and not tw.holders[1].ring.shown and tw.holders[1].alphaSet == 0.5)
+		and not tw.holders[1].glows[1].shown and tw.holders[1].alphaSet == 0.5)
 	Fire("PLAYER_SWING")
 	Tick()
 	Check("swap: the hit spent the stacks, the button goes", tw.holders[1].alphaSet == 0)
