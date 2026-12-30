@@ -863,6 +863,62 @@ function Paladin.SetRowPlace(id, place)
 	db.order = kept
 end
 
+-- Moves a tile next to another one: before it, or after it (after = true). Shows it if hidden.
+function Paladin.MoveRowTile(id, anchor, after)
+	local db = DB("strip")
+	if db.hide then
+		db.hide[id] = nil
+	end
+	local kept = {}
+	for _, other in ipairs(Paladin.RowOrder()) do
+		if other ~= id then
+			kept[#kept + 1] = other
+		end
+	end
+	local at = #kept + 1
+	for i, other in ipairs(kept) do
+		if other == anchor then
+			at = after and i + 1 or i
+			break
+		end
+	end
+	table.insert(kept, at, id)
+	db.order = kept
+end
+
+-- The tiles you have, in the row's order and then the hidden ones, for the settings:
+-- { id, name, texture, hidden }.
+function Paladin.RowTiles()
+	local shown, hidden = {}, {}
+	local racial = ns.HUD.Racial()
+	local trinkets = {}
+	for _, t in ipairs(ns.HUD.Trinkets()) do
+		trinkets["trinket" .. t.slot] = t
+	end
+	for _, id in ipairs(Paladin.RowOrder()) do
+		local tile
+		if id == "seal" then
+			local seal = Want("seal")
+			tile = seal and { name = seal, texture = Texture(seal, "seal") }
+		elseif id == "racial" then
+			tile = racial and { name = racial, texture = Texture(racial) }
+		elseif trinkets[id] then
+			tile = { name = trinkets[id].name, texture = trinkets[id].tex, item = true }
+		elseif not id:find("^trinket") and Known(id) then
+			tile = { name = id, texture = Texture(id) }
+		end
+		if tile then
+			tile.id, tile.hidden = id, RowHidden(id)
+			local list = tile.hidden and hidden or shown
+			list[#list + 1] = tile
+		end
+	end
+	for _, tile in ipairs(hidden) do
+		shown[#shown + 1] = tile
+	end
+	return shown
+end
+
 -- The key shown on a tile of the row, or "".
 local function TileKey(icon, key)
 	if icon.trinketSlot then

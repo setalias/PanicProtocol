@@ -1365,32 +1365,139 @@ local function BuildUpkeep(page)
 	BuildPurify(page)
 end
 
--- The row's order: one dropdown per tile, its place from the left or hidden.
-local function BuildRowOrder(page)
+-- The row's order, set by hand (asked 2026-12-29: "can't we do this visually? drag and drop to
+-- set order?"): the tiles as they stand in the row; drag one to its place, right click hides
+-- or shows it. Hidden ones sit dim at the end.
+local ORDER_TILE, ORDER_GAP = 28, 3
+local function OrderControl(parent)
 	local P = ns.Paladin
-	page:Section(L["Order"])
-	local names = { seal = L["Your seal"], racial = L["Racial"], trinket13 = L["Trinket slot"] .. " 1",
-		trinket14 = L["Trinket slot"] .. " 2" }
-	for n, id in ipairs(P.ROW_IDS) do
-		page:Dropdown(names[id] or ns.Loc(id), n == 1 and L["Each tile's place in the row, from the left. It stays where you put it. Tiles you do not have are skipped."] or nil, function()  -- luacheck: no max line length
-			local list, shown = { { "off", L["Hidden"] } }, 0
-			for _, other in ipairs(P.ROW_IDS) do
-				if P.RowPlace(other) ~= "off" or other == id then
-					shown = shown + 1
-				end
+	local c = CreateFrame("Frame", nil, parent)
+	c:SetSize(ORDER_TILE, ORDER_TILE)
+	c.buttons, c.tiles = {}, {}
+	local marker = c:CreateTexture(nil, "OVERLAY")
+	marker:SetColorTexture(1, 0.82, 0, 0.9)
+	marker:SetSize(2, ORDER_TILE + 4)
+	marker:Hide()
+	local step = ORDER_TILE + ORDER_GAP
+	-- The gap the mouse is over, 1 (before the first tile) to the count of shown tiles + 1.
+	local function Gap()
+		local x = _G.GetCursorPosition()
+		local left, scale = c:GetLeft(), c:GetEffectiveScale()
+		if not (x and left and scale and scale > 0) then
+			return nil
+		end
+		local shown = 0
+		for _, tile in ipairs(c.tiles) do
+			if not tile.hidden then
+				shown = shown + 1
 			end
-			for i = 1, shown do
-				list[#list + 1] = { tostring(i), tostring(i) }
-			end
-			return list
-		end, function()
-			return tostring(P.RowPlace(id))
-		end, function(v)
-			P.SetRowPlace(id, tonumber(v) or "off")
-			PaladinApply()
-			page:Refresh()
-		end)
+		end
+		return math.max(1, math.min(shown + 1, math.floor((x / scale - left) / step + 0.5) + 1)), shown
 	end
+	local function Drop(id)
+		local gap = Gap()
+		if not gap then
+			return
+		end
+		local others = {}
+		for _, tile in ipairs(c.tiles) do
+			if not tile.hidden and tile.id ~= id then
+				others[#others + 1] = tile.id
+			end
+		end
+		-- (the gap counts the dragged tile too when it sits left of it)
+		local from
+		for n, tile in ipairs(c.tiles) do
+			if tile.id == id and not tile.hidden then
+				from = n
+			end
+		end
+		local at = (from and gap > from) and gap - 1 or gap
+		if others[at] then
+			P.MoveRowTile(id, others[at], false)
+		elseif #others > 0 then
+			P.MoveRowTile(id, others[#others], true)
+		end
+	end
+	function c.Refresh()
+		c.tiles = P.RowTiles()
+		for n, tile in ipairs(c.tiles) do
+			local b = c.buttons[n]
+			if not b then
+				b = CreateFrame("Button", nil, c)
+				b:SetSize(ORDER_TILE, ORDER_TILE)
+				b.tex = b:CreateTexture(nil, "ARTWORK")
+				b.tex:SetAllPoints()
+				b.tex:SetTexCoord(4 / 64, 60 / 64, 4 / 64, 60 / 64)
+				b:RegisterForDrag("LeftButton")
+				b:RegisterForClicks("RightButtonUp")
+				b:SetScript("OnDragStart", function(self)
+					c.dragging = self.tile.id
+					self:SetAlpha(0.35)
+					c:SetScript("OnUpdate", function()
+						local gap = Gap()
+						if gap then
+							marker:ClearAllPoints()
+							marker:SetPoint("CENTER", c, "LEFT", (gap - 1) * step - ORDER_GAP / 2, 0)
+							marker:Show()
+						end
+					end)
+				end)
+				b:SetScript("OnDragStop", function()
+					c:SetScript("OnUpdate", nil)
+					marker:Hide()
+					if c.dragging then
+						Drop(c.dragging)
+						c.dragging = nil
+						PaladinApply()
+					end
+					c.Refresh()
+				end)
+				b:SetScript("OnClick", function(self)
+					if self.tile.hidden then
+						P.MoveRowTile(self.tile.id, nil, false) -- (back in, at the end)
+					else
+						P.SetRowPlace(self.tile.id, "off")
+					end
+					PaladinApply()
+					c.Refresh()
+				end)
+				b:SetScript("OnEnter", function(self)
+					local tip = _G.GameTooltip
+					if tip then
+						tip:SetOwner(self, "ANCHOR_TOP")
+						tip:SetText(self.tile.item and self.tile.name or ns.Loc(self.tile.name))
+						tip:Show()
+					end
+				end)
+				b:SetScript("OnLeave", function()
+					if _G.GameTooltip then
+						_G.GameTooltip:Hide()
+					end
+				end)
+				c.buttons[n] = b
+			end
+			b.tile = tile
+			b.tex:SetTexture(tile.texture)
+			b.tex:SetDesaturated(tile.hidden)
+			b:SetAlpha(tile.hidden and 0.35 or 1)
+			b:ClearAllPoints()
+			b:SetPoint("LEFT", c, "LEFT", (n - 1) * step, 0)
+			b:Show()
+		end
+		for n = #c.tiles + 1, #c.buttons do
+			c.buttons[n]:Hide()
+		end
+		c:SetWidth(math.max(ORDER_TILE, #c.tiles * step - ORDER_GAP))
+	end
+	c.Refresh()
+	return c
+end
+
+local function BuildRowOrder(page)
+	page:Section(L["Order"])
+	page:Row(L["Order"], L["Drag a tile to its place. Right click hides or shows it. The row stays the way you set it."],
+		OrderControl)
 end
 
 local function BuildStrikes(page)

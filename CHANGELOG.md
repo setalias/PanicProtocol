@@ -12,7 +12,7 @@
 - Paladin: alone with another aura on, your solo aura is offered (Retribution Aura until you choose one alone).
 
 ### Changed
-- Paladin: the strikes row has a fixed order that you set under Settings, Strikes, Order. It starts as the order of your keys and no longer moves on its own, and the seal tile keeps its place whichever seal is up.
+- Paladin: the strikes row has a fixed order that you set by dragging the tiles under Settings, Strikes, Order (right click hides one). It starts as the order of your keys and no longer moves on its own, and the seal tile keeps its place whichever seal is up.
 - Paladin: tiles you cannot use look different by reason. On cooldown keeps its colour and shows its number, not enough mana is blue, a spell that does not work on your target is nearly invisible, and Judgement with no seal up is faded.
 - Paladin: the Consecration cue stays quiet when casting it would leave too little mana for your seal and a Judgement.
 

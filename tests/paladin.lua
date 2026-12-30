@@ -148,6 +148,21 @@ do
 	P.Apply()
 	Check("menu: back at place 2", S.strip.order[2] == "Holy Strike" and P.RowPlace("seal") == 3)
 	Check("order names every tile once", #P.RowOrder() == #P.ROW_IDS)
+	-- Drag and drop in the settings works through these.
+	P.MoveRowTile("seal", "Judgement", false)
+	P.Apply()
+	Check("drag: seal dropped before Judgement", S.strip.order[1] == "seal" and S.strip.order[2] == "Judgement")
+	P.MoveRowTile("seal", "Hammer of Justice", true)
+	P.Apply()
+	local at = {}
+	for i, key in ipairs(S.strip.order) do at[key] = i end
+	Check("drag: seal dropped after Hammer of Justice", at.seal == at["Hammer of Justice"] + 1)
+	P.SetRowPlace("Judgement", "off")
+	local tiles = P.RowTiles()
+	Check("settings row: your tiles, the hidden one dim at the end", #tiles >= 4 and tiles[#tiles].id == "Judgement"
+		and tiles[#tiles].hidden == true and tiles[1].texture ~= nil)
+	P.MoveRowTile("Judgement", nil, false)
+	Check("right click on a hidden tile: back in the row", P.RowPlace("Judgement") ~= "off")
 	ns.Keybinds.For = wasFor
 	ns.db.paladin.strip.order = kept
 	P.KeybindsChanged()
