@@ -1453,9 +1453,15 @@ local function DressEcho(i)
 		local icon = button:CreateTexture(nil, "ARTWORK")
 		icon:SetAllPoints(button)
 		icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
-		pcall(button.SetIcon, button, icon)
-		-- Our art: the talent's icon on the swap, the main seal on the way back.
+		-- Our art: the talent's icon on the swap, the main seal on the way back. The game paints
+		-- the echo's own icon into the texture it is given (seen 2026-12-29: the way back showed
+		-- Seal of Righteousness, the echo's icon), so it gets a hidden one and ours stays.
 		icon:SetTexture(i == 1 and SwapArt() or Texture(TWIST[i].press, "seal"))
+		local theirs = button:CreateTexture(nil, "BACKGROUND")
+		theirs:SetSize(1, 1)
+		theirs:SetPoint("CENTER")
+		theirs:SetAlpha(0)
+		pcall(button.SetIcon, button, theirs)
 		local cd = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
 		cd:SetAllPoints(icon)
 		cd:SetDrawEdge(false)
@@ -1490,7 +1496,7 @@ local function BuildEchoes()
 		return
 	end
 	local want = Twisting()
-	local sig = want and (tostring(SwapArt()) .. tostring(Texture(TWIST[2].press, "seal"))) or "off"
+	local sig = want and ("2" .. tostring(SwapArt()) .. tostring(Texture(TWIST[2].press, "seal"))) or "off"
 	if twist.sig == sig then
 		return
 	end
