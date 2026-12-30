@@ -1424,6 +1424,14 @@ function Paladin.Swing()
 	end
 end
 
+-- True while slot i's echoes are at their count, by our count: before the swap and after it,
+-- until a hit spends them.
+local function Ripe(i)
+	local e = twist.est[i]
+	return (e and Now() < e.till and e.n >= TWIST[i].at) and true or false
+end
+Paladin.Ripe = Ripe
+
 -- True when it is time to press slot i's seal: enough echoes by our count, their seal still up.
 local function SwapNow(i)
 	local t, e, seal = TWIST[i], twist.est[i], Up("seal")
@@ -1554,8 +1562,9 @@ local function RefreshTwist()
 		-- The swap icon is not there while you build: it comes up at 3 with its glow and goes
 		-- when you swap (2026-12-29: "I don't want to slowly fade the logo in, let's just show
 		-- it at 3 with the glow").
-		-- The same on the way back ("no build up, only at 3 stacks").
-		holder:SetAlpha((not on or now) and 1 or 0)
+		-- The same on the way back ("no build up, only at 3 stacks"). Then (2026-12-29): "once I
+		-- swap remove glow, leave button; once stacks drop remove button".
+		holder:SetAlpha((not on or Ripe(i)) and 1 or 0)
 		holder.ring:SetShown(i == 1 and (now or mode == "test") and true or false)
 	end
 end

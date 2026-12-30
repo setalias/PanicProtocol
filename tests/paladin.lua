@@ -865,10 +865,11 @@ do
 		and tw.holders[1].alphaSet == 1 and tw.holders[1].ring.shown)
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t2", 21084)
 	Tick()
-	Check("swap: swapped, the icon goes", P.SwapNow(1) == false and not tw.holders[1].ring.shown
-		and tw.holders[1].alphaSet == 0)
+	Check("swap: swapped, the glow goes and the button stays", P.SwapNow(1) == false
+		and not tw.holders[1].ring.shown and tw.holders[1].alphaSet == 1)
 	Fire("PLAYER_SWING")
 	Tick()
+	Check("swap: the hit spent the stacks, the button goes", tw.holders[1].alphaSet == 0)
 	Check("swap: one echo of Righteousness: nothing yet", P.SwapNow(2) == false and tw.holders[2].alphaSet == 0)
 	Fire("PLAYER_SWING")
 	Fire("PLAYER_SWING")
