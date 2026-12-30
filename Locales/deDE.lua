@@ -506,7 +506,7 @@ ns.AddLocale("deDE", {
 	["At the end of the row while it runs: the effect your Judgement left on the enemy and about how long it has."] = "Am Ende der Reihe, solange er läuft: der Effekt deines Richturteils auf dem Gegner und ungefähr seine Restzeit.",
 	["seal swap"] = "Siegelwechsel",
 	["Seal swapping"] = "Siegelwechsel",
-	["With Unsealed Wrath: the seal to swap to shows beside your seal with the echo stacks on it, and glows when it is time. Click swaps. The missing-seal reminder then always offers Seal of Command."] = "Mit Entfesseltem Zorn: Das Siegel, zu dem du wechseln sollst, erscheint neben deinem Siegel mit den Echo-Stapeln darauf und leuchtet, wenn es so weit ist. Ein Klick wechselt. Die Erinnerung bei fehlendem Siegel bietet dann immer Siegel des Befehls an.",
+	["With Unsealed Wrath: the seal to swap to shows beside your seal with the echo stacks on it, and glows when it is time. Left click Seal of Righteousness, right click Seal of Command. The missing-seal reminder then always offers Seal of Command."] = "Mit Entfesseltem Zorn: Das Siegel, zu dem du wechseln sollst, erscheint neben deinem Siegel mit den Echo-Stapeln darauf und leuchtet, wenn es so weit ist. Linksklick Siegel der Rechtschaffenheit, Rechtsklick Siegel des Befehls. Die Erinnerung bei fehlendem Siegel bietet dann immer Siegel des Befehls an.",
 	["rescue"] = "Rettung",
 	["seal"] = "Siegel",
 	["shows every cue until you run it again"] = "zeigt alle Hinweise, bis du es erneut ausführst",

@@ -39,7 +39,7 @@ local SPOTS = {
 	strip = { "CENTER", "CENTER", 0, -140 },
 	rescue = { "CENTER", "CENTER", 56, 102 },
 	purify = { "CENTER", "CENTER", -48, 150 },
-	twist = { "CENTER", "CENTER", 70, 150 },
+	twist = { "CENTER", "CENTER", 48, 150 },
 }
 
 -- Our (English) spell names, in the order to offer one you have never cast.
@@ -1516,48 +1516,52 @@ local function RefreshTwist()
 		if not Locked() then
 			holder.game:SetShown(on)
 		end
-		holder.preview:SetShown(not live)
+		holder.preview:SetShown(not live and i == 1)
 		holder.preview:SetTexture(Texture(TWIST[i].press, "seal"))
 		local now = on and SwapNow(i)
 		-- Building toward the swap, the slot is faint; at the moment to press it is full and
 		-- glows. With no swings seen yet this session it stays full: the count is not known.
 		local building = on and i == 1 and twist.swings > 0 and not now
 		holder:SetAlpha(building and 0.45 or 1)
-		holder.ring:SetShown((now or mode == "test") and true or false)
+		holder.ring:SetShown((now or (mode == "test" and i == 1)) and true or false)
 	end
 end
 
--- The click buttons over the two slots: in place for a whole fight, like the rescue ones.
+-- The click button over the swap icon: in place for a whole fight, like the rescue ones. Both
+-- slots share the one spot (asked 2026-12-29: one swap icon that turns into the other seal once
+-- the stacks are spent), and a button cannot change its spell mid-fight, so left click is the
+-- first seal to swap to and right click the main one, like the Shaman's shield popup.
 local function SyncTwistClicks(arm)
 	if Locked() or not twist.frame then
 		return
 	end
 	local on = arm and mode == "live" and Allowed() and Twisting() and DB("twist").clickable ~= false
-	local uiScale = UIParent:GetEffectiveScale() or 1
-	for i, holder in ipairs(twist.holders) do
-		local x, y = holder:GetCenter()
-		local b = twist.clicks[i]
-		if on and x and y then
-			if not b then
-				b = CreateFrame("Button", "PanicProtocolPaladinTwist" .. i .. "Click", UIParent, "SecureActionButtonTemplate")
-				b:RegisterForClicks("AnyUp", "AnyDown")
-				b:SetFrameStrata("HIGH")
-				b:SetScript("OnEnter", function(self)
-					ns.ShowTip(self, TWIST[i].press)
-				end)
-				b:SetScript("OnLeave", ns.HideTip)
-				b:SetAttribute("type", "spell")
-				twist.clicks[i] = b
-			end
-			local k = (holder:GetEffectiveScale() or 1) / uiScale
-			b:ClearAllPoints()
-			b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
-			b:SetSize(TWIST.size * k, TWIST.size * k)
-			b:SetAttribute("spell", ns.Loc(TWIST[i].press))
-			b:Show()
-		elseif b then
-			b:Hide()
+	local f = twist.frame
+	local x, y = f:GetCenter()
+	local b = twist.clicks[1]
+	if on and x and y then
+		if not b then
+			b = CreateFrame("Button", "PanicProtocolPaladinTwistClick", UIParent, "SecureActionButtonTemplate")
+			b:RegisterForClicks("AnyUp", "AnyDown")
+			b:SetFrameStrata("HIGH")
+			b:SetScript("OnEnter", function(self)
+				local seal = Up("seal")
+				ns.ShowTip(self, (seal and seal.name == TWIST[1].press) and TWIST[2].press or TWIST[1].press)
+			end)
+			b:SetScript("OnLeave", ns.HideTip)
+			b:SetAttribute("type1", "spell")
+			b:SetAttribute("type2", "spell")
+			twist.clicks[1] = b
 		end
+		local k = (f:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+		b:ClearAllPoints()
+		b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
+		b:SetSize(TWIST.size * k, TWIST.size * k)
+		b:SetAttribute("spell1", ns.Loc(TWIST[1].press))
+		b:SetAttribute("spell2", ns.Loc(TWIST[2].press))
+		b:Show()
+	elseif b then
+		b:Hide()
 	end
 end
 
@@ -1643,7 +1647,7 @@ function Paladin.Build()
 	rescue.frame = f
 
 	local tw = CreateFrame("Frame", "PanicProtocolPaladinTwist", UIParent)
-	tw:SetSize(TWIST.size * 2 + TWIST.gap, TWIST.size)
+	tw:SetSize(TWIST.size, TWIST.size)
 	tw:SetFrameStrata("MEDIUM")
 	tw:SetClampedToScreen(true)
 	tw:SetMovable(true)
@@ -1654,7 +1658,7 @@ function Paladin.Build()
 	for i = 1, 2 do
 		local holder = CreateFrame("Frame", nil, tw)
 		holder:SetSize(TWIST.size, TWIST.size)
-		holder:SetPoint("LEFT", tw, "LEFT", (i - 1) * (TWIST.size + TWIST.gap), 0)
+		holder:SetPoint("CENTER", tw, "CENTER") -- (both on the one spot: only one echo is up at a time)
 		holder.game = CreateFrame("Frame", nil, holder)
 		holder.game:SetAllPoints(holder)
 		holder.preview = holder:CreateTexture(nil, "ARTWORK")

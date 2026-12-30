@@ -846,15 +846,13 @@ do
 	Check("swap: two game-drawn slots on your buffs", #slots == 2 and slots[1].ids[1311703] and slots[2].ids[1311704]
 		and slots[1].filter == "HELPFUL|PLAYER" and slots[1].unit == "player")
 	local tw = P.State().twist
-	for _, h in ipairs(tw.holders) do
-		h.GetCenter = function() return 700, 500 end
-	end
+	_G.PanicProtocolPaladinTwist.GetCenter = function() return 700, 500 end
 	state.target = true
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
-	local c1, c2 = _G.PanicProtocolPaladinTwist1Click, _G.PanicProtocolPaladinTwist2Click
-	Check("swap: clicks armed for the fight", c1 ~= nil and c1.shown and c1:GetAttribute("spell") == "Seal of Righteousness"
-		and c2 ~= nil and c2:GetAttribute("spell") == "Seal of Command")
+	local c1 = _G.PanicProtocolPaladinTwistClick
+	Check("swap: one click armed for the fight, left and right", c1 ~= nil and c1.shown
+		and c1:GetAttribute("spell1") == "Seal of Righteousness" and c1:GetAttribute("spell2") == "Seal of Command")
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t1", 20375)
 	Fire("PLAYER_SWING")
 	Fire("PLAYER_SWING")
