@@ -39,6 +39,7 @@ local SPOTS = {
 	strip = { "CENTER", "CENTER", 0, -140 },
 	rescue = { "CENTER", "CENTER", 56, 102 },
 	purify = { "CENTER", "CENTER", -48, 150 },
+	twist = { "CENTER", "CENTER", 70, 150 },
 }
 
 -- Our (English) spell names, in the order to offer one you have never cast.
@@ -75,6 +76,15 @@ local JUDGE_LASTS = { ["Seal of the Crusader"] = 10, ["Seal of Light"] = 10, ["S
 	["Seal of Justice"] = 10 }
 local SACRED_ARBITER = 1311087 -- the talent: Holy Strike refreshes your Judgement effects
 local SOLO_AURA = "Retribution Aura"
+-- Seal swapping with the Unsealed Wrath talent (asked 2026-12-29: "I need a switch reminder since
+-- there's so much stack management"). Your hits with a seal up store up to 3 echoes of it for
+-- 15 seconds; a hit with the other seal up spends them. With a slow weapon: build 3 with the
+-- main seal, swap to the other, swap back as soon as it has 1. The echoes are buffs, hidden from
+-- addons in a fight, so the game itself draws them here (an aura container, like the Shaman's
+-- Stormstrike cue): each slot shows while its echo is up, with the game's own stack number.
+local TWIST = { talent = 1310735, size = 36, gap = 8, lasts = 15,
+	{ echo = 1311703, has = "Seal of Command", press = "Seal of Righteousness", at = 3 },
+	{ echo = 1311704, has = "Seal of Righteousness", press = "Seal of Command", at = 1 } }
 -- Icons for the preview when you do not know the spell yet (the classic client's files).
 local FALLBACK_ICON = { seal = 132325, aura = 135893, blessing = 135906, ["Judgement"] = 135959,
 	["Holy Strike"] = 626003, ["Hammer of Justice"] = 135963, ["Lay on Hands"] = 135928,
@@ -112,6 +122,7 @@ local up = {} -- kind -> { name, start, duration, expires } for the buff you hav
 local readOK = false -- the last look at your buffs worked
 local popups = {} -- seal, aura, blessing
 local strip = { icons = {}, order = {}, clicks = {}, up = false }
+local twist = { holders = {}, containers = {}, clicks = {}, est = {}, swings = 0 }
 local castTill = 0 -- your target is casting until then
 local judged -- { name, start, duration, expires }: your Judgement effect on the target (an estimate)
 local mana = { at = 0 } -- est, max: your mana, read between fights and worked out in them
@@ -417,6 +428,9 @@ local function OnCast(spellID)
 		castTill = 0 -- (stopped)
 	elseif name == "Judgement" then
 		Trace("cast Judgement, seal " .. SealLeft())
+		if Up("seal") and Up("seal").name == TWIST[1].has then
+			Paladin.Swing() -- (a Judgement with Seal of Command counts as a melee hit)
+		end
 		-- The effect your seal leaves on the enemy, timed from this cast.
 		local seal = Up("seal")
 		local lasts = seal and JUDGE_LASTS[seal.name]
@@ -461,6 +475,48 @@ local function OnCast(spellID)
 	end
 end
 
+-- True, false, or nil when the game does not say: a talent taken, by its spell.
+local talents
+local function TalentTaken(spellID)
+	if not talents then
+		local T, CT = _G.C_Traits, _G.C_ClassTalents
+		local okC, config = ns.Try(CT and CT.GetActiveConfigID)
+		local okI, info = ns.Try(T and T.GetConfigInfo, okC and config or nil)
+		if not (okC and okI and type(info) == "table" and type(info.treeIDs) == "table") then
+			return nil
+		end
+		local found = {}
+		for _, tree in ipairs(info.treeIDs) do
+			local okN, nodes = ns.Try(T.GetTreeNodes, tree)
+			for _, node in ipairs(okN and type(nodes) == "table" and nodes or {}) do
+				local okO, n = ns.Try(T.GetNodeInfo, config, node)
+				if okO and type(n) == "table" then
+					local entryID = (type(n.activeEntry) == "table" and n.activeEntry.entryID)
+						or (type(n.entryIDs) == "table" and n.entryIDs[1])
+					local okE, entry = ns.Try(T.GetEntryInfo, config, entryID)
+					local okD, def = ns.Try(T.GetDefinitionInfo, okE and type(entry) == "table" and entry.definitionID or nil)
+					local id = okD and type(def) == "table" and def.spellID
+					if type(id) == "number" and not ns.IsSecret(id) then
+						found[id] = (tonumber(n.activeRank) or 0) > 0
+					end
+				end
+			end
+		end
+		if next(found) == nil then
+			return nil
+		end
+		talents = found
+	end
+	return talents[spellID]
+end
+
+-- True when you swap seals: both seals known and the talent taken (or the game does not say).
+local function Twisting()
+	return DB("twist").enabled ~= false and Known(TWIST[1].has) and Known(TWIST[2].has)
+		and TalentTaken(TWIST.talent) ~= false
+end
+Paladin.Twisting = Twisting
+
 -- The spell of a kind to offer: the one you cast last (for a blessing: the last one you put on
 -- yourself, blessing others does not count), else the first you know.
 local function Want(kind)
@@ -468,6 +524,11 @@ local function Want(kind)
 	local which = kind == "seal" and DB(kind).which or nil
 	if which and which ~= "auto" and KindOf(which) == kind and Known(which) then
 		return which
+	end
+	-- Swapping seals, the last one cast is not the one to start with: the main one is (asked
+	-- 2026-12-29: "needs to be the priority seal as well, not just the last one I used").
+	if kind == "seal" and Twisting() then
+		return TWIST[1].has
 	end
 	local last = DB(kind)[kind == "blessing" and "own" or "last"]
 	if last and KindOf(last) == kind and Known(last) then
@@ -1341,6 +1402,165 @@ local function SyncRescueClicks(arm)
 	end
 end
 
+-- ------------------------------------------------------------------- seal swapping
+
+-- One of your melee hits: the echo count we keep ourselves, for the glow only (the number on
+-- the slot is the game's). UNVERIFIED that the swing event only fires for hits that land.
+function Paladin.Swing()
+	local seal, now = Up("seal"), Now()
+	twist.swings = twist.swings + 1
+	for i, t in ipairs(TWIST) do
+		local e = twist.est[i]
+		if e and now >= e.till then
+			e = nil
+		end
+		if seal and seal.name == t.has then
+			e = { n = math.min(3, (e and e.n or 0) + 1), till = now + TWIST.lasts }
+		elseif seal then
+			e = nil -- (a hit with another seal up spends them)
+		end
+		twist.est[i] = e
+	end
+end
+
+-- True when it is time to press slot i's seal: enough echoes by our count, their seal still up.
+local function SwapNow(i)
+	local t, e, seal = TWIST[i], twist.est[i], Up("seal")
+	return (e and Now() < e.till and e.n >= t.at and seal and seal.name == t.has) and true or false
+end
+Paladin.SwapNow = SwapNow
+
+-- Dresses a game-drawn slot: the seal to press, the echo's stack number, its 15 seconds.
+local function DressEcho(i)
+	return function(button)
+		local holder, size = twist.holders[i], TWIST.size
+		button:ClearAllPoints()
+		button:SetAllPoints(holder)
+		pcall(button.SetMouseClickEnabled, button, false)
+		pcall(button.EnableMouseMotion, button, false)
+		local crop = ns.ICON_CROP or 4 / 64
+		local icon = button:CreateTexture(nil, "ARTWORK")
+		icon:SetAllPoints(button)
+		icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+		pcall(button.SetIcon, button, icon)
+		icon:SetTexture(Texture(TWIST[i].press, "seal")) -- our art: the seal to swap to
+		local cd = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+		cd:SetAllPoints(icon)
+		cd:SetDrawEdge(false)
+		cd:SetDrawBling(false)
+		cd:SetReverse(true)
+		cd:SetSwipeColor(0, 0, 0, 0.45)
+		pcall(cd.SetHideCountdownNumbers, cd, true) -- one number: the stacks
+		pcall(button.SetDurationCooldown, button, cd)
+		local texts = CreateFrame("Frame", nil, button)
+		texts:SetAllPoints(button)
+		texts:SetFrameLevel(cd:GetFrameLevel() + 2)
+		local count = texts:CreateFontString(nil, "OVERLAY")
+		count:SetFont("Fonts\\FRIZQT__.TTF", math.floor(size * 0.4), "THICKOUTLINE")
+		count:SetPoint("CENTER", button, "BOTTOMRIGHT", -size * 0.08, size * 0.12)
+		count:SetTextColor(1, 0.86, 0.35)
+		pcall(button.SetApplicationCount, button, count)
+	end
+end
+
+-- Builds the two game-drawn slots (between fights only; again when the icons would change).
+local function BuildEchoes()
+	if Locked() or not twist.frame then
+		return
+	end
+	local want = Twisting()
+	local sig = want and (tostring(Texture(TWIST[1].press, "seal")) .. tostring(Texture(TWIST[2].press, "seal"))) or "off"
+	if twist.sig == sig then
+		return
+	end
+	twist.sig = sig
+	for i, holder in ipairs(twist.holders) do
+		if twist.containers[i] then
+			twist.containers[i]:Hide()
+			twist.containers[i] = nil
+		end
+		local A = C_AddOns
+		if want and type(A) == "table" then
+			if not A.IsAddOnLoaded("Blizzard_AuraContainer") then
+				pcall(A.LoadAddOn, "Blizzard_AuraContainer")
+			end
+			local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder.game, "CustomAuraContainerTemplate")
+			if ok and type(c) == "table" and type(c.AddAuraSlot) == "function" then
+				c:SetPoint("TOPLEFT", holder, "TOPLEFT")
+				c:SetFrameLevel(holder:GetFrameLevel() + 2)
+				c:SetUnit("player")
+				local okS, err = pcall(c.AddAuraSlot, c, "echo" .. i, "HELPFUL|PLAYER", {
+					candidateFilters = { includeSpellIDs = { [TWIST[i].echo] = true } },
+					initializeFrame = DressEcho(i),
+				})
+				if okS then
+					twist.containers[i] = c
+				else
+					ns.Log("Seal swap slot failed: " .. tostring(err))
+				end
+			else
+				ns.Log("Seal swap: the game's aura container is not available")
+			end
+		end
+	end
+end
+
+-- The swap piece: the slots are the game's; ours are the preview art, the fade and the glow.
+local function RefreshTwist()
+	local f = twist.frame
+	local live = mode == "live"
+	f.label:SetText(mode == "unlocked" and L["seal swap"] or "")
+	BuildEchoes()
+	local on = live and Allowed() and Twisting()
+	for i, holder in ipairs(twist.holders) do
+		if not Locked() then
+			holder.game:SetShown(on)
+		end
+		holder.preview:SetShown(not live)
+		holder.preview:SetTexture(Texture(TWIST[i].press, "seal"))
+		local now = on and SwapNow(i)
+		-- Building toward the swap, the slot is faint; at the moment to press it is full and
+		-- glows. With no swings seen yet this session it stays full: the count is not known.
+		local building = on and i == 1 and twist.swings > 0 and not now
+		holder:SetAlpha(building and 0.45 or 1)
+		holder.ring:SetShown((now or mode == "test") and true or false)
+	end
+end
+
+-- The click buttons over the two slots: in place for a whole fight, like the rescue ones.
+local function SyncTwistClicks(arm)
+	if Locked() or not twist.frame then
+		return
+	end
+	local on = arm and mode == "live" and Allowed() and Twisting() and DB("twist").clickable ~= false
+	local uiScale = UIParent:GetEffectiveScale() or 1
+	for i, holder in ipairs(twist.holders) do
+		local x, y = holder:GetCenter()
+		local b = twist.clicks[i]
+		if on and x and y then
+			if not b then
+				b = CreateFrame("Button", "PanicProtocolPaladinTwist" .. i .. "Click", UIParent, "SecureActionButtonTemplate")
+				b:RegisterForClicks("AnyUp", "AnyDown")
+				b:SetFrameStrata("HIGH")
+				b:SetScript("OnEnter", function(self)
+					ns.ShowTip(self, TWIST[i].press)
+				end)
+				b:SetScript("OnLeave", ns.HideTip)
+				b:SetAttribute("type", "spell")
+				twist.clicks[i] = b
+			end
+			local k = (holder:GetEffectiveScale() or 1) / uiScale
+			b:ClearAllPoints()
+			b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
+			b:SetSize(TWIST.size * k, TWIST.size * k)
+			b:SetAttribute("spell", ns.Loc(TWIST[i].press))
+			b:Show()
+		elseif b then
+			b:Hide()
+		end
+	end
+end
+
 -- ------------------------------------------------------------------- build, refresh
 
 -- Builds every piece once (between fights: there are click buttons).
@@ -1422,6 +1642,42 @@ function Paladin.Build()
 	end)
 	rescue.frame = f
 
+	local tw = CreateFrame("Frame", "PanicProtocolPaladinTwist", UIParent)
+	tw:SetSize(TWIST.size * 2 + TWIST.gap, TWIST.size)
+	tw:SetFrameStrata("MEDIUM")
+	tw:SetClampedToScreen(true)
+	tw:SetMovable(true)
+	tw.label = tw:CreateFontString(nil, "OVERLAY")
+	tw.label:SetFont("Fonts\\FRIZQT__.TTF", 10, "OUTLINE")
+	tw.label:SetPoint("BOTTOM", tw, "TOP", 0, 4)
+	tw.label:SetTextColor(1, 0.82, 0)
+	for i = 1, 2 do
+		local holder = CreateFrame("Frame", nil, tw)
+		holder:SetSize(TWIST.size, TWIST.size)
+		holder:SetPoint("LEFT", tw, "LEFT", (i - 1) * (TWIST.size + TWIST.gap), 0)
+		holder.game = CreateFrame("Frame", nil, holder)
+		holder.game:SetAllPoints(holder)
+		holder.preview = holder:CreateTexture(nil, "ARTWORK")
+		holder.preview:SetAllPoints(holder)
+		holder.preview:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+		holder.preview:Hide()
+		holder.ring = holder:CreateTexture(nil, "BACKGROUND")
+		holder.ring:SetTexture("Interface\\AddOns\\" .. ns.ADDON .. "\\media\\glow.tga")
+		holder.ring:SetVertexColor(1, 0.82, 0.43)
+		holder.ring:SetPoint("CENTER")
+		holder.ring:SetSize(TWIST.size * 1.7, TWIST.size * 1.7)
+		holder.ring:SetAlpha(0.5)
+		holder.ring:Hide()
+		twist.holders[i] = holder
+	end
+	tw:SetScript("OnDragStart", tw.StartMoving)
+	tw:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		ns.Snap(self)
+		ns.Kit.SavePoint(DB("twist"), self, "point")
+	end)
+	twist.frame = tw
+
 	LayoutStrip()
 	Paladin.Place()
 	local since = 0
@@ -1448,6 +1704,7 @@ function Paladin.Place()
 	end
 	PlaceFrame(strip.anchor, "strip")
 	PlaceFrame(rescue.frame, "rescue")
+	PlaceFrame(twist.frame, "twist")
 	ns.HealthCue.Place()
 	ns.ManaCue.Place()
 	ns.FoodCue.Place()
@@ -1472,11 +1729,13 @@ function Paladin.Refresh()
 	RefreshPurify(combat)
 	RefreshStrip(combat)
 	RefreshRescue(combat)
+	RefreshTwist()
 	for _, p in pairs(popups) do
 		p:Sync()
 	end
 	SyncStripClicks()
 	SyncRescueClicks(false) -- (between fights: none)
+	SyncTwistClicks(false)
 end
 
 -- The keys on your bars changed: the tiles show them on the next redraw.
@@ -1518,7 +1777,7 @@ local function SetMode(new)
 	for _, p in pairs(popups) do
 		p:SetUnlocked(unlocked)
 	end
-	for _, f in ipairs({ strip.anchor, rescue.frame }) do
+	for _, f in ipairs({ strip.anchor, rescue.frame, twist.frame }) do
 		f:EnableMouse(unlocked)
 		if unlocked then
 			f:RegisterForDrag("LeftButton")
@@ -1577,7 +1836,7 @@ end
 -- For tests: what is showing.
 function Paladin.State()
 	return { mode = mode, up = up, popups = popups, strip = strip, rescue = rescue, readOK = readOK,
-		mana = mana, judged = judged }
+		mana = mana, judged = judged, twist = twist }
 end
 
 -- ------------------------------------------------------------------- events
@@ -1636,6 +1895,26 @@ ns.OnPaladin("PLAYER_REGEN_DISABLED", function()
 	strip.anchor:SetAlpha(1)
 	SyncStripClicks()
 	SyncRescueClicks(true)
+	RefreshTwist()
+	SyncTwistClicks(true)
+end)
+
+-- One of your swings (the echo count for the swap glow). What the event carries is not known
+-- yet: the first few go to the record.
+ns.OnPaladin("PLAYER_SWING", function(_, ...)
+	if twist.swings < 6 then
+		local parts = {}
+		for i = 1, select("#", ...) do
+			local v = select(i, ...)
+			parts[#parts + 1] = ns.IsSecret(v) and "hidden" or tostring(v)
+		end
+		Trace("swing event: " .. table.concat(parts, ", "))
+	end
+	Paladin.Swing()
+end)
+
+ns.OnPaladin("TRAIT_CONFIG_UPDATED", function()
+	talents = nil
 end)
 
 ns.OnPaladin("PLAYER_REGEN_ENABLED", function()
@@ -1683,6 +1962,7 @@ ns.OnPaladin("PLAYER_EQUIPMENT_CHANGED", function()
 end)
 
 ns.OnPaladin("SPELLS_CHANGED", function()
+	talents = nil
 	if built and not Locked() then
 		LayoutStrip()
 		Paladin.Refresh()

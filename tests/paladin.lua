@@ -415,6 +415,7 @@ ns.db.paladin.tooltips, ns.db.tooltips = true, true
 -- Every seal counts: one this file does not list, and a seal picked in the settings.
 do
 	IDS["Seal of Command"], IDS["Seal of Testing"] = 20375, 99001
+	ns.db.paladin.twist.enabled = false -- (seal swapping has its own tests below)
 	state.combat = true -- (in a fight your casts are all there is to go by)
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 20375)
 	Check("Seal of Command cast -> it is your seal", P.Up("seal").name == "Seal of Command"
@@ -811,6 +812,74 @@ do
 	end
 	UnitExists, C_Spell.IsSpellUsable = was.exists, was.usable
 	UnitCreatureType = nil
+	state.target = false
+	Fire("SPELLS_CHANGED")
+	Tick()
+end
+
+-- Seal swapping: the priority seal, the game-drawn echo slots, the swap glow, the clicks.
+do
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Check("swap: off without Seal of Command", P.Twisting() == false)
+	local slots = {}
+	local wasCreate = CreateFrame
+	CreateFrame = function(kind, name, parent, template)
+		local f = wasCreate(kind, name, parent, template)
+		if kind == "AuraContainer" then
+			f.SetUnit = function(self, unit) self.unit = unit end
+			f.AddAuraSlot = function(self, key, filter, opts)
+				slots[#slots + 1] = { key = key, filter = filter, ids = opts.candidateFilters.includeSpellIDs, unit = self.unit }
+				opts.initializeFrame(wasCreate("Frame"))
+			end
+		end
+		return f
+	end
+	C_AddOns.IsAddOnLoaded = function() return true end
+	IDS["Seal of Command"] = 20375
+	ns.db.paladin.twist.enabled = true
+	ns.db.paladin.seal.last = "Seal of Righteousness"
+	Fire("SPELLS_CHANGED")
+	Tick()
+	Check("swap: on with both seals", P.Twisting() == true)
+	Check("swap: the reminder offers Seal of Command, not the last one cast", P.Want("seal") == "Seal of Command")
+	Check("swap: two game-drawn slots on your buffs", #slots == 2 and slots[1].ids[1311703] and slots[2].ids[1311704]
+		and slots[1].filter == "HELPFUL|PLAYER" and slots[1].unit == "player")
+	local tw = P.State().twist
+	for _, h in ipairs(tw.holders) do
+		h.GetCenter = function() return 700, 500 end
+	end
+	state.target = true
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	local c1, c2 = _G.PanicProtocolPaladinTwist1Click, _G.PanicProtocolPaladinTwist2Click
+	Check("swap: clicks armed for the fight", c1 ~= nil and c1.shown and c1:GetAttribute("spell") == "Seal of Righteousness"
+		and c2 ~= nil and c2:GetAttribute("spell") == "Seal of Command")
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t1", 20375)
+	Fire("PLAYER_SWING")
+	Fire("PLAYER_SWING")
+	Tick()
+	Check("swap: two echoes, not yet", P.SwapNow(1) == false and tw.holders[1].alphaSet == 0.45)
+	Fire("PLAYER_SWING")
+	Tick()
+	Check("swap: three echoes of Command: swap to Righteousness glows", P.SwapNow(1) == true
+		and tw.holders[1].alphaSet == 1 and tw.holders[1].ring.shown)
+	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t2", 21084)
+	Tick()
+	Check("swap: swapped, the glow ends", P.SwapNow(1) == false and not tw.holders[1].ring.shown)
+	Fire("PLAYER_SWING")
+	Tick()
+	Check("swap: one echo of Righteousness: back to Command glows", P.SwapNow(2) == true and tw.holders[2].ring.shown)
+	state.now = state.now + 16
+	Check("swap: echoes run out after 15 s", P.SwapNow(2) == false)
+	ns.db.paladin.twist.enabled = false
+	Check("swap: option off", P.Twisting() == false and P.Want("seal") == "Seal of Righteousness")
+	ns.db.paladin.twist.enabled = true
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Check("swap: clicks gone after the fight", not c1.shown)
+	IDS["Seal of Command"] = nil
+	CreateFrame = wasCreate
 	state.target = false
 	Fire("SPELLS_CHANGED")
 	Tick()

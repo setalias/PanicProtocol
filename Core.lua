@@ -19,6 +19,7 @@ ns.DEFAULTS = {
 		blessing = { enabled = true, own = nil }, -- own: the last one you put on yourself
 		strip = { enabled = true, glow = true, onTarget = true, clickable = true, seal = true, size = 36 },
 		rescue = { enabled = true, threshold = 35, clickable = true }, -- Lay on Hands, Divine Protection below this percent
+		twist = { enabled = true, clickable = true }, -- seal swapping (Unsealed Wrath): the two echo slots
 		purify = { enabled = true }, -- a click popup while a poison or a disease is on you
 		tooltips = true, -- the Paladin's own tooltip switch
 		food = { groupOnly = false, item = nil }, -- the food cue's Paladin side (shows alone too)

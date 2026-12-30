@@ -1299,7 +1299,7 @@ local function PaladinPiece(page, key, note)
 end
 
 local function BuildSeal(page)
-	PaladinButtons(page, { "seal" })
+	PaladinButtons(page, { "seal", "twist" })
 	page:Section(L["Seal"])
 	PaladinPiece(page, "seal", L["Gone while your seal is up. In a fight or with an enemy targeted and no seal up, the seal you used last pops up and glows."])  -- luacheck: no max line length
 	page:Dropdown(L["Which seal"], L["Auto uses the last one you cast."], function()
@@ -1328,6 +1328,8 @@ local function BuildSeal(page)
 			ns.db.paladin.seal.timer = v and true or false
 			PaladinApply()
 		end)
+	page:Section(L["Seal swapping"])
+	PaladinPiece(page, "twist", L["With Unsealed Wrath: the seal to swap to shows beside your seal with the echo stacks on it, and glows when it is time. Click swaps. The missing-seal reminder then always offers Seal of Command."])  -- luacheck: no max line length
 end
 
 local function BuildPurify(page)
