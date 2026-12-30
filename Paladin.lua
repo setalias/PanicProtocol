@@ -381,6 +381,23 @@ local function Pressed(spellID, kind)
 	return true
 end
 
+-- A short record of what the seal and Judgement tiles went by, kept with your settings (the last
+-- 80 lines), to check a report against (2026-12-29: Judgement stayed bright with the seal gone).
+local function Trace(text)
+	local list = ns.db.paladin.trace or {}
+	ns.db.paladin.trace = list
+	list[#list + 1] = (type(date) == "function" and date("%m-%d %H:%M:%S") or "") .. string.format(" %.1f ", Now()) .. text
+	while #list > 80 do
+		table.remove(list, 1)
+	end
+end
+
+-- "12.3" seconds of seal left, or "none".
+local function SealLeft()
+	local seal = Up("seal")
+	return seal and (seal.name .. " " .. (seal.expires and string.format("%.1f", seal.expires - Now()) or "?")) or "none"
+end
+
 local function OnCast(spellID)
 	if spellID == nil or ns.IsSecret(spellID) or not (C_Spell and C_Spell.GetSpellName) then
 		return
@@ -399,6 +416,7 @@ local function OnCast(spellID)
 	if name == "Hammer of Justice" or name == "Repentance" then
 		castTill = 0 -- (stopped)
 	elseif name == "Judgement" then
+		Trace("cast Judgement, seal " .. SealLeft())
 		-- The effect your seal leaves on the enemy, timed from this cast.
 		local seal = Up("seal")
 		local lasts = seal and JUDGE_LASTS[seal.name]
@@ -409,6 +427,10 @@ local function OnCast(spellID)
 		if okK and known == true then
 			judged.start, judged.expires = now, now + judged.duration
 		end
+	end
+	if kind == "seal" then
+		Trace((Pressed(spellID, kind) and "seal cast " or "seal proc skipped ") .. name .. " " .. tostring(spellID)
+			.. (ns.InCombat() and " in a fight" or ""))
 	end
 	if kind and not Pressed(spellID, kind) then
 		if not ignored[spellID] then
@@ -947,6 +969,16 @@ Paladin.Unusable = Unusable
 local OFF_ALPHA = { target = 0.15, mana = 1, other = 0.25 }
 local function Dim(icon, name)
 	local off = WhyNot(name)
+	if name == "Judgement" then
+		local sig = tostring(off) .. tostring(icon.busy)
+		if sig ~= icon.traced then
+			icon.traced = sig
+			local ok, usable, noMana = ns.Try(C_Spell and C_Spell.IsSpellUsable, ns.Loc(name))
+			Trace("Judgement tile " .. (off or "usable") .. (icon.busy and ", cooling" or ", ready") .. ", seal "
+				.. SealLeft() .. ", game says usable=" .. (ok and (ns.IsSecret(usable) and "hidden" or tostring(usable)) or "?")
+				.. " noMana=" .. (ok and (ns.IsSecret(noMana) and "hidden" or tostring(noMana)) or "?"))
+		end
+	end
 	icon.off = off
 	-- (set every time: a cooldown redraw puts the tile back to fully visible)
 	icon.frame:SetAlpha(off and OFF_ALPHA[off] or 1)
