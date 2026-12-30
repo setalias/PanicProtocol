@@ -983,11 +983,13 @@ local function LayoutStrip()
 	end
 	-- Then your racial and your on-use trinkets, like the Shaman's HUD.
 	local extras, wanted = {}, {}
-	local racial = mode == "live" and DB("strip").racial ~= false and not RowHidden("racial") and ns.HUD.Racial() or nil
+	-- (In Test and Unlock too, so the row you see there is the row you get: 2026-12-29 "move
+	-- unlock and actual location are different".)
+	local racial = DB("strip").racial ~= false and not RowHidden("racial") and ns.HUD.Racial() or nil
 	if racial then
 		extras[#extras + 1] = { key = racial }
 	end
-	if mode == "live" and DB("strip").trinket ~= false then
+	if DB("strip").trinket ~= false then
 		for _, t in ipairs(ns.HUD.Trinkets()) do
 			if not RowHidden("trinket" .. t.slot) then
 				extras[#extras + 1] = { key = "trinket" .. t.slot, trinket = t }
@@ -1294,6 +1296,12 @@ end
 -- Cooldown sweep and grey on one tile, from the game (on cooldown events and when it changes).
 local function StripCooldowns()
 	if mode ~= "live" then
+		-- A preview shows every tile plainly, whatever look the last fight left on it.
+		for _, name in ipairs(strip.order) do
+			local icon = strip.icons[name]
+			icon.frame:SetAlpha(1)
+			icon.icon:SetVertexColor(1, 1, 1)
+		end
 		return
 	end
 	for _, name in ipairs(strip.order) do
@@ -1371,7 +1379,7 @@ local function RefreshStrip(combat)
 		elseif icon.judgedTile then
 			-- Your Judgement effect on the target and the seconds it has left; gone otherwise.
 			local j = live and judged and now < judged.expires and judged or nil
-			if mode == "test" then
+			if mode == "test" and JUDGE_LASTS[Want("seal") or ""] then
 				j = { name = Want("seal") or SEALS[2], start = now - 4, duration = 10, expires = now + 6 }
 			end
 			icon:SetIcon(Texture(j and j.name or "Judgement", "seal"))
