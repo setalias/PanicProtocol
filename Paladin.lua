@@ -1430,6 +1430,16 @@ local function SwapNow(i)
 end
 Paladin.SwapNow = SwapNow
 
+-- The swap icon's art: the Unsealed Wrath talent's own (asked 2026-12-29: "use the unsealed wrath
+-- icon"), so it is not taken for the seal reminder.
+local function SwapArt()
+	local ok, tex = ns.Try(C_Spell and C_Spell.GetSpellTexture, TWIST.talent)
+	if ok and tex ~= nil and not ns.IsSecret(tex) then
+		return tex
+	end
+	return Texture(TWIST[1].press, "seal")
+end
+
 -- Dresses a game-drawn slot: the seal to press, the echo's stack number, its 15 seconds.
 local function DressEcho(i)
 	return function(button)
@@ -1444,7 +1454,8 @@ local function DressEcho(i)
 		icon:SetAllPoints(button)
 		icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
 		pcall(button.SetIcon, button, icon)
-		icon:SetTexture(Texture(TWIST[i].press, "seal")) -- our art: the seal to swap to
+		-- Our art: the talent's icon on the swap, the main seal on the way back.
+		icon:SetTexture(i == 1 and SwapArt() or Texture(TWIST[i].press, "seal"))
 		local cd = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
 		cd:SetAllPoints(icon)
 		cd:SetDrawEdge(false)
@@ -1479,7 +1490,7 @@ local function BuildEchoes()
 		return
 	end
 	local want = Twisting()
-	local sig = want and (tostring(Texture(TWIST[1].press, "seal")) .. tostring(Texture(TWIST[2].press, "seal"))) or "off"
+	local sig = want and (tostring(SwapArt()) .. tostring(Texture(TWIST[2].press, "seal"))) or "off"
 	if twist.sig == sig then
 		return
 	end
@@ -1530,12 +1541,12 @@ local function RefreshTwist()
 		if i == 2 and not Locked() then
 			holder:SetScale(Scale("seal"))
 		end
-		holder.preview:SetTexture(Texture(TWIST[i].press, "seal"))
+		holder.preview:SetTexture(SwapArt())
 		local now = on and SwapNow(i)
-		-- Building toward the swap, the slot is faint; at the moment to press it is full and
-		-- glows. With no swings seen yet this session it stays full: the count is not known.
-		local building = on and i == 1 and twist.swings > 0 and not now
-		holder:SetAlpha(building and 0.45 or 1)
+		-- The swap icon is not there while you build: it comes up at 3 with its glow and goes
+		-- when you swap (2026-12-29: "I don't want to slowly fade the logo in, let's just show
+		-- it at 3 with the glow").
+		holder:SetAlpha((not on or i == 2 or now) and 1 or 0)
 		holder.ring:SetShown(i == 1 and (now or mode == "test") and true or false)
 	end
 end

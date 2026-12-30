@@ -858,14 +858,15 @@ do
 	Fire("PLAYER_SWING")
 	Fire("PLAYER_SWING")
 	Tick()
-	Check("swap: two echoes, not yet", P.SwapNow(1) == false and tw.holders[1].alphaSet == 0.45)
+	Check("swap: two echoes, not yet", P.SwapNow(1) == false and tw.holders[1].alphaSet == 0)
 	Fire("PLAYER_SWING")
 	Tick()
 	Check("swap: three echoes of Command: swap to Righteousness glows", P.SwapNow(1) == true
 		and tw.holders[1].alphaSet == 1 and tw.holders[1].ring.shown)
 	Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-t2", 21084)
 	Tick()
-	Check("swap: swapped, the glow ends", P.SwapNow(1) == false and not tw.holders[1].ring.shown)
+	Check("swap: swapped, the icon goes", P.SwapNow(1) == false and not tw.holders[1].ring.shown
+		and tw.holders[1].alphaSet == 0)
 	Fire("PLAYER_SWING")
 	Tick()
 	Check("swap: one echo of Righteousness: time to go back", P.SwapNow(2) == true)
