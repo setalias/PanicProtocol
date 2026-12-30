@@ -36,13 +36,23 @@ local alert = { until_ = 0, class = nil } -- the new enemy alert up now
 local seen = {} -- GUIDs of enemy players already in this fight
 local fightStart = 0
 
+local CLASS_SPOT = {
+	WARRIOR = { 0, 0.25, 0, 0.25 }, MAGE = { 0.25, 0.49609375, 0, 0.25 },
+	ROGUE = { 0.49609375, 0.7421875, 0, 0.25 }, DRUID = { 0.7421875, 0.98828125, 0, 0.25 },
+	HUNTER = { 0, 0.25, 0.25, 0.5 }, SHAMAN = { 0.25, 0.49609375, 0.25, 0.5 },
+	PRIEST = { 0.49609375, 0.7421875, 0.25, 0.5 }, WARLOCK = { 0.7421875, 0.98828125, 0.25, 0.5 },
+	PALADIN = { 0, 0.25, 0.5, 0.75 },
+}
+
 -- The class icon for a class file (the atlas when the client has it, else the old sheet).
 local function SetClassIcon(tex, class)
 	if class and pcall(tex.SetAtlas, tex, "classicon-" .. class:lower()) and tex:GetAtlas() then
 		tex:SetTexCoord(0, 1, 0, 1)
 		return
 	end
-	local c = class and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[class]
+	-- (Our own copy of the sheet's layout: the game's table is not there on every client, and
+	-- without it every class showed the fallback, the Rogue's Ambush. Reported 2026-12-30.)
+	local c = class and ((_G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[class]) or CLASS_SPOT[class])
 	if c then
 		tex:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
 		tex:SetTexCoord(c[1] + 0.012, c[2] - 0.012, c[3] + 0.012, c[4] - 0.012)

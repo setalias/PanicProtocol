@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The new enemy alert shows the enemy's class icon again. It showed the same icon for every class.
+
 ## 0.9.7
 
 ### Added
