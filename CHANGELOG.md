@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- The settings menu has a new layout, with page icons and each section in a box.
 - Paladin: the seal swap button follows your real echo stacks, so it no longer comes up early after a miss.
 
 ### Fixed
