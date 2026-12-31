@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.8
 
 ### Changed
 - The settings menu has a new layout, with page icons and each section in a box.
